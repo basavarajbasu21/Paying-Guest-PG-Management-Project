@@ -1,0 +1,109 @@
+{% extends "base.html" %} {% block content %}
+<h1>Enter Room Details for PG (Mobile: {{ owner_mobile }})</h1>
+<p>Total Floors: {{ no_of_floors }}</p>
+
+<form method="POST" id="roomForm">
+  {{ form.hidden_tag() }}
+  <div class="form-group mb-3">
+    {{ form.floor_no.label(class="form-label") }} {{
+    form.floor_no(class="form-control") }} {% if form.floor_no.errors %}
+    <div class="text-danger">{{ form.floor_no.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.room_no.label(class="form-label") }} {{
+    form.room_no(class="form-control") }} {% if form.room_no.errors %}
+    <div class="text-danger">{{ form.room_no.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.sharing_type.label(class="form-label") }} {{
+    form.sharing_type(class="form-control") }} {% if form.sharing_type.errors %}
+    <div class="text-danger">{{ form.sharing_type.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.total_beds.label(class="form-label") }} {{
+    form.total_beds(class="form-control") }} {% if form.total_beds.errors %}
+    <div class="text-danger">{{ form.total_beds.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.available_beds.label(class="form-label") }} {{
+    form.available_beds(class="form-control") }} {% if
+    form.available_beds.errors %}
+    <div class="text-danger">{{ form.available_beds.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  {{ form.submit(class="btn btn-primary") }}
+</form>
+
+<h2 class="mt-4">Added Rooms</h2>
+{% if rooms_by_floor %} {% for floor in floors %}
+<h3>Floor {{ floor }}</h3>
+{% if rooms_by_floor[floor] %}
+<ul>
+  {% for room in rooms_by_floor[floor] %}
+  <li>
+    Room {{ room.room_no }}: {{ room.sharing_type }}-sharing, Total Beds: {{
+    room.total_beds }}, Available Beds: {{ room.available_beds }}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No rooms added yet.</p>
+{% endif %} {% endfor %} {% else %}
+<p>No rooms added yet. Add at least one room to finalize.</p>
+{% endif %}
+
+<form method="POST" id="finalizeForm">
+  <input type="hidden" name="finalize" value="true" />
+  <button
+    type="submit"
+    class="btn btn-success"
+    {%
+    if
+    not
+    rooms_by_floor
+    %}disabled{%
+    endif
+    %}
+  >
+    Finalize Registration
+  </button>
+</form>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sharingTypeSelect = document.querySelector("#sharing_type");
+    const totalBedsInput = document.querySelector("#total_beds");
+    const availableBedsInput = document.querySelector("#available_beds");
+    const roomForm = document.querySelector("#roomForm");
+
+    if (sharingTypeSelect && totalBedsInput) {
+      sharingTypeSelect.addEventListener("change", function () {
+        const sharingValue = parseInt(this.value);
+        if (sharingValue >= 1 && sharingValue <= 4) {
+          totalBedsInput.value = sharingValue;
+          availableBedsInput.value = sharingValue; // Default to all beds available
+        } else {
+          totalBedsInput.value = "";
+          availableBedsInput.value = "";
+        }
+      });
+    }
+
+    roomForm.addEventListener("submit", function (e) {
+      const totalBeds = parseInt(totalBedsInput.value);
+      const availableBeds = parseInt(availableBedsInput.value);
+      if (isNaN(totalBeds) || isNaN(availableBeds)) {
+        e.preventDefault();
+        alert("Please enter valid numbers for beds.");
+      } else if (availableBeds > totalBeds) {
+        e.preventDefault();
+        alert("Available beds cannot exceed total beds.");
+      }
+    });
+  });
+</script>
+{% endblock %}

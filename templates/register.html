@@ -1,0 +1,154 @@
+{% extends "base.html" %} {% block content %}
+<h1>Register New PG</h1>
+<p>
+  After submitting, you will be prompted to enter room details for each floor.
+</p>
+<form method="POST" enctype="multipart/form-data" id="pgForm">
+  {{ form.hidden_tag() }}
+  <div class="form-group mb-3">
+    {{ form.owner_mobile.label(class="form-label") }} {{
+    form.owner_mobile(class="form-control") }} {% if form.owner_mobile.errors %}
+    <div class="text-danger">{{ form.owner_mobile.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.owner_name.label(class="form-label") }} {{
+    form.owner_name(class="form-control") }} {% if form.owner_name.errors %}
+    <div class="text-danger">{{ form.owner_name.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.pg_name.label(class="form-label") }} {{
+    form.pg_name(class="form-control") }} {% if form.pg_name.errors %}
+    <div class="text-danger">{{ form.pg_name.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.address.label(class="form-label") }} {{
+    form.address(class="form-control") }} {% if form.address.errors %}
+    <div class="text-danger">{{ form.address.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.manager_mobile.label(class="form-label") }} {{
+    form.manager_mobile(class="form-control") }} {% if
+    form.manager_mobile.errors %}
+    <div class="text-danger">{{ form.manager_mobile.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.manager_name.label(class="form-label") }} {{
+    form.manager_name(class="form-control") }} {% if form.manager_name.errors %}
+    <div class="text-danger">{{ form.manager_name.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.manager_email.label(class="form-label") }} {{
+    form.manager_email(class="form-control") }} {% if form.manager_email.errors
+    %}
+    <div class="text-danger">{{ form.manager_email.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.pg_for.label(class="form-label") }} {{
+    form.pg_for(class="form-control") }} {% if form.pg_for.errors %}
+    <div class="text-danger">{{ form.pg_for.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.accommodation_type.label(class="form-label") }} {{
+    form.accommodation_type(class="form-control") }} {% if
+    form.accommodation_type.errors %}
+    <div class="text-danger">
+      {{ form.accommodation_type.errors|join(', ') }}
+    </div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.sharing_count.label(class="form-label") }} {{
+    form.sharing_count(class="form-control") }} {% if form.sharing_count.errors
+    %}
+    <div class="text-danger">{{ form.sharing_count.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div id="sharing-prices" class="mb-3"></div>
+  <div class="form-group mb-3">
+    {{ form.advance_amount.label(class="form-label") }} {{
+    form.advance_amount(class="form-control") }} {% if
+    form.advance_amount.errors %}
+    <div class="text-danger">{{ form.advance_amount.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.security_amount.label(class="form-label") }} {{
+    form.security_amount(class="form-control") }} {% if
+    form.security_amount.errors %}
+    <div class="text-danger">{{ form.security_amount.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.no_of_floors.label(class="form-label") }} {{
+    form.no_of_floors(class="form-control") }} {% if form.no_of_floors.errors %}
+    <div class="text-danger">{{ form.no_of_floors.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.pg_images.label(class="form-label") }} {{
+    form.pg_images(class="form-control") }} {% if form.pg_images.errors %}
+    <div class="text-danger">{{ form.pg_images.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ form.password.label(class="form-label") }} {{
+    form.password(class="form-control") }} {% if form.password.errors %}
+    <div class="text-danger">{{ form.password.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  {{ form.submit(class="btn btn-primary") }}
+</form>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sharingCountInput = document.querySelector("#sharing_count");
+    const sharingPricesDiv = document.querySelector("#sharing-prices");
+    const form = document.querySelector("#pgForm");
+
+    function updateSharingFields() {
+      const count = parseInt(sharingCountInput.value) || 0;
+      sharingPricesDiv.innerHTML = "";
+      if (count < 1 || count > 10) {
+        sharingPricesDiv.innerHTML =
+          '<div class="text-danger">Please enter a number between 1 and 10.</div>';
+        return;
+      }
+      for (let i = 1; i <= count; i++) {
+        const div = document.createElement("div");
+        div.className = "form-group mb-3";
+        div.innerHTML = `
+          <label for="price_${i}_sharing" class="form-label">Price for ${i}-Sharing</label>
+          <input type="number" step="0.01" min="0" class="form-control" id="price_${i}_sharing" name="price_${i}_sharing" required>
+        `;
+        sharingPricesDiv.appendChild(div);
+      }
+    }
+
+    sharingCountInput.addEventListener("input", updateSharingFields);
+    form.addEventListener("submit", function (e) {
+      const count = parseInt(sharingCountInput.value) || 0;
+      for (let i = 1; i <= count; i++) {
+        const priceInput = document.querySelector(`#price_${i}_sharing`);
+        if (
+          !priceInput ||
+          !priceInput.value ||
+          parseFloat(priceInput.value) <= 0
+        ) {
+          e.preventDefault();
+          alert(`Please enter a valid price for ${i}-sharing.`);
+          return;
+        }
+      }
+    });
+    updateSharingFields();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %} {% block content %}
+<h1>Dashboard for PG {{ pg_id }}</h1>
+<ul>
+  {% for financial in financials %}
+  <li>
+    Revenue: {{ financial.revenue }} - Expenses: {{ financial.spent_amount }} -
+    Profit/Loss: {{ financial.profit_loss }}
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

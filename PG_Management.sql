@@ -1,0 +1,154 @@
+
+-- Create database
+CREATE DATABASE [PG_Management];
+GO
+
+USE [PG_Management];
+GO
+
+-- Create pg_list table
+CREATE TABLE pg_list (
+    pg_id INT IDENTITY(1,1) PRIMARY KEY,
+    owner_mobile VARCHAR(15) NOT NULL UNIQUE,
+    owner_name VARCHAR(100) NOT NULL,
+    pg_name VARCHAR(100) NOT NULL,
+    address VARCHAR(200) NOT NULL,
+    manager_mobile VARCHAR(15) NOT NULL,
+    manager_name VARCHAR(100) NOT NULL,
+    manager_email VARCHAR(100) NOT NULL,
+    pg_for VARCHAR(20) NOT NULL,
+    accommodation_type VARCHAR(20) NOT NULL,
+    sharing_prices NVARCHAR(MAX) NOT NULL,
+    advance_amount FLOAT NOT NULL,
+    security_amount FLOAT NOT NULL,
+    no_of_floors INT NOT NULL,
+    pg_images VARCHAR(200) NULL,
+    password VARCHAR(128) NOT NULL
+);
+GO
+
+-- Create pg_rooms table
+CREATE TABLE pg_rooms (
+    room_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    floor_no INT NOT NULL,
+    room_no VARCHAR(10) NOT NULL,
+    sharing_type VARCHAR(20) NOT NULL,
+    total_beds INT NOT NULL,
+    available_beds INT NOT NULL,
+    CONSTRAINT FK_pg_rooms_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
+);
+GO
+
+-- Create beds table
+CREATE TABLE beds (
+    bed_id INT IDENTITY(1,1) PRIMARY KEY,
+    room_id INT NOT NULL,
+    bed_number INT NOT NULL,
+    CONSTRAINT FK_beds_pg_rooms FOREIGN KEY (room_id) REFERENCES pg_rooms(room_id) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE residents (
+    resident_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    bed_id INT NULL,
+    name VARCHAR(100) NOT NULL,
+    contact_no VARCHAR(15) NOT NULL,
+    email VARCHAR(100) NULL,
+    dob DATE NULL,
+    gender VARCHAR(10) NULL,
+    document_path VARCHAR(200) NULL,
+    emergency_contact VARCHAR(15) NULL,
+    date_of_join DATE NULL,
+    stay_type VARCHAR(20) NULL,
+    accommodation_type VARCHAR(20) NULL,
+    rent_amount FLOAT NULL,
+    advance_paid FLOAT NULL,
+    security_paid FLOAT NULL,
+    notice_period_days INT NULL,
+    next_rent_due_date DATE NULL,
+    is_rent_paid_this_month BIT NOT NULL DEFAULT 0, -- 0 = No, 1 = Yes
+
+    CONSTRAINT FK_residents_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE,
+    CONSTRAINT FK_residents_beds FOREIGN KEY (bed_id) REFERENCES beds(bed_id)
+);
+GO
+
+
+-- Create payments table
+CREATE TABLE payments (
+    payment_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    resident_id INT NOT NULL,
+    amount FLOAT NOT NULL,
+    payment_date VARCHAR(10) NOT NULL,       -- Consider using DATE or DATETIME if applicable
+    payment_type VARCHAR(50) NOT NULL,
+    payment_status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    CONSTRAINT FK_payments_pg_list FOREIGN KEY (pg_id) 
+        REFERENCES pg_list(pg_id) ON DELETE CASCADE,
+    CONSTRAINT FK_payments_residents FOREIGN KEY (resident_id) 
+        REFERENCES residents(resident_id) ON DELETE NO ACTION
+);
+GO
+
+ALTER TABLE payments ADD payment_method VARCHAR(50) NULL;
+
+
+-- Create announcements table
+CREATE TABLE announcements (
+    announcement_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    description VARCHAR(500) NOT NULL,
+    date_posted VARCHAR(10) NOT NULL,
+    CONSTRAINT FK_announcements_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
+);
+GO
+
+-- Create complaints table
+CREATE TABLE complaints (
+    complaint_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    resident_id INT NOT NULL,
+    description VARCHAR(500) NOT NULL,
+    date_raised VARCHAR(10) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+
+    -- Keep cascade only from pg_list
+    CONSTRAINT FK_complaints_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE,
+    CONSTRAINT FK_complaints_residents FOREIGN KEY (resident_id) REFERENCES residents(resident_id) ON DELETE NO ACTION
+);
+GO
+
+
+-- Create meal_menu table
+CREATE TABLE meal_menu (
+    menu_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    day VARCHAR(20) NOT NULL,
+    breakfast VARCHAR(200) NOT NULL,
+    lunch VARCHAR(200) NOT NULL,
+    dinner VARCHAR(200) NOT NULL,
+    CONSTRAINT FK_meal_menu_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
+);
+GO
+
+-- Create owner_financials table
+CREATE TABLE owner_financials (
+    financial_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    month VARCHAR(7) NOT NULL,
+    total_revenue FLOAT NOT NULL,
+    total_expenses FLOAT NOT NULL,
+    net_profit FLOAT NOT NULL,
+    CONSTRAINT FK_owner_financials_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
+);
+GO
+
+
+
+SELECT*FROM pg_list
+Select * from residents
+
+SELECT * FROM payments WHERE resident_id = 3 AND payment_date = '2025-04-01';

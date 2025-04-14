@@ -1,0 +1,111 @@
+from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()  # Single instance to be initialized with app
+
+class PGList(db.Model):
+    __tablename__ = 'pg_list'
+    pg_id = db.Column(db.Integer, primary_key=True)
+    owner_mobile = db.Column(db.String(15), unique=True, nullable=False)
+    owner_name = db.Column(db.String(100), nullable=False)
+    pg_name = db.Column(db.String(100), nullable=False)
+    address = db.Column(db.String(200), nullable=False)
+    manager_mobile = db.Column(db.String(15), nullable=False)
+    manager_name = db.Column(db.String(100), nullable=False)
+    manager_email = db.Column(db.String(100), nullable=False)
+    pg_for = db.Column(db.String(20), nullable=False)
+    accommodation_type = db.Column(db.String(20), nullable=False)
+    sharing_prices = db.Column(db.Text, nullable=False)
+    advance_amount = db.Column(db.Float, nullable=False)
+    security_amount = db.Column(db.Float, nullable=False)
+    no_of_floors = db.Column(db.Integer, nullable=False)
+    pg_images = db.Column(db.String(200))
+    password = db.Column(db.String(128), nullable=False)
+    rooms = db.relationship('PGRooms', backref='pg', lazy=True)
+    residents = db.relationship('Residents', backref='pg', lazy=True)
+
+class PGRooms(db.Model):
+    __tablename__ = 'pg_rooms'
+    room_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    floor_no = db.Column(db.Integer, nullable=False)
+    room_no = db.Column(db.String(10), nullable=False)
+    sharing_type = db.Column(db.String(20), nullable=False)
+    total_beds = db.Column(db.Integer, nullable=False)
+    available_beds = db.Column(db.Integer, nullable=False)
+    beds = db.relationship('Beds', backref='room', lazy=True)
+
+class Beds(db.Model):
+    __tablename__ = 'beds'
+    bed_id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey('pg_rooms.room_id'), nullable=False)
+    bed_number = db.Column(db.Integer, nullable=False)
+
+class Residents(db.Model):
+    __tablename__ = 'residents'
+    resident_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    bed_id = db.Column(db.Integer, db.ForeignKey('beds.bed_id'), nullable=True)
+    name = db.Column(db.String(100), nullable=False)
+    contact_no = db.Column(db.String(15), nullable=False)
+    email = db.Column(db.String(100))
+    dob = db.Column(db.String(10))
+    gender = db.Column(db.String(10))
+    document_path = db.Column(db.String(200))
+    emergency_contact = db.Column(db.String(15))
+    date_of_join = db.Column(db.String(10))
+    stay_type = db.Column(db.String(20))
+    accommodation_type = db.Column(db.String(20))
+    rent_amount = db.Column(db.Float)
+    advance_paid = db.Column(db.Float)
+    security_paid = db.Column(db.Float)
+    notice_period_days = db.Column(db.Integer)
+    next_rent_due_date = db.Column(db.String(10))
+    is_rent_paid_this_month = db.Column(db.Boolean, nullable=False, default=False)
+    bed = db.relationship('Beds', backref='resident', uselist=False, foreign_keys=[bed_id])
+
+class Payments(db.Model):
+    __tablename__ = 'payments'
+    payment_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    resident_id = db.Column(db.Integer, db.ForeignKey('residents.resident_id'), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    payment_date = db.Column(db.String(10), nullable=False)
+    payment_type = db.Column(db.String(50), nullable=False)
+    payment_method = db.Column(db.String(50))
+    payment_status = db.Column(db.String(20), nullable=False)
+
+class Announcements(db.Model):
+    __tablename__ = 'announcements'
+    announcement_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    date_posted = db.Column(db.String(10), nullable=False)
+
+class Complaints(db.Model):
+    __tablename__ = 'complaints'
+    complaint_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    resident_id = db.Column(db.Integer, db.ForeignKey('residents.resident_id'), nullable=False)
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    date_raised = db.Column(db.String(10), nullable=False)
+    status = db.Column(db.String(20), nullable=False)
+
+class MealMenu(db.Model):
+    __tablename__ = 'meal_menu'
+    menu_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    day = db.Column(db.String(20), nullable=False)
+    breakfast = db.Column(db.String(200))
+    lunch = db.Column(db.String(200))
+    dinner = db.Column(db.String(200))
+
+class OwnerFinancials(db.Model):
+    __tablename__ = 'owner_financials'
+    financial_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    month = db.Column(db.String(7), nullable=False)
+    total_revenue = db.Column(db.Float, nullable=False)
+    total_expenses = db.Column(db.Float, nullable=False)
+    net_profit = db.Column(db.Float, nullable=False)

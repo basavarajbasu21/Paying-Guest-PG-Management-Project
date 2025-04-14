@@ -1,0 +1,267 @@
+{% extends "base.html" %} {% block content %}
+<div class="container mt-5 content-overlay">
+  {% if pgs %} {% set pg = pgs[0] %}
+  <div class="text-center mb-5">
+    <h1 class="display-4 text-primary">Welcome to {{ pg.pg_name }}!</h1>
+    <p class="lead text-muted">Your one-stop dashboard for managing your PG.</p>
+  </div>
+
+  <!-- PG-Wide Room Summary -->
+  <div class="mb-5">
+    <div class="card shadow-sm text-center">
+      <div class="card-body">
+        <h3 class="card-title h5">PG Overview</h3>
+        <div class="row">
+          <div class="col-md-4">
+            <p><strong>Total Rooms:</strong> {{ total_rooms }}</p>
+          </div>
+          <div class="col-md-4">
+            <p><strong>Available Beds:</strong> {{ total_available_beds }}</p>
+          </div>
+          <div class="col-md-4">
+            <p><strong>Occupied Beds:</strong> {{ total_occupied_beds }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PG Details -->
+  <div class="card shadow-sm mb-5">
+    <div class="card-body">
+      <h2 class="card-title">PG Details</h2>
+      <div class="row">
+        <div class="col-md-6">
+          <p><strong>Address:</strong> {{ pg.address }}</p>
+          <p>
+            <strong>Manager:</strong> {{ pg.manager_name }} ({{
+            pg.manager_mobile }})
+          </p>
+          <p><strong>Email:</strong> {{ pg.manager_email }}</p>
+        </div>
+        <div class="col-md-6">
+          <p><strong>PG For:</strong> {{ pg.pg_for }}</p>
+          <p>
+            <strong>Accommodation Type:</strong> {{ pg.accommodation_type }}
+          </p>
+          <p><strong>No. of Floors:</strong> {{ pg.no_of_floors }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Financial Overview -->
+  <div class="mb-5">
+    <h2 class="text-center mb-4">Financial Overview for {{ pg.pg_name }}</h2>
+    <div class="row">
+      <!-- Monthly Payments -->
+      <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h3 class="card-title h5">Payments Received (Month-Wise)</h3>
+            {% if monthly_payments %}
+            <table class="table table-sm table-striped">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Year</th>
+                  <th>Total Paid (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for month, data in monthly_payments.items() %}
+                <tr>
+                  <td>{{ data.month_name }}</td>
+                  <td>{{ data.year }}</td>
+                  <td>{{ data.total|float }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <p>No payments recorded yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <!-- Pending Payments -->
+      <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h3 class="card-title h5">Pending Payments</h3>
+            {% if pending_payments %}
+            <p>
+              <strong>Total Pending:</strong> ₹{{ pending_payments.total|float
+              }}
+            </p>
+            <ul class="list-unstyled">
+              {% for resident in pending_payments.residents %}
+              <li>
+                {{ resident.name }} (Room {{ resident.room_no }}): ₹{{
+                resident.rent_amount|float }} {% if resident.is_overdue %}
+                <span class="badge bg-danger">Overdue</span>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p>No pending payments.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Financial Summary -->
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="card-title h5">Financial Summary</h3>
+        {% if financials %} {% for financial in financials %}
+        <div class="row">
+          <div class="col-md-4">
+            <p><strong>Revenue:</strong> ₹{{ financial.revenue|float }}</p>
+          </div>
+          <div class="col-md-4">
+            <p>
+              <strong>Expenses:</strong> ₹{{ financial.spent_amount|float }}
+            </p>
+          </div>
+          <div class="col-md-4">
+            <p>
+              <strong>Profit/Loss:</strong> ₹{{ financial.profit_loss|float }}
+            </p>
+          </div>
+        </div>
+        {% endfor %} {% else %}
+        <p>No financial data available.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Availability Overview -->
+  <div class="mb-5">
+    <h2 class="text-center mb-4">Room Availability Overview</h2>
+    <div class="row">
+      {% for floor in rooms_by_floor.keys()|sort %}
+      <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+          <div class="card-header bg-primary text-white">
+            <h3 class="h5 mb-0">Floor {{ floor }}</h3>
+          </div>
+          <div class="card-body">
+            <table class="table table-sm table-bordered">
+              <thead class="table-light">
+                <tr>
+                  <th>Room No</th>
+                  <th>Sharing Type</th>
+                  <th>Total Beds</th>
+                  <th>Available Beds</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for room in rooms_by_floor[floor] %}
+                <tr>
+                  <td>
+                    <a
+                      href="{{ url_for('manage_rooms', owner_mobile=pg.owner_mobile) }}"
+                      class="room-link"
+                      data-bs-toggle="tooltip"
+                      data-bs-html="true"
+                      title="
+                              <div class='text-start'>
+                                <strong>Room {{ room.room_no }}</strong><br>
+                                <strong>Sharing:</strong> {{ room.sharing_type }}-Sharing<br>
+                                <strong>Total Beds:</strong> {{ room.total_beds }}<br>
+                                <strong>Available Beds:</strong> {{ room.available_beds }}<br>
+                                <hr>
+                                <strong>Residents:</strong><br>
+                                {% if resident_details[(floor, room.room_no)] %}
+                                  <ul class='mb-0'>
+                                    {% for resident in resident_details[(floor, room.room_no)] %}
+                                      <li>{{ resident.name }} (Bed {{ resident.bed.bed_number if resident.bed else 'N/A' }}) {% if resident.contact_no %}- {{ resident.contact_no }}{% endif %}</li>
+                                    {% endfor %}
+                                  </ul>
+                                {% else %}
+                                  No residents
+                                {% endif %}
+                              </div>
+                            "
+                    >
+                      {{ room.room_no }}
+                    </a>
+                  </td>
+                  <td>{{ room.sharing_type }}-Sharing</td>
+                  <td>{{ room.total_beds }}</td>
+                  <td>{{ room.available_beds }}</td>
+                  <td>
+                    {% if room.available_beds == 0 %}
+                    <span class="badge bg-danger">Fully Occupied</span>
+                    {% elif room.available_beds == room.total_beds %}
+                    <span class="badge bg-success">Fully Available</span>
+                    {% else %}
+                    <span class="badge bg-warning">Partially Occupied</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            <!-- Floor Summary -->
+            <p class="mt-3 mb-0">
+              <strong>Total Rooms:</strong> {{ rooms_by_floor[floor]|length }} |
+              <strong>Available Beds:</strong> {{
+              rooms_by_floor[floor]|sum(attribute='available_beds') }} |
+              <strong>Occupied Beds:</strong> {{
+              rooms_by_floor[floor]|sum(attribute='total_beds') -
+              rooms_by_floor[floor]|sum(attribute='available_beds') }}
+            </p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Quick Links -->
+  <div class="text-center mb-5">
+    <h3>Quick Actions</h3>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a
+        href="{{ url_for('pg_details', owner_mobile=pg.owner_mobile) }}"
+        class="btn btn-outline-primary"
+        >Manage PG Details</a
+      >
+      <a
+        href="{{ url_for('manage_rooms', owner_mobile=pg.owner_mobile) }}"
+        class="btn btn-outline-primary"
+        >Manage Rooms</a
+      >
+      <a
+        href="{{ url_for('manage_residents', owner_mobile=pg.owner_mobile) }}"
+        class="btn btn-outline-primary"
+        >Manage Residents</a
+      >
+      <a
+        href="{{ url_for('announcements', owner_mobile=pg.owner_mobile) }}"
+        class="btn btn-outline-primary"
+        >View Announcements</a
+      >
+      <a
+        href="{{ url_for('menu', owner_mobile=pg.owner_mobile) }}"
+        class="btn btn-outline-primary"
+        >View Menu</a
+      >
+    </div>
+  </div>
+
+  {% else %}
+  <div class="text-center">
+    <p class="lead">No PGs registered yet.</p>
+    <a href="{{ url_for('register') }}" class="btn btn-primary"
+      >Register a New PG</a
+    >
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

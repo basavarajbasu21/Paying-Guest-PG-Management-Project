@@ -1,0 +1,138 @@
+{% extends "base.html" %} {% block content %}
+<h1>Manage Rooms for PG: {{ pg.pg_name }}</h1>
+<p>Total Floors: {{ pg.no_of_floors }}</p>
+
+<h2>Add/Edit Room</h2>
+<form method="POST" name="room_form">
+  {{ room_form.hidden_tag() }}
+  <div class="form-group mb-3">
+    {{ room_form.room_id() }} {{ room_form.floor_no.label(class="form-label") }}
+    {{ room_form.floor_no(class="form-control", placeholder="Enter floor number
+    (0 to " + (pg.no_of_floors)|string + ")") }} {% if room_form.floor_no.errors
+    %}
+    <div class="text-danger">{{ room_form.floor_no.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ room_form.room_no.label(class="form-label") }} {{
+    room_form.room_no(class="form-control", placeholder="e.g., 101") }} {% if
+    room_form.room_no.errors %}
+    <div class="text-danger">{{ room_form.room_no.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ room_form.sharing_type.label(class="form-label") }} {{
+    room_form.sharing_type(class="form-control") }} {% if
+    room_form.sharing_type.errors %}
+    <div class="text-danger">
+      {{ room_form.sharing_type.errors|join(', ') }}
+    </div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ room_form.total_beds.label(class="form-label") }} {{
+    room_form.total_beds(class="form-control", placeholder="e.g., 2") }} {% if
+    room_form.total_beds.errors %}
+    <div class="text-danger">{{ room_form.total_beds.errors|join(', ') }}</div>
+    {% endif %}
+  </div>
+  <div class="form-group mb-3">
+    {{ room_form.available_beds.label(class="form-label") }} {{
+    room_form.available_beds(class="form-control", placeholder="e.g., 2") }} {%
+    if room_form.available_beds.errors %}
+    <div class="text-danger">
+      {{ room_form.available_beds.errors|join(', ') }}
+    </div>
+    {% endif %}
+  </div>
+  <button type="submit" name="save_room" class="btn btn-primary">
+    Save Room
+  </button>
+</form>
+
+<h2 class="mt-5">Existing Rooms</h2>
+{% for floor in floors %}
+<h3>Floor {{ floor }}</h3>
+{% if rooms_by_floor.get(floor) %}
+<ul class="list-group mb-4">
+  {% for room in rooms_by_floor[floor] %}
+  <li class="list-group-item">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        Room {{ room.room_no }}: {{ room.sharing_type }}-sharing, Total Beds: {{
+        room.total_beds }}, Available Beds: {{ room.available_beds }} {% set
+        room_key = (floor, room.room_no) %} {% if resident_details[room_key] %}
+        <ul>
+          {% for resident in resident_details[room_key] %}
+          <li>{{ resident.name }} (Contact: {{ resident.contact_no }})</li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p>No residents assigned.</p>
+        {% endif %}
+      </div>
+      <div>
+        <button
+          type="button"
+          class="btn btn-sm btn-warning me-2"
+          onclick="editRoom({{ room.room_id }}, {{ room.floor_no }}, '{{ room.room_no }}', '{{ room.sharing_type }}', {{ room.total_beds }}, {{ room.available_beds }})"
+        >
+          Edit
+        </button>
+        <form method="POST" style="display: inline" name="delete_form">
+          {{ delete_form.hidden_tag() }} {{
+          delete_form.room_id(value=room.room_id) }}
+          <button
+            type="submit"
+            name="delete_room"
+            class="btn btn-sm btn-danger"
+            onclick="return confirm('Are you sure you want to delete Room {{ room.room_no }}?')"
+          >
+            Delete
+          </button>
+        </form>
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-muted">No rooms on this floor.</p>
+{% endif %} {% endfor %}
+
+<script>
+  function editRoom(
+    roomId,
+    floorNo,
+    roomNo,
+    sharingType,
+    totalBeds,
+    availableBeds
+  ) {
+    document.querySelector("#room_id").value = roomId;
+    document.querySelector("#floor_no").value = floorNo;
+    document.querySelector("#room_no").value = roomNo;
+    document.querySelector("#sharing_type").value = sharingType;
+    document.querySelector("#total_beds").value = totalBeds;
+    document.querySelector("#available_beds").value = availableBeds;
+    document.querySelector("h2").scrollIntoView();
+  }
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sharingTypeSelect = document.querySelector("#sharing_type");
+    const totalBedsInput = document.querySelector("#total_beds");
+
+    if (sharingTypeSelect && totalBedsInput) {
+      sharingTypeSelect.addEventListener("change", function () {
+        const sharingValue = parseInt(this.value);
+        if (sharingValue >= 1 && sharingValue <= 4) {
+          totalBedsInput.value = sharingValue;
+        } else {
+          totalBedsInput.value = "";
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

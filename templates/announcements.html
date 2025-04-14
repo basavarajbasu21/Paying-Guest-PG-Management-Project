@@ -1,0 +1,10 @@
+{% extends "base.html" %} {% block content %}
+<h1>Announcements for PG {{ pg_id }}</h1>
+<ul>
+  {% for announcement in announcements %}
+  <li>
+    {{ announcement.announcement_text }} - {{ announcement.announcement_date }}
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

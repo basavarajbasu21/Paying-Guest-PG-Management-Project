@@ -1,0 +1,52 @@
+{% extends "base.html" %} {% block content %}
+<div class="container mt-5 content-overlay">
+  <div class="text-center mb-5">
+    <h1 class="display-4 text-primary">Monthly Invoice</h1>
+    <p class="lead text-muted">
+      Invoice for {{ resident.name }} - {{ month_year }}
+    </p>
+  </div>
+
+  <div class="card shadow-sm mb-5">
+    <div class="card-header bg-primary text-white">
+      <h2 class="h4 mb-0">Invoice Details</h2>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <p><strong>Resident:</strong> {{ resident.name }}</p>
+          <p><strong>Contact:</strong> {{ resident.contact_no or '-' }}</p>
+          <p><strong>Room:</strong> {{ room_no if room_no else '-' }}</p>
+          <p><strong>Bed:</strong> {{ bed_number if bed_number else '-' }}</p>
+        </div>
+        <div class="col-md-6 mb-3">
+          <p><strong>PG Name:</strong> {{ pg.pg_name }}</p>
+          <p><strong>Month:</strong> {{ month_year }}</p>
+          <p>
+            <strong>Rent Amount:</strong> ₹{{ invoice.rent_amount|float|round(2)
+            }}
+          </p>
+          <p><strong>Status:</strong> {{ invoice.status }}</p>
+        </div>
+      </div>
+      {% if invoice.payment %}
+      <h5 class="mt-4">Payment Details</h5>
+      <p>
+        <strong>Amount Paid:</strong> ₹{{ invoice.payment.amount|float|round(2)
+        }}
+      </p>
+      <p><strong>Payment Date:</strong> {{ invoice.payment.payment_date }}</p>
+      {% else %}
+      <p class="text-muted">No payment recorded for this month.</p>
+      {% endif %}
+      <div class="text-center mt-4">
+        <a
+          href="{{ url_for('manage_residents', owner_mobile=owner_mobile) }}"
+          class="btn btn-outline-primary"
+          >Back to Residents</a
+        >
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

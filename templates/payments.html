@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+    <h1>Payments for PG {{ pg_id }}</h1>
+    <ul>
+    {% for payment in payments %}
+        <li>{{ payment.resident_id }} - {{ payment.amount }} - {{ payment.payment_date }}</li>
+    {% endfor %}
+    </ul>
+{% endblock %}

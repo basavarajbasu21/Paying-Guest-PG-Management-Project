@@ -1,0 +1,76 @@
+{% extends "base.html" %} {% block content %}
+<div class="container mt-5 content-overlay">
+  <div class="text-center mb-5">
+    <h1 class="display-4 text-primary">Full Invoice</h1>
+    <p class="lead text-muted">
+      Invoice for {{ resident.name }} from {{ invoice.start_date }} to {{
+      invoice.end_date }}
+    </p>
+  </div>
+
+  <div class="card shadow-sm mb-5">
+    <div class="card-header bg-primary text-white">
+      <h2 class="h4 mb-0">Invoice Summary</h2>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <p><strong>Resident:</strong> {{ resident.name }}</p>
+          <p><strong>Contact:</strong> {{ resident.contact_no or '-' }}</p>
+          <p><strong>Room:</strong> {{ room_no if room_no else '-' }}</p>
+          <p><strong>Bed:</strong> {{ bed_number if bed_number else '-' }}</p>
+        </div>
+        <div class="col-md-6 mb-3">
+          <p><strong>PG Name:</strong> {{ pg.pg_name }}</p>
+          <p>
+            <strong>Period:</strong> {{ invoice.start_date }} to {{
+            invoice.end_date }}
+          </p>
+          <p>
+            <strong>Total Rent Due:</strong> ₹{{
+            invoice.total_rent|float|round(2) }}
+          </p>
+          <p>
+            <strong>Total Paid:</strong> ₹{{ invoice.total_paid|float|round(2)
+            }}
+          </p>
+        </div>
+      </div>
+      {% if invoice.payments %}
+      <h5 class="mt-4">Payment History</h5>
+      <div class="table-responsive">
+        <table class="table table-striped table-bordered">
+          <thead class="table-dark">
+            <tr>
+              <th>Month</th>
+              <th>Amount Paid</th>
+              <th>Payment Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for payment in invoice.payments %}
+            <tr>
+              <td>{{ payment.month }}</td>
+              <td>₹{{ payment.amount|float|round(2) }}</td>
+              <td>{{ payment.payment_date }}</td>
+              <td>{{ payment.status }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted">No payments recorded.</p>
+      {% endif %}
+      <div class="text-center mt-4">
+        <a
+          href="{{ url_for('manage_residents', owner_mobile=owner_mobile) }}"
+          class="btn btn-outline-primary"
+          >Back to Residents</a
+        >
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
