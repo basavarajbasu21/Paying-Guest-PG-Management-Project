@@ -326,11 +326,39 @@
       <h2 class="h4 mb-0">Existing Residents</h2>
     </div>
     <div class="card-body">
-      <div class="mb-3">
+      <div class="mb-3 d-flex justify-content-between align-items-center">
+        <div class="dropdown">
+          <button
+            class="btn btn-success dropdown-toggle"
+            type="button"
+            id="exportDropdown"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+            Export Data
+          </button>
+          <ul class="dropdown-menu" aria-labelledby="exportDropdown">
+            <li>
+              <a class="dropdown-item" href="#" id="exportPDF"
+                >Download as PDF</a
+              >
+            </li>
+            <li>
+              <a class="dropdown-item" href="#" id="exportExcel"
+                >Download as Excel</a
+              >
+            </li>
+            <li>
+              <a class="dropdown-item" href="#" id="exportCSV"
+                >Download as CSV</a
+              >
+            </li>
+          </ul>
+        </div>
         <input
           type="text"
           id="searchInput"
-          class="form-control"
+          class="form-control w-50"
           placeholder="Search by name, mobile, or floor"
         />
       </div>
@@ -380,7 +408,7 @@
                 />
                 {% else %}
                 <img
-                  src="{{ url_for('static', filename='uploads/placeholder.jpg') }}"
+                  src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}"
                   alt="No Photo"
                   class="img-thumbnail"
                   style="width: 50px; height: 50px"
@@ -487,8 +515,12 @@
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
+    const { jsPDF } = window.jspdf;
     const floorSelect = document.querySelector("#floor_no");
     const roomSelect = document.querySelector("#room_id");
     const bedSelect = document.querySelector("#bed_id");
@@ -500,6 +532,9 @@
     );
     const residentForm = document.querySelector("#residentForm");
     const searchInput = document.querySelector("#searchInput");
+    const exportPDFBtn = document.querySelector("#exportPDF");
+    const exportExcelBtn = document.querySelector("#exportExcel");
+    const exportCSVBtn = document.querySelector("#exportCSV");
 
     if (!residentFormContainer) {
       console.error("residentFormContainer not found in DOM");
@@ -665,6 +700,130 @@
         alert("Failed to load resident data: " + error.message);
       }
     }
+
+    // Export functionality
+    function getResidentData() {
+      const rows = document.querySelectorAll("tbody tr");
+      const data = [];
+      rows.forEach((row) => {
+        const cells = row.querySelectorAll("td");
+        data.push({
+          Name: cells[1].textContent.trim(),
+          "Contact No": cells[2].textContent.trim(),
+          Floor: cells[3].textContent.trim(),
+          Room: cells[4].textContent.trim(),
+          Bed: cells[5].textContent.trim(),
+          "Sharing Type": cells[6].textContent.trim(),
+          Email: cells[7].textContent.trim(),
+          DOB: cells[8].textContent.trim(),
+          Gender: cells[9].textContent.trim(),
+          Document: cells[10].textContent.trim(),
+          "Emergency Contact": cells[11].textContent.trim(),
+          "Date of Join": cells[12].textContent.trim(),
+          "Stay Type": cells[13].textContent.trim(),
+          Accommodation: cells[14].textContent.trim(),
+          "Rent Amount": cells[15].textContent.trim(),
+          "Advance Paid": cells[16].textContent.trim(),
+          "Security Paid": cells[17].textContent.trim(),
+          "Notice Period": cells[18].textContent.trim(),
+          "Next Rent Due": cells[19].textContent.trim(),
+          "Rent Paid This Month": cells[20].textContent.trim(),
+          "Total Paid": cells[21].textContent.trim(),
+        });
+      });
+      return data;
+    }
+
+    exportPDFBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      try {
+        const doc = new jsPDF();
+        const data = getResidentData();
+        if (data.length === 0) {
+          alert("No resident data to export.");
+          return;
+        }
+        const columns = Object.keys(data[0]);
+        const rows = data.map((row) => Object.values(row));
+
+        doc.text("Residents Report", 14, 10);
+        doc.autoTable({
+          head: [columns],
+          body: rows,
+          theme: "striped",
+          styles: { fontSize: 8, cellPadding: 2 },
+          margin: { top: 20 },
+          columnStyles: {
+            0: { cellWidth: 20 },
+            1: { cellWidth: 20 },
+            2: { cellWidth: 10 },
+          },
+          didDrawPage: function (data) {
+            doc.setFontSize(8);
+            doc.text(
+              `Page ${doc.internal.getNumberOfPages()}`,
+              data.settings.margin.left,
+              doc.internal.pageSize.height - 10
+            );
+          },
+        });
+
+        doc.save("residents.pdf");
+      } catch (error) {
+        console.error("Error generating PDF:", error);
+        alert("Failed to generate PDF: " + error.message);
+      }
+    });
+
+    exportExcelBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      try {
+        const data = getResidentData();
+        if (data.length === 0) {
+          alert("No resident data to export.");
+          return;
+        }
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Residents");
+        XLSX.writeFile(wb, "residents.xlsx");
+      } catch (error) {
+        console.error("Error generating Excel:", error);
+        alert("Failed to generate Excel: " + error.message);
+      }
+    });
+
+    exportCSVBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      try {
+        const data = getResidentData();
+        if (data.length === 0) {
+          alert("No resident data to export.");
+          return;
+        }
+        const headers = Object.keys(data[0]);
+        const csvRows = [headers.join(",")];
+
+        data.forEach((row) => {
+          const values = headers.map((header) => {
+            const value = row[header];
+            return `"${value ? value.toString().replace(/"/g, '""') : ""}"`;
+          });
+          csvRows.push(values.join(","));
+        });
+
+        const csvString = csvRows.join("\n");
+        const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "residents.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+      } catch (error) {
+        console.error("Error generating CSV:", error);
+        alert("Failed to generate CSV: " + error.message);
+      }
+    });
 
     floorSelect.addEventListener("change", function () {
       populateRooms(this.value);
