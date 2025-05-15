@@ -44,6 +44,8 @@ class ResidentForm(FlaskForm):
     email = StringField('Email', validators=[Optional(), Email()])
     dob = StringField('Date of Birth (YYYY-MM-DD)', validators=[Optional()])
     gender = SelectField('Gender', choices=[('Male', 'Male'), ('Female', 'Female'), ('Other', 'Other')], validators=[Optional()])
+    photo = FileField('Passport Size Photo', validators=[FileAllowed(['jpg', 'png', 'jpeg'])])
+    document_type = SelectField('Document Type', choices=[('Aadhar Card', 'Aadhar Card'), ('Voting Card', 'Voting Card'), ('Passport', 'Passport'), ('Other', 'Other')], validators=[DataRequired()])
     document = FileField('Document', validators=[FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
     emergency_contact = StringField('Emergency Contact', validators=[Optional()])
     date_of_join = StringField('Date of Join (YYYY-MM-DD)', validators=[Optional()])
@@ -55,6 +57,11 @@ class ResidentForm(FlaskForm):
     notice_period_days = IntegerField('Notice Period Days', validators=[Optional()])
     next_rent_due_date = StringField('Next Rent Due Date (YYYY-MM-DD)', validators=[DataRequired()])
     is_rent_paid_this_month = BooleanField('Is Rent Paid This Month', validators=[Optional()])
+    permanent_address = StringField('Permanent Address', validators=[Optional()])
+    town_city = StringField('Town/City', validators=[Optional()])
+    pincode = StringField('Pincode', validators=[Optional()])
+    district = StringField('District', validators=[Optional()])
+    state = StringField('State', validators=[Optional()])
     submit = SubmitField('Save Resident')
 
 class LoginForm(FlaskForm):

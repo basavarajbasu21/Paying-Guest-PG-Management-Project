@@ -1,11 +1,37 @@
 {% extends "base.html" %} {% block content %}
 <div class="container mt-5 content-overlay">
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %} {% if
+  messages %}
+  <div class="mt-3">
+    {% for category, message in messages %}
+    <div
+      class="alert alert-{{ category }} alert-dismissible fade show"
+      role="alert"
+    >
+      {{ message }}
+      <button
+        type="button"
+        class="btn-close"
+        data-bs-dismiss="alert"
+        aria-label="Close"
+      ></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %} {% endwith %}
+
   <!-- Add/Edit Resident Section -->
   <div class="card shadow-sm mb-5">
-    <div class="card-header bg-primary text-white">
-      <h2 class="h4 mb-0">Add/Edit Resident</h2>
+    <div
+      class="card-header bg-primary text-white d-flex justify-content-between align-items-center"
+    >
+      <h2 class="h4 mb-0">Residents</h2>
+      <button id="toggleFormBtn" class="btn btn-light btn-sm">
+        Add/Edit Resident
+      </button>
     </div>
-    <div class="card-body">
+    <div class="card-body" id="residentFormContainer" style="display: none">
       <form method="POST" enctype="multipart/form-data" id="residentForm">
         {{ form.hidden_tag() }} {{ form.resident_id() }}
         <div class="row">
@@ -82,6 +108,27 @@
             >
             {{ form.gender(class="form-select") }} {% if form.gender.errors %}
             <div class="text-danger">{{ form.gender.errors|join(', ') }}</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="photo" class="form-label"
+              >{{ form.photo.label.text }}</label
+            >
+            {{ form.photo(class="form-control") }} {% if form.photo.errors %}
+            <div class="text-danger">{{ form.photo.errors|join(', ') }}</div>
+            {% endif %}
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="document_type" class="form-label"
+              >{{ form.document_type.label.text }}</label
+            >
+            {{ form.document_type(class="form-select") }} {% if
+            form.document_type.errors %}
+            <div class="text-danger">
+              {{ form.document_type.errors|join(', ') }}
+            </div>
             {% endif %}
           </div>
         </div>
@@ -203,6 +250,60 @@
             {% endif %}
           </div>
         </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="permanent_address" class="form-label"
+              >{{ form.permanent_address.label.text }}</label
+            >
+            {{ form.permanent_address(class="form-control") }} {% if
+            form.permanent_address.errors %}
+            <div class="text-danger">
+              {{ form.permanent_address.errors|join(', ') }}
+            </div>
+            {% endif %}
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="town_city" class="form-label"
+              >{{ form.town_city.label.text }}</label
+            >
+            {{ form.town_city(class="form-control") }} {% if
+            form.town_city.errors %}
+            <div class="text-danger">
+              {{ form.town_city.errors|join(', ') }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="pincode" class="form-label"
+              >{{ form.pincode.label.text }}</label
+            >
+            {{ form.pincode(class="form-control") }} {% if form.pincode.errors
+            %}
+            <div class="text-danger">{{ form.pincode.errors|join(', ') }}</div>
+            {% endif %}
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="district" class="form-label"
+              >{{ form.district.label.text }}</label
+            >
+            {{ form.district(class="form-control") }} {% if form.district.errors
+            %}
+            <div class="text-danger">{{ form.district.errors|join(', ') }}</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="state" class="form-label"
+              >{{ form.state.label.text }}</label
+            >
+            {{ form.state(class="form-control") }} {% if form.state.errors %}
+            <div class="text-danger">{{ form.state.errors|join(', ') }}</div>
+            {% endif %}
+          </div>
+        </div>
         <div class="mb-3 form-check">
           {{ form.is_rent_paid_this_month(class="form-check-input") }}
           <label for="is_rent_paid_this_month" class="form-check-label"
@@ -225,6 +326,14 @@
       <h2 class="h4 mb-0">Existing Residents</h2>
     </div>
     <div class="card-body">
+      <div class="mb-3">
+        <input
+          type="text"
+          id="searchInput"
+          class="form-control"
+          placeholder="Search by name, mobile, or floor"
+        />
+      </div>
       {% if resident_details %}
       <div class="table-responsive">
         <table
@@ -232,6 +341,7 @@
         >
           <thead class="table-dark">
             <tr>
+              <th>Photo</th>
               <th>Name</th>
               <th>Contact No</th>
               <th>Floor</th>
@@ -260,6 +370,30 @@
             {% for detail in resident_details %}
             <tr class="{% if detail.is_overdue %}table-danger{% endif %}">
               <td>
+                {% if detail.resident.photo_path %}
+                <img
+                  src="{{ url_for('static', filename=detail.resident.photo_path | replace('\\', '/')) }}"
+                  alt="Resident Photo"
+                  class="img-thumbnail"
+                  style="width: 50px; height: 50px"
+                  onerror="this.src='https://via.placeholder.com/50';"
+                />
+                {% else %}
+                <img
+                  src="{{ url_for('static', filename='uploads/placeholder.jpg') }}"
+                  alt="No Photo"
+                  class="img-thumbnail"
+                  style="width: 50px; height: 50px"
+                  onerror="this.src='https://via.placeholder.com/50';"
+                />
+                {% endif %}
+                <script>
+                  console.log(
+                    "Photo path for {{ detail.resident.name | tojson }}: {{ detail.resident.photo_path | tojson }}"
+                  );
+                </script>
+              </td>
+              <td>
                 <a
                   href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=detail.resident.resident_id) }}"
                   class="text-primary text-decoration-none"
@@ -280,12 +414,17 @@
               <td>
                 {% if detail.resident.document_path %}
                 <a
-                  href="/{{ detail.resident.document_path }}"
+                  href="{{ url_for('static', filename=detail.resident.document_path | replace('\\', '/')) }}"
                   target="_blank"
                   class="text-primary"
                   >View</a
                 >
                 {% else %} - {% endif %}
+                <script>
+                  console.log(
+                    "Document path for {{ detail.resident.name | tojson }}: {{ detail.resident.document_path | tojson }}"
+                  );
+                </script>
               </td>
               <td>{{ detail.resident.emergency_contact or '-' }}</td>
               <td>{{ detail.resident.date_of_join or '-' }}</td>
@@ -305,27 +444,33 @@
                   type="button"
                   class="btn btn-sm btn-warning edit-resident"
                   data-resident='{{ {
-                    "resident_id": detail.resident.resident_id,
-                    "floor_no": detail.floor_no if detail.floor_no is not none else -1,
-                    "room_id": detail.resident.bed.room_id if detail.resident.bed and detail.resident.bed.room else 0,
-                    "bed_id": detail.resident.bed_id if detail.resident.bed_id else 0,
-                    "bed_number": detail.bed_number if detail.bed_number else 0,
-                    "name": detail.resident.name|tojson|safe,
-                    "contact_no": detail.resident.contact_no|tojson|safe,
-                    "email": detail.resident.email|tojson|safe,
-                    "dob": detail.resident.dob|tojson|safe,
-                    "gender": detail.resident.gender|tojson|safe,
-                    "emergency_contact": detail.resident.emergency_contact|tojson|safe,
-                    "date_of_join": detail.resident.date_of_join|tojson|safe,
-                    "stay_type": detail.resident.stay_type|tojson|safe,
-                    "accommodation_type": detail.resident.accommodation_type|tojson|safe,
-                    "rent_amount": detail.resident.rent_amount or 0,
-                    "advance_paid": detail.resident.advance_paid or 0,
-                    "security_paid": detail.resident.security_paid or 0,
-                    "notice_period_days": detail.resident.notice_period_days or 0,
-                    "next_rent_due_date": detail.resident.next_rent_due_date|tojson|safe,
-                    "is_rent_paid_this_month": detail.resident.is_rent_paid_this_month
-                  }|tojson|safe }}'
+                  "resident_id": detail.resident.resident_id,
+                  "floor_no": detail.floor_no if detail.floor_no is not none else -1,
+                  "room_id": detail.resident.bed.room_id if detail.resident.bed and detail.resident.bed.room else 0,
+                  "bed_id": detail.resident.bed_id if detail.resident.bed_id else 0,
+                  "bed_number": detail.bed_number if detail.bed_number else 0,
+                  "name": detail.resident.name,
+                  "contact_no": detail.resident.contact_no,
+                  "email": detail.resident.email or "",
+                  "dob": detail.resident.dob or "",
+                  "gender": detail.resident.gender or "",
+                  "document_type": detail.resident.document_type or "",
+                  "emergency_contact": detail.resident.emergency_contact or "",
+                  "date_of_join": detail.resident.date_of_join or "",
+                  "stay_type": detail.resident.stay_type or "",
+                  "accommodation_type": detail.resident.accommodation_type or "",
+                  "rent_amount": detail.resident.rent_amount or 0,
+                  "advance_paid": detail.resident.advance_paid or 0,
+                  "security_paid": detail.resident.security_paid or 0,
+                  "notice_period_days": detail.resident.notice_period_days or 0,
+                  "next_rent_due_date": detail.resident.next_rent_due_date or "",
+                  "is_rent_paid_this_month": detail.resident.is_rent_paid_this_month,
+                  "permanent_address": detail.resident.permanent_address or "",
+                  "town_city": detail.resident.town_city or "",
+                  "pincode": detail.resident.pincode or "",
+                  "district": detail.resident.district or "",
+                  "state": detail.resident.state or ""
+                }|tojson|safe }}'
                 >
                   Edit
                 </button>
@@ -349,183 +494,240 @@
     const bedSelect = document.querySelector("#bed_id");
     const rentInput = document.querySelector("#rent_amount");
     const residentIdInput = document.querySelector("#resident_id");
+    const toggleFormBtn = document.querySelector("#toggleFormBtn");
+    const residentFormContainer = document.querySelector(
+      "#residentFormContainer"
+    );
+    const residentForm = document.querySelector("#residentForm");
+    const searchInput = document.querySelector("#searchInput");
+
+    if (!residentFormContainer) {
+      console.error("residentFormContainer not found in DOM");
+      return;
+    }
 
     function resetForm() {
+      floorSelect.value = "0";
       roomSelect.innerHTML = '<option value="0">Select Room</option>';
       bedSelect.innerHTML = '<option value="0">Select Bed</option>';
       rentInput.value = "";
+      residentForm.reset();
+      residentIdInput.value = "";
+      console.log("Form reset");
     }
 
-    function editResident(data) {
-      residentIdInput.value = data.resident_id;
-      document.querySelector("#name").value = data.name;
-      document.querySelector("#contact_no").value = data.contact_no;
-      document.querySelector("#email").value = data.email || "";
-      document.querySelector("#dob").value = data.dob || "";
-      document.querySelector("#gender").value = data.gender || "";
-      document.querySelector("#emergency_contact").value =
-        data.emergency_contact || "";
-      document.querySelector("#date_of_join").value = data.date_of_join || "";
-      document.querySelector("#stay_type").value = data.stay_type || "";
-      document.querySelector("#accommodation_type").value =
-        data.accommodation_type || "";
-      document.querySelector("#rent_amount").value = data.rent_amount || "";
-      document.querySelector("#advance_paid").value = data.advance_paid || "";
-      document.querySelector("#security_paid").value = data.security_paid || "";
-      document.querySelector("#notice_period_days").value =
-        data.notice_period_days || "";
-      document.querySelector("#next_rent_due_date").value =
-        data.next_rent_due_date || "";
-      document.querySelector("#is_rent_paid_this_month").checked =
-        data.is_rent_paid_this_month;
-
-      if (data.floor_no >= 1) {
-        floorSelect.value = data.floor_no;
-        fetch(`/pg/{{ owner_mobile }}/get_rooms/${data.floor_no}`)
-          .then((response) => {
-            if (!response.ok) throw new Error("Failed to fetch rooms");
-            return response.json();
-          })
-          .then((json) => {
-            roomSelect.innerHTML = '<option value="0">Select Room</option>';
+    function populateRooms(floorNo, selectedRoomId = null) {
+      if (!floorNo || floorNo === "0") {
+        roomSelect.innerHTML = '<option value="0">Select Room</option>';
+        bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+        rentInput.value = "";
+        return;
+      }
+      console.log(`Fetching rooms for floor ${floorNo}`);
+      fetch(`/pg/{{ owner_mobile }}/get_rooms/${floorNo}`)
+        .then((response) => {
+          if (!response.ok)
+            throw new Error(`Failed to fetch rooms: ${response.statusText}`);
+          return response.json();
+        })
+        .then((json) => {
+          console.log("Rooms response:", json);
+          roomSelect.innerHTML = '<option value="0">Select Room</option>';
+          if (json.rooms && Array.isArray(json.rooms)) {
             json.rooms.forEach((room) => {
               let option = document.createElement("option");
               option.value = room.room_id;
-              option.text = room.room_no;
-              if (room.room_id == data.room_id) option.selected = true;
+              option.text = room.room_no || `Room ${room.room_id}`;
+              if (room.room_id == selectedRoomId) option.selected = true;
               roomSelect.appendChild(option);
             });
-            if (data.room_id) {
-              fetch(
-                `/pg/{{ owner_mobile }}/get_beds/${data.room_id}?resident_id=${data.resident_id}`
-              )
-                .then((response) => {
-                  if (!response.ok) throw new Error("Failed to fetch beds");
-                  return response.json();
-                })
-                .then((json) => {
-                  bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-                  json.beds.forEach((bed) => {
-                    let option = document.createElement("option");
-                    option.value = bed.bed_id;
-                    option.text = `Bed ${bed.bed_number}`;
-                    if (bed.bed_id == data.bed_id) option.selected = true;
-                    bedSelect.appendChild(option);
-                  });
-                })
-                .catch((error) => {
-                  console.error("Error fetching beds:", error);
-                  bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-                  alert("Failed to load beds. Please try again.");
-                });
-              fetch(`/pg/{{ owner_mobile }}/get_rent/${data.room_id}`)
-                .then((response) => {
-                  if (!response.ok) throw new Error("Failed to fetch rent");
-                  return response.json();
-                })
-                .then((json) => {
-                  rentInput.value = json.rent_amount || "";
-                })
-                .catch((error) => {
-                  console.error("Error fetching rent:", error);
-                  rentInput.value = "";
-                });
+            if (selectedRoomId) {
+              roomSelect.value = selectedRoomId;
+              populateBeds(selectedRoomId, null, residentIdInput.value);
             }
-          })
-          .catch((error) => {
-            console.error("Error fetching rooms:", error);
-            resetForm();
-            alert("Failed to load rooms. Please try again.");
-          });
-      } else {
-        resetForm();
-      }
-      document
-        .querySelector(".card-header")
-        .scrollIntoView({ behavior: "smooth" });
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching rooms:", error);
+          roomSelect.innerHTML = '<option value="0">Select Room</option>';
+          bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+          rentInput.value = "";
+          alert("Failed to load rooms. Please try again.");
+        });
     }
 
-    floorSelect.addEventListener("change", function () {
-      const floorNo = this.value;
-      resetForm();
-      if (floorNo && floorNo !== "0") {
-        fetch(`/pg/{{ owner_mobile }}/get_rooms/${floorNo}`)
-          .then((response) => {
-            if (!response.ok) throw new Error("Failed to fetch rooms");
-            return response.json();
-          })
-          .then((json) => {
-            json.rooms.forEach((room) => {
-              let option = document.createElement("option");
-              option.value = room.room_id;
-              option.text = room.room_no;
-              roomSelect.appendChild(option);
-            });
-          })
-          .catch((error) => {
-            console.error("Error fetching rooms:", error);
-            resetForm();
-            alert("Failed to load rooms. Please try again.");
-          });
+    function populateBeds(roomId, selectedBedId = null, residentId = "") {
+      if (!roomId || roomId === "0") {
+        bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+        rentInput.value = "";
+        return;
       }
-    });
-
-    roomSelect.addEventListener("change", function () {
-      const roomId = this.value;
-      bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-      rentInput.value = "";
-      if (roomId && roomId !== "0") {
-        const residentId = residentIdInput.value || "";
-        fetch(
-          `/pg/{{ owner_mobile }}/get_beds/${roomId}?resident_id=${residentId}`
-        )
-          .then((response) => {
-            if (!response.ok) throw new Error("Failed to fetch beds");
-            return response.json();
-          })
-          .then((json) => {
+      console.log(`Fetching beds for room ${roomId}, resident ${residentId}`);
+      fetch(
+        `/pg/{{ owner_mobile }}/get_beds/${roomId}?resident_id=${residentId}`
+      )
+        .then((response) => {
+          if (!response.ok)
+            throw new Error(`Failed to fetch beds: ${response.statusText}`);
+          return response.json();
+        })
+        .then((json) => {
+          console.log("Beds response:", json);
+          bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+          if (json.beds && Array.isArray(json.beds)) {
             json.beds.forEach((bed) => {
               let option = document.createElement("option");
               option.value = bed.bed_id;
-              option.text = `Bed ${bed.bed_number}`;
+              option.text = `Bed ${bed.bed_number}` || `Bed ${bed.bed_id}`;
+              if (bed.bed_id == selectedBedId) option.selected = true;
               bedSelect.appendChild(option);
             });
-          })
-          .catch((error) => {
-            console.error("Error fetching beds:", error);
-            bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-            alert("Failed to load beds. Please try again.");
-          });
-        fetch(`/pg/{{ owner_mobile }}/get_rent/${roomId}`)
-          .then((response) => {
-            if (!response.ok) throw new Error("Failed to fetch rent");
-            return response.json();
-          })
-          .then((json) => {
-            rentInput.value = json.rent_amount || "";
-          })
-          .catch((error) => {
-            console.error("Error fetching rent:", error);
-            rentInput.value = "";
-          });
+            if (selectedBedId) {
+              bedSelect.value = selectedBedId;
+            }
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching beds:", error);
+          bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+          alert("Failed to load beds. Please try again.");
+        });
+
+      console.log(`Fetching rent for room ${roomId}`);
+      fetch(`/pg/{{ owner_mobile }}/get_rent/${roomId}`)
+        .then((response) => {
+          if (!response.ok)
+            throw new Error(`Failed to fetch rent: ${response.statusText}`);
+          return response.json();
+        })
+        .then((json) => {
+          console.log("Rent response:", json);
+          rentInput.value = json.rent_amount || "";
+        })
+        .catch((error) => {
+          console.error("Error fetching rent:", error);
+          rentInput.value = "";
+        });
+    }
+
+    function editResident(data) {
+      console.log("Editing resident:", data);
+      try {
+        if (!data || !data.resident_id)
+          throw new Error("Invalid resident data");
+
+        // Populate form fields
+        residentIdInput.value = data.resident_id || "";
+        document.querySelector("#name").value = data.name || "";
+        document.querySelector("#contact_no").value = data.contact_no || "";
+        document.querySelector("#email").value = data.email || "";
+        document.querySelector("#dob").value = data.dob || "";
+        document.querySelector("#gender").value = data.gender || "";
+        document.querySelector("#document_type").value =
+          data.document_type || "";
+        document.querySelector("#emergency_contact").value =
+          data.emergency_contact || "";
+        document.querySelector("#date_of_join").value = data.date_of_join || "";
+        document.querySelector("#stay_type").value = data.stay_type || "";
+        document.querySelector("#accommodation_type").value =
+          data.accommodation_type || "";
+        document.querySelector("#rent_amount").value = data.rent_amount || "";
+        document.querySelector("#advance_paid").value = data.advance_paid || "";
+        document.querySelector("#security_paid").value =
+          data.security_paid || "";
+        document.querySelector("#notice_period_days").value =
+          data.notice_period_days || "";
+        document.querySelector("#next_rent_due_date").value =
+          data.next_rent_due_date || "";
+        document.querySelector("#is_rent_paid_this_month").checked =
+          data.is_rent_paid_this_month || false;
+        document.querySelector("#permanent_address").value =
+          data.permanent_address || "";
+        document.querySelector("#town_city").value = data.town_city || "";
+        document.querySelector("#pincode").value = data.pincode || "";
+        document.querySelector("#district").value = data.district || "";
+        document.querySelector("#state").value = data.state || "";
+
+        // Populate floor, room, and bed
+        if (data.floor_no && data.floor_no >= 1) {
+          floorSelect.value = data.floor_no;
+          populateRooms(data.floor_no, data.room_id);
+        } else {
+          resetForm();
+        }
+
+        residentFormContainer.style.display = "block";
+        document
+          .querySelector(".card-header")
+          .scrollIntoView({ behavior: "smooth" });
+      } catch (error) {
+        console.error("Error in editResident:", error);
+        alert("Failed to load resident data: " + error.message);
       }
+    }
+
+    floorSelect.addEventListener("change", function () {
+      populateRooms(this.value);
+    });
+
+    roomSelect.addEventListener("change", function () {
+      populateBeds(this.value, null, residentIdInput.value);
+    });
+
+    toggleFormBtn.addEventListener("click", function () {
+      residentFormContainer.style.display =
+        residentFormContainer.style.display === "none" ? "block" : "none";
+      if (residentFormContainer.style.display === "block") {
+        resetForm();
+      }
+    });
+
+    searchInput.addEventListener("input", function () {
+      const searchTerm = this.value.toLowerCase();
+      const rows = document.querySelectorAll("tbody tr");
+      rows.forEach((row) => {
+        const name = row.cells[1].textContent.toLowerCase();
+        const mobile = row.cells[2].textContent.toLowerCase();
+        const floor = row.cells[3].textContent.toLowerCase();
+        row.style.display =
+          name.includes(searchTerm) ||
+          mobile.includes(searchTerm) ||
+          floor.includes(searchTerm)
+            ? ""
+            : "none";
+      });
     });
 
     document.querySelectorAll(".edit-resident").forEach((button) => {
       button.addEventListener("click", function () {
-        const data = JSON.parse(this.getAttribute("data-resident"));
-        editResident(data);
+        try {
+          const data = JSON.parse(this.getAttribute("data-resident"));
+          editResident(data);
+        } catch (error) {
+          console.error("Error parsing resident data:", error);
+          alert("Failed to load resident data: " + error.message);
+        }
       });
     });
 
-    document
-      .querySelector("#residentForm")
-      .addEventListener("submit", function (e) {
-        if (roomSelect.value === "0" || bedSelect.value === "0") {
-          e.preventDefault();
-          alert("Please select a valid room and bed.");
-        }
-      });
+    residentForm.addEventListener("submit", function (e) {
+      if (floorSelect.value === "0") {
+        e.preventDefault();
+        alert("Please select a valid floor.");
+      } else if (roomSelect.value === "0") {
+        e.preventDefault();
+        alert("Please select a valid room.");
+      } else if (bedSelect.value === "0") {
+        e.preventDefault();
+        alert("Please select a valid bed.");
+      } else if (!document.querySelector("#name").value.trim()) {
+        e.preventDefault();
+        alert("Please enter a resident name.");
+      } else if (!document.querySelector("#contact_no").value.trim()) {
+        e.preventDefault();
+        alert("Please enter a contact number.");
+      }
+    });
   });
 </script>
 {% endblock %}

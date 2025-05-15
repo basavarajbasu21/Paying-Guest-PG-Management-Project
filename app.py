@@ -22,19 +22,15 @@ from dateutil import parser
 from dateutil.relativedelta import relativedelta
 from sqlalchemy.sql import func
 from calendar import month_name
-from forms import LoginForm
 
-# Initialize Flask app
 app = Flask(__name__)
 app.config.from_object(Config)
 db.init_app(app)
 mail = Mail(app)
 
-# Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# Prevent duplicate route registration
 if not hasattr(app, '_routes_initialized'):
     with app.app_context():
         try:
@@ -44,21 +40,218 @@ if not hasattr(app, '_routes_initialized'):
             logger.error(f"Failed to create database tables: {str(e)}")
     app._routes_initialized = True
 
-# Utility function to save uploaded files
-def save_file(file):
+def save_file(file, resident_name, document_type, date_of_join, contact_no):
     try:
         if file and hasattr(file, 'filename') and file.filename:
-            filename = secure_filename(file.filename)
+            safe_name = secure_filename(resident_name.replace(" ", "_"))
+            safe_doc_type = secure_filename(document_type.replace(" ", "_"))
+            date_str = date_of_join.replace("-", "") if date_of_join else datetime.now().strftime("%Y%m%d")
+            filename = f"{safe_name}_{safe_doc_type}_{date_str}_{contact_no}_{secure_filename(file.filename)}"
             file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
             os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
             file.save(file_path)
             return os.path.join('uploads', filename)
-        return file if isinstance(file, str) else None
+        return None
     except Exception as e:
         logger.error(f"Error saving file: {str(e)}")
         return None
 
-# Login route
+def get_monthly_status(resident):
+    payments = Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').order_by(Payments.payment_date).all()
+    join_date = parser.parse(str(resident.date_of_join)).date() if resident.date_of_join else date.today()
+    current_date = date.today()
+    months = []
+    current = join_date.replace(day=1)
+    while current <= current_date:
+        months.append(current)
+        current += relativedelta(months=1)
+    monthly_status = {}
+    for month in months:
+        month_key = f"{month.year}-{month.month}"
+        month_payments = [p for p in payments if parser.parse(str(p.payment_date)).date().year == month.year and parser.parse(str(p.payment_date)).date().month == month.month]
+        total_paid = sum(float(p.amount) for p in month_payments)
+        status = 'Paid' if month_payments else 'Not Paid'
+        payment_date = month_payments[0].payment_date if month_payments else None
+        payment_method = month_payments[0].payment_method if month_payments else None
+        monthly_status[month_key] = {
+            'month_name': month_name[month.month],
+            'year': month.year,
+            'status': status,
+            'total_paid': total_paid,
+            'payments': month_payments,
+            'payment_date': payment_date,
+            'payment_method': payment_method
+        }
+    return monthly_status
+
+def get_full_invoice(resident):
+    payments = Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').order_by(Payments.payment_date).all()
+    total_paid = sum(float(p.amount) for p in payments) + (resident.security_paid or 0.0)
+    join_date = parser.parse(str(resident.date_of_join)).date() if resident.date_of_join else date.today()
+    full_invoice = {
+        'join_date': join_date,
+        'end_date': date.today(),
+        'total_paid': total_paid,
+        'security_paid': resident.security_paid or 0.0,
+        'payments': payments
+    }
+    return full_invoice
+
+def generate_monthly_invoice_pdf(pg, resident, month_key, monthly_status):
+    invoice = monthly_status[month_key]
+    buffer = BytesIO()
+    c = canvas.Canvas(buffer, pagesize=letter)
+    width, height = letter
+    c.setFillColor(colors.darkblue)
+    c.setFont("Helvetica-Bold", 20)
+    c.drawCentredString(width / 2, height - 0.8 * inch, f"{pg.pg_name} Invoice")
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica", 12)
+    c.drawString(1 * inch, height - 1.1 * inch, f"PG Address: {pg.address}")
+    c.drawString(1 * inch, height - 1.3 * inch, f"Manager: {pg.manager_name}")
+    c.drawString(1 * inch, height - 1.5 * inch, f"Manager Contact: {pg.manager_mobile}")
+    c.line(1 * inch, height - 1.7 * inch, width - 1 * inch, height - 1.7 * inch)
+    y = height - 2.0 * inch
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(1 * inch, y, "Resident Details")
+    c.setFont("Helvetica", 12)
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Name: {resident.name}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Contact Number: {resident.contact_no or '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Email: {resident.email or '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Gender: {resident.gender or '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Date of Join: {resident.date_of_join or '-'}")
+    bed = resident.bed
+    room = bed.room if bed else None
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Room Number: {room.room_no if room else '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Sharing Type: {room.sharing_type if room else '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Bed Number: {bed.bed_number if bed else '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Accommodation Type: {resident.accommodation_type or '-'}")
+    y -= 0.3 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.3 * inch
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(1 * inch, y, f"Monthly Invoice: {invoice['month_name']} {invoice['year']}")
+    y -= 0.3 * inch
+    c.setFont("Helvetica", 12)
+    c.drawString(1 * inch, y, f"Payment Date: {invoice['payment_date']}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Payment Method: {invoice['payment_method']}")
+    y -= 0.3 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, "Description")
+    c.drawString(3.5 * inch, y, "Amount (₹)")
+    y -= 0.2 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Rent for {invoice['month_name']} {invoice['year']}")
+    c.drawString(3.5 * inch, y, f"{float(invoice['total_paid']):.2f}")
+    if resident.security_paid:
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, "Security Deposit")
+        c.drawString(3.5 * inch, y, f"{float(resident.security_paid):.2f}")
+    y -= 0.2 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.2 * inch
+    total = float(invoice['total_paid']) + (resident.security_paid or 0.0)
+    c.drawString(1 * inch, y, "Total Paid")
+    c.drawString(3.5 * inch, y, f"₹{total:.2f}")
+    y -= 0.3 * inch
+    c.setFont("Helvetica-Oblique", 10)
+    c.drawString(1 * inch, y, f"Note: Only Advance Paid (₹{resident.advance_paid or 0:.2f}) is refundable upon leaving the PG.")
+    c.showPage()
+    c.save()
+    buffer.seek(0)
+    return buffer
+
+def generate_full_invoice_pdf(pg, resident, full_invoice):
+    buffer = BytesIO()
+    c = canvas.Canvas(buffer, pagesize=letter)
+    width, height = letter
+    c.setFillColor(colors.darkblue)
+    c.setFont("Helvetica-Bold", 20)
+    c.drawCentredString(width / 2, height - 0.8 * inch, f"{pg.pg_name} Invoice")
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica", 12)
+    c.drawString(1 * inch, height - 1.1 * inch, f"PG Address: {pg.address}")
+    c.drawString(1 * inch, height - 1.3 * inch, f"Manager: {pg.manager_name}")
+    c.drawString(1 * inch, height - 1.5 * inch, f"Manager Contact: {pg.manager_mobile}")
+    c.line(1 * inch, height - 1.7 * inch, width - 1 * inch, height - 1.7 * inch)
+    y = height - 2.0 * inch
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(1 * inch, y, "Resident Details")
+    c.setFont("Helvetica", 12)
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Name: {resident.name}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Contact Number: {resident.contact_no or '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Email: {resident.email or '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Gender: {resident.gender or '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Date of Join: {resident.date_of_join or '-'}")
+    bed = resident.bed
+    room = bed.room if bed else None
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Room Number: {room.room_no if room else '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Sharing Type: {room.sharing_type if room else '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Bed Number: {bed.bed_number if bed else '-'}")
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, f"Accommodation Type: {resident.accommodation_type or '-'}")
+    y -= 0.3 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.3 * inch
+    c.setFont("Helvetica-Bold", 14)
+    c.drawString(1 * inch, y, f"Full Invoice: {full_invoice['join_date'].strftime('%Y-%m-%d')} to {full_invoice['end_date'].strftime('%Y-%m-%d')}")
+    y -= 0.3 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, "Date")
+    c.drawString(2.5 * inch, y, "Method")
+    c.drawString(4.0 * inch, y, "Amount (₹)")
+    y -= 0.2 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.2 * inch
+    for payment in full_invoice['payments']:
+        payment_date = parser.parse(str(payment.payment_date)).date()
+        c.drawString(1 * inch, y, payment_date.strftime('%Y-%m-%d'))
+        c.drawString(2.5 * inch, y, payment.payment_method or payment.payment_type)
+        c.drawString(4.0 * inch, y, f"{float(payment.amount):.2f}")
+        y -= 0.2 * inch
+        if y < 1 * inch:
+            c.showPage()
+            y = height - 1 * inch
+            c.setFont("Helvetica", 12)
+    if resident.security_paid:
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, "-")
+        c.drawString(2.5 * inch, y, "Security Deposit")
+        c.drawString(4.0 * inch, y, f"{float(resident.security_paid):.2f}")
+    y -= 0.1 * inch
+    c.line(1 * inch, y, width - 1 * inch, y)
+    y -= 0.2 * inch
+    c.drawString(1 * inch, y, "Total Paid")
+    c.drawString(4.0 * inch, y, f"₹{full_invoice['total_paid']:.2f}")
+    y -= 0.3 * inch
+    c.setFont("Helvetica-Oblique", 10)
+    c.drawString(1 * inch, y, f"Note: Only Advance Paid (₹{resident.advance_paid or 0:.2f}) is refundable upon leaving the PG.")
+    c.showPage()
+    c.save()
+    buffer.seek(0)
+    return buffer
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     form = LoginForm()
@@ -76,7 +269,6 @@ def login():
             flash('An error occurred during login.', 'danger')
     return render_template('login.html', form=form)
 
-# Register new PG route
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     form = PGForm()
@@ -87,7 +279,6 @@ def register():
                 logger.info(f"Duplicate registration attempt: {form.owner_mobile.data}")
                 return redirect(url_for('register'))
 
-            # Collect sharing prices
             sharing_prices = {}
             for i in range(1, form.sharing_count.data + 1):
                 price = request.form.get(f'price_{i}_sharing')
@@ -100,7 +291,6 @@ def register():
                     flash(f'Invalid price for {i}-sharing.', 'danger')
                     return redirect(url_for('register'))
 
-            # Store PG details in session
             session['pending_pg'] = {
                 'owner_mobile': form.owner_mobile.data,
                 'owner_name': form.owner_name.data,
@@ -115,7 +305,7 @@ def register():
                 'advance_amount': form.advance_amount.data,
                 'security_amount': form.security_amount.data,
                 'no_of_floors': form.no_of_floors.data,
-                'pg_images': save_file(form.pg_images.data),
+                'pg_images': save_file(form.pg_images.data, form.pg_name.data, "pg_image", datetime.now().strftime("%Y-%m-%d"), form.owner_mobile.data),
                 'password': form.password.data
             }
             logger.info(f"Stored pending PG for {form.owner_mobile.data}")
@@ -126,7 +316,6 @@ def register():
             return redirect(url_for('register'))
     return render_template('register.html', form=form)
 
-# Register rooms for PG
 @app.route('/register/rooms/<owner_mobile>', methods=['GET', 'POST'])
 def register_rooms(owner_mobile):
     if 'pending_pg' not in session or session['pending_pg']['owner_mobile'] != owner_mobile:
@@ -146,7 +335,6 @@ def register_rooms(owner_mobile):
             total_beds = form.total_beds.data
             available_beds = form.available_beds.data
 
-            # Validate total_beds matches sharing_type
             expected_beds = int(sharing_type)
             if total_beds != expected_beds:
                 flash(f'Total beds must be {expected_beds} for {sharing_type}-sharing.', 'danger')
@@ -156,7 +344,6 @@ def register_rooms(owner_mobile):
                 flash('Available beds cannot exceed total beds.', 'danger')
                 return redirect(url_for('register_rooms', owner_mobile=owner_mobile))
 
-            # Store room in session
             if 'rooms' not in session:
                 session['rooms'] = []
             session['rooms'].append({
@@ -242,7 +429,6 @@ def register_rooms(owner_mobile):
     
     return render_template('register_rooms.html', form=form, owner_mobile=owner_mobile, no_of_floors=no_of_floors, floors=floors, rooms_by_floor=rooms_by_floor, resident_details=resident_details)
 
-# Forgot password route
 @app.route('/forgot_password', methods=['GET', 'POST'])
 def forgot_password():
     form = ForgotPasswordForm()
@@ -252,7 +438,7 @@ def forgot_password():
             if pg:
                 if pg.manager_email:
                     msg = Message('Password Recovery', sender=app.config['MAIL_USERNAME'], recipients=[pg.manager_email])
-                    msg.body = 'Please contact support to reset your password.'  # TODO: Implement secure token-based reset
+                    msg.body = 'Please contact support to reset your password.'
                     mail.send(msg)
                     flash('Password recovery email sent.', 'success')
                 else:
@@ -265,14 +451,12 @@ def forgot_password():
             flash('Error sending recovery email.', 'danger')
     return render_template('forgot_password.html', form=form)
 
-# Logout route
 @app.route('/logout')
 def logout():
     session.pop('owner_mobile', None)
     flash('Logged out successfully.', 'success')
     return redirect(url_for('login'))
 
-# Index route
 @app.route('/', methods=['GET'])
 def index():
     if 'owner_mobile' not in session:
@@ -281,9 +465,8 @@ def index():
     try:
         pgs = PGList.query.filter_by(owner_mobile=session['owner_mobile']).all()
         if pgs:
-            pg = pgs[0]  # Assuming one PG for simplicity
+            pg = pgs[0]
 
-            # Fetch room details and resident details
             rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
             rooms_by_floor = {}
             resident_details = {}
@@ -300,7 +483,6 @@ def index():
                 total_available_beds += room.available_beds
                 total_occupied_beds += (room.total_beds - room.available_beds)
 
-                # Fetch residents for this room
                 residents = Residents.query.filter(
                     Residents.bed_id.in_(
                         db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
@@ -308,10 +490,8 @@ def index():
                 ).all()
                 resident_details[(floor, room.room_no)] = residents
 
-            # Fetch financials
             financials = OwnerFinancials.query.filter_by(pg_id=pg.pg_id).all()
 
-            # Fetch month-wise payments
             payments = Payments.query.filter_by(pg_id=pg.pg_id).all()
             monthly_payments = {}
             for payment in payments:
@@ -321,12 +501,11 @@ def index():
                     monthly_payments[month_key] = {
                         'month_name': month_name[payment_date.month],
                         'year': payment_date.year,
-                        'month': payment_date.month,  # Store numerical month
+                        'month': payment_date.month,
                         'total': 0.0
                     }
                 monthly_payments[month_key]['total'] += float(payment.amount)
 
-            # Sort monthly payments by year and month (descending)
             monthly_payments = {
                 k: v for k, v in sorted(
                     monthly_payments.items(),
@@ -335,7 +514,6 @@ def index():
                 )
             }
 
-            # Fetch pending payments
             today = date.today()
             residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
             pending_payments = {'total': 0.0, 'residents': []}
@@ -358,7 +536,6 @@ def index():
                     })
                     pending_payments['total'] += float(resident.rent_amount)
 
-            # PG image path
             pg_image = pg.pg_images if pg.pg_images and os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(pg.pg_images))) else None
 
             return render_template(
@@ -380,7 +557,6 @@ def index():
         flash('Error loading PG listings.', 'danger')
         return redirect(url_for('login'))
 
-# PG details route
 @app.route('/pg/<owner_mobile>', methods=['GET', 'POST'])
 def pg_details(owner_mobile):
     if 'owner_mobile' not in session:
@@ -394,7 +570,6 @@ def pg_details(owner_mobile):
 
         form = PGForm(obj=pg)
         if request.method == 'POST':
-            # Collect sharing prices
             sharing_prices = {}
             for i in range(1, form.sharing_count.data + 1):
                 price = request.form.get(f'price_{i}_sharing')
@@ -425,7 +600,7 @@ def pg_details(owner_mobile):
                 pg.security_amount = form.security_amount.data
                 pg.no_of_floors = new_floors
                 if form.pg_images.data and hasattr(form.pg_images.data, 'filename'):
-                    pg.pg_images = save_file(form.pg_images.data)
+                    pg.pg_images = save_file(form.pg_images.data, form.pg_name.data, "pg_image", datetime.now().strftime("%Y-%m-%d"), form.owner_mobile.data)
                 if form.password.data:
                     pg.password = generate_password_hash(form.password.data)
                 db.session.commit()
@@ -452,7 +627,6 @@ def pg_details(owner_mobile):
         flash('Error loading PG details.', 'danger')
         return redirect(url_for('index'))
 
-# Manage rooms route
 @app.route('/pg/<owner_mobile>/rooms', methods=['GET', 'POST'])
 def manage_rooms(owner_mobile):
     if 'owner_mobile' not in session:
@@ -486,7 +660,7 @@ def manage_rooms(owner_mobile):
                 return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
 
             if room_id:
-                room = PGRooms.query.get(room_id)
+                room = db.session.get(PGRooms, room_id)
                 if not room or room.pg_id != pg.pg_id:
                     flash('Invalid room ID.', 'danger')
                     return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
@@ -543,10 +717,10 @@ def manage_rooms(owner_mobile):
                 )
                 db.session.add(room)
                 db.session.flush()
-                for i in range(1, total_beds + 1):
-                    bed = Beds(room_id=room.room_id, bed_number=i)
-                    db.session.add(bed)
-                flash(f'Room {room_no} added successfully.', 'success')
+            for i in range(1, total_beds + 1):
+                bed = Beds(room_id=room.room_id, bed_number=i)
+                db.session.add(bed)
+            flash(f'Room {room_no} added successfully.', 'success')
 
             db.session.commit()
             logger.info(f"Room {'updated' if room_id else 'added'}: {room_no} for {owner_mobile}")
@@ -554,7 +728,7 @@ def manage_rooms(owner_mobile):
 
         if request.method == 'POST' and delete_form.validate_on_submit() and 'delete_room' in request.form:
             room_id = delete_form.room_id.data
-            room = PGRooms.query.get(room_id)
+            room = db.session.get(PGRooms, room_id)
             if not room or room.pg_id != pg.pg_id:
                 flash('Invalid room ID.', 'danger')
                 return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
@@ -592,7 +766,6 @@ def manage_rooms(owner_mobile):
         flash('Error managing rooms.', 'danger')
         return redirect(url_for('index'))
 
-# Manage residents route
 @app.route('/pg/<owner_mobile>/residents', methods=['GET', 'POST'])
 def manage_residents(owner_mobile):
     if 'owner_mobile' not in session:
@@ -605,36 +778,46 @@ def manage_residents(owner_mobile):
             return "PG not found", 404
 
         form = ResidentForm()
-        form.floor_no.choices = [(i, f'Floor {i}') for i in range(1, pg.no_of_floors + 1)]
+        form.floor_no.choices = [(0, 'Select Floor')] + [(i, f'Floor {i}') for i in range(1, pg.no_of_floors + 1)]
         form.room_id.choices = [(0, 'Select Room')]
         form.bed_id.choices = [(0, 'Select Bed')]
 
         if request.method == 'POST':
             floor_no = form.floor_no.data
-            if floor_no:
-                rooms = PGRooms.query.filter_by(pg_id=pg.pg_id, floor_no=floor_no).all()
-                form.room_id.choices = [(room.room_id, room.room_no) for room in rooms] or [(0, 'Select Room')]
+            if floor_no and floor_no != '0':
+                rooms = PGRooms.query.filter_by(pg_id=pg.pg_id, floor_no=int(floor_no)).all()
+                form.room_id.choices = [(0, 'Select Room')] + [(room.room_id, room.room_no) for room in rooms]
 
             room_id = form.room_id.data
-            if room_id:
+            if room_id and room_id != '0':
                 resident_id = form.resident_id.data
                 beds = Beds.query.filter(Beds.room_id == room_id).outerjoin(Residents, Beds.bed_id == Residents.bed_id).filter(
                     (Residents.resident_id == None) | (Residents.resident_id == resident_id)
                 ).all()
-                form.bed_id.choices = [(bed.bed_id, f'Bed {bed.bed_number}') for bed in beds] or [(0, 'Select Bed')]
+                form.bed_id.choices = [(0, 'Select Bed')] + [(bed.bed_id, f'Bed {bed.bed_number}') for bed in beds]
 
             if form.validate_on_submit():
-                floor_no = form.floor_no.data
-                room_id = form.room_id.data
-                bed_id = form.bed_id.data
+                if form.floor_no.data == '0':
+                    flash('Please select a valid floor.', 'danger')
+                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+                if form.room_id.data == '0':
+                    flash('Please select a valid room.', 'danger')
+                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+                if form.bed_id.data == '0':
+                    flash('Please select a valid bed.', 'danger')
+                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+
+                floor_no = int(form.floor_no.data)
+                room_id = int(form.room_id.data)
+                bed_id = int(form.bed_id.data)
                 resident_id = form.resident_id.data
 
-                room = PGRooms.query.get(room_id)
+                room = db.session.get(PGRooms, room_id)
                 if not room or room.pg_id != pg.pg_id or room.floor_no != floor_no:
                     flash('Invalid room or floor selection.', 'danger')
                     return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
 
-                bed = Beds.query.get(bed_id)
+                bed = db.session.get(Beds, bed_id)
                 if not bed or bed.room_id != room_id:
                     flash('Invalid bed selection.', 'danger')
                     return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
@@ -643,14 +826,14 @@ def manage_residents(owner_mobile):
                 rent_amount = sharing_prices.get(str(room.sharing_type), 0.0)
 
                 if resident_id:
-                    resident = Residents.query.get(resident_id)
+                    resident = db.session.get(Residents, resident_id)
                     if not resident or resident.pg_id != pg.pg_id:
                         flash('Invalid resident ID.', 'danger')
                         return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
 
                     if resident.bed_id and resident.bed_id != bed_id:
-                        old_bed = Beds.query.get(resident.bed_id)
-                        old_room = PGRooms.query.get(old_bed.room_id) if old_bed else None
+                        old_bed = db.session.get(Beds, resident.bed_id)
+                        old_room = db.session.get(PGRooms, old_bed.room_id) if old_bed else None
                         if old_room:
                             old_room.available_beds += 1
                             db.session.add(old_room)
@@ -659,13 +842,17 @@ def manage_residents(owner_mobile):
                         flash(f'Bed {bed.bed_number} in Room {room.room_no} is already occupied.', 'danger')
                         return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
 
+                    # Update resident details
                     resident.name = form.name.data
                     resident.contact_no = form.contact_no.data
                     resident.email = form.email.data
                     resident.dob = form.dob.data
                     resident.gender = form.gender.data
+                    if form.photo.data:
+                        resident.photo_path = save_file(form.photo.data, form.name.data, "photo", form.date_of_join.data, form.contact_no.data)
                     if form.document.data:
-                        resident.document_path = save_file(form.document.data)
+                        resident.document_path = save_file(form.document.data, form.name.data, form.document_type.data, form.date_of_join.data, form.contact_no.data)
+                    resident.document_type = form.document_type.data
                     resident.emergency_contact = form.emergency_contact.data
                     resident.date_of_join = form.date_of_join.data
                     resident.stay_type = form.stay_type.data
@@ -677,9 +864,15 @@ def manage_residents(owner_mobile):
                     resident.bed_id = bed_id
                     resident.next_rent_due_date = form.next_rent_due_date.data
                     resident.is_rent_paid_this_month = form.is_rent_paid_this_month.data
+                    resident.permanent_address = form.permanent_address.data
+                    resident.town_city = form.town_city.data
+                    resident.pincode = form.pincode.data
+                    resident.district = form.district.data
+                    resident.state = form.state.data
 
                     if resident.bed_id != bed_id:
                         room.available_beds -= 1
+                    flash(f'Resident {resident.name} updated successfully.', 'success')
                 else:
                     if Residents.query.filter_by(contact_no=form.contact_no.data, pg_id=pg.pg_id).first():
                         flash('Contact number already registered.', 'danger')
@@ -700,7 +893,9 @@ def manage_residents(owner_mobile):
                         email=form.email.data,
                         dob=form.dob.data,
                         gender=form.gender.data,
-                        document_path=save_file(form.document.data),
+                        photo_path=save_file(form.photo.data, form.name.data, "photo", form.date_of_join.data, form.contact_no.data),
+                        document_type=form.document_type.data,
+                        document_path=save_file(form.document.data, form.name.data, form.document_type.data, form.date_of_join.data, form.contact_no.data),
                         emergency_contact=form.emergency_contact.data,
                         date_of_join=form.date_of_join.data,
                         stay_type=form.stay_type.data,
@@ -710,14 +905,19 @@ def manage_residents(owner_mobile):
                         security_paid=form.security_paid.data,
                         notice_period_days=form.notice_period_days.data,
                         next_rent_due_date=form.next_rent_due_date.data,
-                        is_rent_paid_this_month=form.is_rent_paid_this_month.data
+                        is_rent_paid_this_month=form.is_rent_paid_this_month.data,
+                        permanent_address=form.permanent_address.data,
+                        town_city=form.town_city.data,
+                        pincode=form.pincode.data,
+                        district=form.district.data,
+                        state=form.state.data
                     )
                     db.session.add(resident)
                     room.available_beds -= 1
+                    flash(f'Resident {resident.name} added successfully.', 'success')
 
                 db.session.add(room)
                 db.session.commit()
-                flash(f'Resident {resident.name} {"updated" if resident_id else "added"} successfully.', 'success')
                 logger.info(f"Resident {'updated' if resident_id else 'added'}: {resident.name} for {owner_mobile}")
                 return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
 
@@ -759,8 +959,7 @@ def manage_residents(owner_mobile):
         logger.error(f"Manage residents error: {str(e)}")
         flash('Error managing residents.', 'danger')
         return redirect(url_for('index'))
-
-# AJAX endpoints
+    
 @app.route('/pg/<owner_mobile>/get_rooms/<int:floor_no>', methods=['GET'])
 def get_rooms(owner_mobile, floor_no):
     try:
@@ -794,7 +993,7 @@ def get_rent(owner_mobile, room_id):
         pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
         if not pg:
             return jsonify({'rent_amount': 0.0}), 404
-        room = PGRooms.query.get(room_id)
+        room = db.session.get(PGRooms, room_id)
         if not room:
             return jsonify({'rent_amount': 0.0}), 404
         sharing_prices = json.loads(pg.sharing_prices) if pg.sharing_prices else {}
@@ -804,7 +1003,6 @@ def get_rent(owner_mobile, room_id):
         logger.error(f"Get rent error: {str(e)}")
         return jsonify({'rent_amount': 0.0}), 500
 
-# Other routes (payments, complaints, etc.)
 @app.route('/pg/<owner_mobile>/payments')
 def payments(owner_mobile):
     if 'owner_mobile' not in session:
@@ -885,7 +1083,6 @@ def dashboard(owner_mobile):
         flash('Error loading dashboard.', 'danger')
         return redirect(url_for('index'))
 
-# Resident details and invoice route
 @app.route('/pg/<owner_mobile>/resident/<int:resident_id>', methods=['GET', 'POST'])
 def resident_details(owner_mobile, resident_id):
     if 'owner_mobile' not in session:
@@ -897,7 +1094,7 @@ def resident_details(owner_mobile, resident_id):
             flash('PG not found.', 'danger')
             return "PG not found", 404
 
-        resident = Residents.query.get(resident_id)
+        resident = db.session.get(Residents, resident_id)
         if not resident or resident.pg_id != pg.pg_id:
             flash('Resident not found.', 'danger')
             return "Resident not found", 404
@@ -906,7 +1103,6 @@ def resident_details(owner_mobile, resident_id):
         room = bed.room if bed else None
         payments = Payments.query.filter_by(resident_id=resident_id, payment_type='Rent').order_by(Payments.payment_date).all()
 
-        # Generate list of months from join date to current date
         join_date = parser.parse(str(resident.date_of_join)).date() if resident.date_of_join else date.today()
         current_date = date.today()
         months = []
@@ -915,7 +1111,6 @@ def resident_details(owner_mobile, resident_id):
             months.append(current)
             current += relativedelta(months=1)
 
-        # Monthly payment status
         monthly_status = {}
         for month in months:
             month_key = f"{month.year}-{month.month}"
@@ -923,7 +1118,7 @@ def resident_details(owner_mobile, resident_id):
             total_paid = sum(float(p.amount) for p in month_payments)
             status = 'Paid' if month_payments else 'Not Paid'
             payment_date = month_payments[0].payment_date if month_payments else None
-            payment_method = month_payments[0].payment_method if month_payments else None  # Use payment_method instead of payment_type
+            payment_method = month_payments[0].payment_method if month_payments else None
             monthly_status[month_key] = {
                 'month_name': month_name[month.month],
                 'year': month.year,
@@ -934,17 +1129,15 @@ def resident_details(owner_mobile, resident_id):
                 'payment_method': payment_method
             }
 
-        # Full invoice data
-        total_paid = sum(float(p.amount) for p in payments) + (resident.security_paid or 0.0)  # Include security paid
+        total_paid = sum(float(p.amount) for p in payments) + (resident.security_paid or 0.0)
         full_invoice = {
             'join_date': join_date,
             'end_date': date.today(),
             'total_paid': total_paid,
-            'security_paid': resident.security_paid or 0.0,  # Add security paid
+            'security_paid': resident.security_paid or 0.0,
             'payments': payments
         }
 
-        # Handle payment status update
         if request.method == 'POST' and 'payment_status' in request.form:
             month_key = request.form.get('month_key')
             status = request.form.get('payment_status')
@@ -1004,7 +1197,6 @@ def resident_details(owner_mobile, resident_id):
             payments = Payments.query.filter_by(resident_id=resident_id, payment_type='Rent').order_by(Payments.payment_date).all()
             return redirect(url_for('resident_details', owner_mobile=owner_mobile, resident_id=resident_id))
 
-        # Handle invoice download
         if request.method == 'POST' and 'invoice_type' in request.form:
             invoice_type = request.form.get('invoice_type')
             month_key = request.form.get('month_key', '')
@@ -1013,7 +1205,6 @@ def resident_details(owner_mobile, resident_id):
             c = canvas.Canvas(buffer, pagesize=letter)
             width, height = letter
 
-            # Header
             c.setFillColor(colors.darkblue)
             c.setFont("Helvetica-Bold", 20)
             c.drawCentredString(width / 2, height - 0.8 * inch, f"{pg.pg_name} Invoice")
@@ -1024,7 +1215,6 @@ def resident_details(owner_mobile, resident_id):
             c.drawString(1 * inch, height - 1.5 * inch, f"Manager Contact: {pg.manager_mobile}")
             c.line(1 * inch, height - 1.7 * inch, width - 1 * inch, height - 1.7 * inch)
 
-            # Resident Details
             y = height - 2.0 * inch
             c.setFont("Helvetica-Bold", 14)
             c.drawString(1 * inch, y, "Resident Details")
@@ -1050,7 +1240,6 @@ def resident_details(owner_mobile, resident_id):
             y -= 0.3 * inch
             c.line(1 * inch, y, width - 1 * inch, y)
 
-            # Invoice Details
             y -= 0.3 * inch
             if invoice_type == 'monthly' and month_key in monthly_status:
                 invoice = monthly_status[month_key]
@@ -1146,7 +1335,130 @@ def resident_details(owner_mobile, resident_id):
         logger.error(f"Resident details error: {str(e)}")
         flash('Error loading resident details.', 'danger')
         return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-    
+
+@app.route('/pg/<owner_mobile>/resident/<int:resident_id>/invoice/monthly/<month_key>')
+def view_monthly_invoice(owner_mobile, resident_id, month_key):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    if not pg:
+        flash('PG not found.', 'danger')
+        return redirect(url_for('login'))
+    resident = db.session.get(Residents, resident_id)
+    if not resident or resident.pg_id != pg.pg_id:
+        flash('Resident not found.', 'danger')
+        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+    monthly_status = get_monthly_status(resident)
+    if month_key not in monthly_status or monthly_status[month_key]['status'] != 'Paid':
+        flash('Cannot generate invoice for unpaid month.', 'danger')
+        return redirect(url_for('resident_details', owner_mobile=owner_mobile, resident_id=resident_id))
+    buffer = generate_monthly_invoice_pdf(pg, resident, month_key, monthly_status)
+    return send_file(buffer, as_attachment=False, download_name=f"invoice_{resident.name}_{month_key}.pdf", mimetype='application/pdf')
+
+@app.route('/pg/<owner_mobile>/resident/<int:resident_id>/invoice/full')
+def view_full_invoice(owner_mobile, resident_id):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    if not pg:
+        flash('PG not found.', 'danger')
+        return redirect(url_for('login'))
+    resident = db.session.get(Residents, resident_id)
+    if not resident or resident.pg_id != pg.pg_id:
+        flash('Resident not found.', 'danger')
+        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+    full_invoice = get_full_invoice(resident)
+    buffer = generate_full_invoice_pdf(pg, resident, full_invoice)
+    return send_file(buffer, as_attachment=False, download_name=f"full_invoice_{resident.name}.pdf", mimetype='application/pdf')
+
+@app.route('/pg/<owner_mobile>/resident/<int:resident_id>/print', methods=['POST'])
+def generate_resident_pdf(owner_mobile, resident_id):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            flash('PG not found.', 'danger')
+            return "PG not found", 404
+
+        resident = db.session.get(Residents, resident_id)
+        if not resident or resident.pg_id != pg.pg_id:
+            flash('Resident not found.', 'danger')
+            return "Resident not found", 404
+
+        bed = resident.bed
+        room = bed.room if bed else None
+
+        buffer = BytesIO()
+        c = canvas.Canvas(buffer, pagesize=letter)
+        width, height = letter
+
+        c.setFillColor(colors.darkblue)
+        c.setFont("Helvetica-Bold", 20)
+        c.drawCentredString(width / 2, height - 0.8 * inch, f"{pg.pg_name} Resident Details")
+        c.setFillColor(colors.black)
+        c.setFont("Helvetica", 12)
+        c.drawString(1 * inch, height - 1.1 * inch, f"PG Address: {pg.address}")
+        c.drawString(1 * inch, height - 1.3 * inch, f"Manager: {pg.manager_name}")
+        c.drawString(1 * inch, height - 1.5 * inch, f"Manager Contact: {pg.manager_mobile}")
+        c.line(1 * inch, height - 1.7 * inch, width - 1 * inch, height - 1.7 * inch)
+
+        y = height - 2.0 * inch
+        c.setFont("Helvetica-Bold", 14)
+        c.drawString(1 * inch, y, "Resident Information")
+        c.setFont("Helvetica", 12)
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Name: {resident.name}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Contact Number: {resident.contact_no or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Email: {resident.email or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Gender: {resident.gender or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Date of Birth: {resident.dob or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Date of Join: {resident.date_of_join or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Room Number: {room.room_no if room else '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Bed Number: {bed.bed_number if bed else '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Accommodation Type: {resident.accommodation_type or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Rent Amount: ₹{resident.rent_amount or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Advance Paid: ₹{resident.advance_paid or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Security Paid: ₹{resident.security_paid or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Notice Period: {resident.notice_period_days or '-'} days")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Next Rent Due: {resident.next_rent_due_date or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Permanent Address: {resident.permanent_address or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Town/City: {resident.town_city or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Pincode: {resident.pincode or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"District: {resident.district or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"State: {resident.state or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Document Type: {resident.document_type or '-'}")
+        y -= 0.2 * inch
+        c.drawString(1 * inch, y, f"Document Path: {resident.document_path or '-'}")
+
+        c.showPage()
+        c.save()
+        buffer.seek(0)
+        return send_file(buffer, as_attachment=True, download_name=f"resident_{resident.name}_details.pdf", mimetype='application/pdf')
+    except Exception as e:
+        logger.error(f"Generate resident PDF error: {str(e)}")
+        flash('Error generating resident PDF.', 'danger')
+        return redirect(url_for('resident_details', owner_mobile=owner_mobile, resident_id=resident_id))
 
 if __name__ == '__main__':
     app.run(debug=True)

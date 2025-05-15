@@ -1,6 +1,6 @@
 from flask_sqlalchemy import SQLAlchemy
 
-db = SQLAlchemy()  # Single instance to be initialized with app
+db = SQLAlchemy()
 
 class PGList(db.Model):
     __tablename__ = 'pg_list'
@@ -50,6 +50,8 @@ class Residents(db.Model):
     email = db.Column(db.String(100))
     dob = db.Column(db.String(10))
     gender = db.Column(db.String(10))
+    photo_path = db.Column(db.String(200))  # New field for photo
+    document_type = db.Column(db.String(50))  # New field for document type
     document_path = db.Column(db.String(200))
     emergency_contact = db.Column(db.String(15))
     date_of_join = db.Column(db.String(10))
@@ -61,6 +63,11 @@ class Residents(db.Model):
     notice_period_days = db.Column(db.Integer)
     next_rent_due_date = db.Column(db.String(10))
     is_rent_paid_this_month = db.Column(db.Boolean, nullable=False, default=False)
+    permanent_address = db.Column(db.String(200))  # New field for address
+    town_city = db.Column(db.String(100))  # New field for town/city
+    pincode = db.Column(db.String(10))  # New field for pincode
+    district = db.Column(db.String(100))  # New field for district
+    state = db.Column(db.String(100))  # New field for state
     bed = db.relationship('Beds', backref='resident', uselist=False, foreign_keys=[bed_id])
 
 class Payments(db.Model):

@@ -1,159 +1,54 @@
- * Detected change in 'd:\\OneDrive\\Projects\\PG Management\\app.py', reloading
- * Restarting with stat
- * Debugger is active!
- * Debugger PIN: 142-286-594
-127.0.0.1 - - [13/Apr/2025 02:58:38] "GET /pg/1234567890 HTTP/1.1" 500 -
-Traceback (most recent call last):
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2213, in __call__
-    return self.wsgi_app(environ, start_response)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2193, in wsgi_app
-    response = self.handle_exception(e)
-               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2190, in wsgi_app
-    response = self.full_dispatch_request()
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1486, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1484, in full_dispatch_request
-    rv = self.dispatch_request()
-         ^^^^^^^^^^^^^^^^^^^^^^^
-h_request                                                                                                                                                                              h_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "d:\OneDrive\Projects\PG Management\app.py", line 246, in pg_details
-    db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
-                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-NameError: name 'Beds' is not defined
-127.0.0.1 - - [13/Apr/2025 02:58:38] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=style.css HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 02:58:38] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=debugger.js HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 02:58:38] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 02:58:38] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:04:38] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [13/Apr/2025 03:04:44] "GET /pg/9353468495 HTTP/1.1" 200 -
-127.0.0.1 - - [13/Apr/2025 03:04:55] "GET /pg/1234567890 HTTP/1.1" 500 -
-Traceback (most recent call last):
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2213, in __call__
-    return self.wsgi_app(environ, start_response)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2193, in wsgi_app
-    response = self.handle_exception(e)
-               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2190, in wsgi_app
-    response = self.full_dispatch_request()
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1486, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1484, in full_dispatch_request
-    rv = self.dispatch_request()
-         ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1469, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "d:\OneDrive\Projects\PG Management\app.py", line 246, in pg_details
-    db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
-                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-NameError: name 'Beds' is not defined
-127.0.0.1 - - [13/Apr/2025 03:04:55] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=style.css HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:04:55] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=debugger.js HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:04:55] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:00] "GET /pg/9353468495 HTTP/1.1" 200 -
-127.0.0.1 - - [13/Apr/2025 03:05:06] "GET /pg//rooms HTTP/1.1" 308 -
-127.0.0.1 - - [13/Apr/2025 03:05:06] "GET /pg/rooms HTTP/1.1" 404 -
-127.0.0.1 - - [13/Apr/2025 03:05:09] "GET /pg//residents HTTP/1.1" 308 -
-127.0.0.1 - - [13/Apr/2025 03:05:09] "GET /pg/residents HTTP/1.1" 404 -
-127.0.0.1 - - [13/Apr/2025 03:05:15] "POST /pg/9353468495 HTTP/1.1" 500 -
-Traceback (most recent call last):
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2213, in __call__
-    return self.wsgi_app(environ, start_response)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2193, in wsgi_app
-    response = self.handle_exception(e)
-               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2190, in wsgi_app
-    response = self.full_dispatch_request()
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1486, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1484, in full_dispatch_request
-    rv = self.dispatch_request()
-         ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1469, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "d:\OneDrive\Projects\PG Management\app.py", line 229, in pg_details
-    pg.pg_images = save_file(form.pg_images.data)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "d:\OneDrive\Projects\PG Management\app.py", line 26, in save_file
-    filename = secure_filename(file.filename)
-                               ^^^^^^^^^^^^^^
-AttributeError: 'str' object has no attribute 'filename'
-127.0.0.1 - - [13/Apr/2025 03:05:15] "GET /pg/9353468495?__debugger__=yes&cmd=resource&f=style.css HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:15] "GET /pg/9353468495?__debugger__=yes&cmd=resource&f=debugger.js HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:15] "GET /pg/9353468495?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:15] "GET /pg/9353468495?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:19] "GET /pg/1234567890 HTTP/1.1" 500 -
-Traceback (most recent call last):
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2213, in __call__
-    return self.wsgi_app(environ, start_response)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2193, in wsgi_app
-    response = self.handle_exception(e)
-               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2190, in wsgi_app
-    response = self.full_dispatch_request()
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1486, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1484, in full_dispatch_request
-    rv = self.dispatch_request()
-         ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1469, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "d:\OneDrive\Projects\PG Management\app.py", line 246, in pg_details
-    db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
-                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-NameError: name 'Beds' is not defined
-127.0.0.1 - - [13/Apr/2025 03:05:19] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=style.css HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:19] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=debugger.js HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:19] "GET /pg/1234567890?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:05:23] "GET /pg/9353468498 HTTP/1.1" 200 -
-127.0.0.1 - - [13/Apr/2025 03:05:26] "GET /pg/rooms HTTP/1.1" 404 -
-127.0.0.1 - - [13/Apr/2025 03:05:28] "GET /pg/residents HTTP/1.1" 404 -
-127.0.0.1 - - [13/Apr/2025 03:05:30] "POST /pg/9353468498 HTTP/1.1" 500 -
-Traceback (most recent call last):
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2213, in __call__
-    return self.wsgi_app(environ, start_response)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2193, in wsgi_app
-    response = self.handle_exception(e)
-               ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 2190, in wsgi_app
-    response = self.full_dispatch_request()
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1486, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1484, in full_dispatch_request
-    rv = self.dispatch_request()
-         ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\basav\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\site-packages\flask\app.py", line 1469, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "d:\OneDrive\Projects\PG Management\app.py", line 229, in pg_details
-    pg.pg_images = save_file(form.pg_images.data)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "d:\OneDrive\Projects\PG Management\app.py", line 26, in save_file
-    filename = secure_filename(file.filename)
-                               ^^^^^^^^^^^^^^
-AttributeError: 'str' object has no attribute 'filename'
-127.0.0.1 - - [13/Apr/2025 03:05:30] "GET /pg/9353468498?__debugger__=yes&cmd=resource&f=style.css HTTP/1.1" 200 -
-127.0.0.1 - - [13/Apr/2025 03:05:30] "GET /pg/9353468498?__debugger__=yes&cmd=resource&f=debugger.js HTTP/1.1" 200 -
-127.0.0.1 - - [13/Apr/2025 03:05:31] "GET /pg/9353468498?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 200 -
-127.0.0.1 - - [13/Apr/2025 03:05:31] "GET /pg/9353468498?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1" 304 -
-127.0.0.1 - - [13/Apr/2025 03:06:39] "POST / HTTP/1.1" 405 -
+2025-05-16 01:23:52,544 - INFO - 127.0.0.1 - - [16/May/2025 01:23:52] "GET / HTTP/1.1" 302 -
+2025-05-16 01:23:53,238 - INFO - 127.0.0.1 - - [16/May/2025 01:23:53] "GET /login HTTP/1.1" 200 -
+2025-05-16 01:23:55,745 - INFO - 127.0.0.1 - - [16/May/2025 01:23:55] "GET /favicon.ico HTTP/1.1" 404 -
+2025-05-16 01:24:03,709 - INFO - User logged in: 1234567890
+2025-05-16 01:24:03,711 - INFO - 127.0.0.1 - - [16/May/2025 01:24:03] "POST /login HTTP/1.1" 302 -
+2025-05-16 01:24:03,865 - INFO - 127.0.0.1 - - [16/May/2025 01:24:03] "GET / HTTP/1.1" 200 -
+2025-05-16 01:24:10,140 - INFO - 127.0.0.1 - - [16/May/2025 01:24:10] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:24:24,573 - INFO - 127.0.0.1 - - [16/May/2025 01:24:24] "GET /uploads/IMG_20220118_222030.jpg HTTP/1.1" 404 -
+d:\OneDrive\Projects\PG Management\app.py:889: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+  resident = Residents.query.get(resident_id)
+2025-05-16 01:25:20,874 - ERROR - Resident details error: Could not build url for endpoint 'view_monthly_invoice' with values ['month_key', 'owner_mobile', 'resident_id']. Did you mean 'announcements' instead?
+2025-05-16 01:25:20,876 - INFO - 127.0.0.1 - - [16/May/2025 01:25:20] "GET /pg/1234567890/resident/3 HTTP/1.1" 302 -
+2025-05-16 01:25:20,955 - INFO - 127.0.0.1 - - [16/May/2025 01:25:20] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:25:27,238 - ERROR - Resident details error: Could not build url for endpoint 'view_monthly_invoice' with values ['month_key', 'owner_mobile', 'resident_id']. Did you mean 'announcements' instead?
+2025-05-16 01:25:27,238 - INFO - 127.0.0.1 - - [16/May/2025 01:25:27] "GET /pg/1234567890/resident/4 HTTP/1.1" 302 -
+2025-05-16 01:25:27,301 - INFO - 127.0.0.1 - - [16/May/2025 01:25:27] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:25:32,522 - ERROR - Resident details error: Could not build url for endpoint 'view_full_invoice' with values ['owner_mobile', 'resident_id']. Did you mean 'login' instead?
+2025-05-16 01:25:32,522 - INFO - 127.0.0.1 - - [16/May/2025 01:25:32] "GET /pg/1234567890/resident/1004 HTTP/1.1" 302 -
+2025-05-16 01:25:32,594 - INFO - 127.0.0.1 - - [16/May/2025 01:25:32] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:25:34,722 - ERROR - Resident details error: Could not build url for endpoint 'view_monthly_invoice' with values ['month_key', 'owner_mobile', 'resident_id']. Did you mean 'announcements' instead?
+2025-05-16 01:25:34,722 - INFO - 127.0.0.1 - - [16/May/2025 01:25:34] "GET /pg/1234567890/resident/1 HTTP/1.1" 302 -
+2025-05-16 01:25:34,789 - INFO - 127.0.0.1 - - [16/May/2025 01:25:34] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:25:39,250 - INFO - 127.0.0.1 - - [16/May/2025 01:25:39] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:25:49,423 - ERROR - Resident details error: Could not build url for endpoint 'view_monthly_invoice' with values ['month_key', 'owner_mobile', 'resident_id']. Did you mean 'announcements' instead?
+2025-05-16 01:25:49,423 - INFO - 127.0.0.1 - - [16/May/2025 01:25:49] "GET /pg/1234567890/resident/2 HTTP/1.1" 302 -
+2025-05-16 01:25:49,521 - INFO - 127.0.0.1 - - [16/May/2025 01:25:49] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:25:50,542 - INFO - 127.0.0.1 - - [16/May/2025 01:25:50] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:25:57,727 - INFO - 127.0.0.1 - - [16/May/2025 01:25:57] "GET /pg/1234567890/get_rooms/2 HTTP/1.1" 200 -
+2025-05-16 01:26:01,116 - INFO - 127.0.0.1 - - [16/May/2025 01:26:01] "GET /pg/1234567890/get_beds/5?resident_id= HTTP/1.1" 200 -
+d:\OneDrive\Projects\PG Management\app.py:788: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+  room = PGRooms.query.get(room_id)
+2025-05-16 01:26:01,130 - INFO - 127.0.0.1 - - [16/May/2025 01:26:01] "GET /pg/1234567890/get_rent/5 HTTP/1.1" 200 -
+d:\OneDrive\Projects\PG Management\app.py:609: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+  room = PGRooms.query.get(room_id)
+d:\OneDrive\Projects\PG Management\app.py:614: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+  bed = Beds.query.get(bed_id)
+2025-05-16 01:29:10,701 - INFO - 127.0.0.1 - - [16/May/2025 01:29:10] "POST /pg/1234567890/residents HTTP/1.1" 302 -
+2025-05-16 01:29:10,758 - INFO - 127.0.0.1 - - [16/May/2025 01:29:10] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:29:16,133 - INFO - 127.0.0.1 - - [16/May/2025 01:29:16] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:29:44,161 - INFO - 127.0.0.1 - - [16/May/2025 01:29:44] "GET /pg/1234567890/get_rooms/1 HTTP/1.1" 200 -
+2025-05-16 01:29:47,794 - INFO - 127.0.0.1 - - [16/May/2025 01:29:47] "GET /pg/1234567890/get_rooms/2 HTTP/1.1" 200 -
+2025-05-16 01:29:50,921 - INFO - 127.0.0.1 - - [16/May/2025 01:29:50] "GET /pg/1234567890/get_rent/5 HTTP/1.1" 200 -
+2025-05-16 01:29:50,927 - INFO - 127.0.0.1 - - [16/May/2025 01:29:50] "GET /pg/1234567890/get_beds/5?resident_id= HTTP/1.1" 200 -
+2025-05-16 01:30:30,183 - INFO - Resident added: Res3 for 1234567890
+2025-05-16 01:30:30,185 - INFO - 127.0.0.1 - - [16/May/2025 01:30:30] "POST /pg/1234567890/residents HTTP/1.1" 302 -
+2025-05-16 01:30:30,295 - INFO - 127.0.0.1 - - [16/May/2025 01:30:30] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:30:30,350 - INFO - 127.0.0.1 - - [16/May/2025 01:30:30] "GET /uploads/Res3_photo_20250516_1234567809_IMG_20210820_201611.jpg HTTP/1.1" 404 -
+2025-05-16 01:30:37,681 - ERROR - Resident details error: Could not build url for endpoint 'view_full_invoice' with values ['owner_mobile', 'resident_id']. Did you mean 'login' instead?
+2025-05-16 01:30:37,681 - INFO - 127.0.0.1 - - [16/May/2025 01:30:37] "GET /pg/1234567890/resident/1005 HTTP/1.1" 302 -
+2025-05-16 01:30:37,776 - INFO - 127.0.0.1 - - [16/May/2025 01:30:37] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:30:37,832 - INFO - 127.0.0.1 - - [16/May/2025 01:30:37] "GET /uploads/Res3_photo_20250516_1234567809_IMG_20210820_201611.jpg HTTP/1.1" 404 -
+2025-05-16 01:30:42,044 - INFO - 127.0.0.1 - - [16/May/2025 01:30:42] "GET /uploads/Res3_Aadhar_Card_20250516_1234567809_my_pan_card.pdf HTTP/1.1" 404 -
+2025-05-16 01:31:23,043 - INFO - 127.0.0.1 - - [16/May/2025 01:31:23] "GET /pg/1234567890/residents HTTP/1.1" 200 -
+2025-05-16 01:31:23,072 - INFO - 127.0.0.1 - - [16/May/2025 01:31:23] "GET /uploads/Res3_photo_20250516_1234567809_IMG_20210820_201611.jpg HTTP/1.1" 404 -

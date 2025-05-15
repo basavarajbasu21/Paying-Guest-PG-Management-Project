@@ -16,6 +16,13 @@
     <div class="card-body">
       <div class="row">
         <div class="col-md-6">
+          <p><strong>Photo:</strong></p>
+          {% if resident.photo_path %}
+            <img src="{{ url_for('static', filename=resident.photo_path | replace('\\', '/')) }}" alt="Resident Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='https://via.placeholder.com/100';">
+          {% else %}
+            <img src="{{ url_for('static', filename='uploads/placeholder.jpg') }}" alt="No Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='https://via.placeholder.com/100';">
+          {% endif %}
+          <script>console.log("Photo path for {{ resident.name | tojson }}: {{ resident.photo_path | tojson }}");</script>
           <p><strong>Contact Number:</strong> {{ resident.contact_no }}</p>
           <p><strong>Email:</strong> {{ resident.email or '-' }}</p>
           <p><strong>Date of Birth:</strong> {{ resident.dob or '-' }}</p>
@@ -35,11 +42,14 @@
           <p><strong>Notice Period:</strong> {{ resident.notice_period_days or '-' }} days</p>
           <p><strong>Next Rent Due:</strong> {{ resident.next_rent_due_date or '-' }}</p>
           <p><strong>Rent Paid This Month:</strong> {{ 'Yes' if resident.is_rent_paid_this_month else 'No' }}</p>
-          {% if resident.document_path %}
-          <p><strong>Document:</strong> <a href="/{{ resident.document_path }}" target="_blank" class="text-primary">View Document</a></p>
-          {% else %}
-          <p><strong>Document:</strong> -</p>
-          {% endif %}
+          <p><strong>Document:</strong>
+            {% if resident.document_path %}
+              <a href="{{ url_for('static', filename=resident.document_path | replace('\\', '/')) }}" target="_blank" class="text-primary">View Document</a>
+            {% else %}
+              -
+            {% endif %}
+          </p>
+          <script>console.log("Document path for {{ resident.name | tojson }}: {{ resident.document_path | tojson }}");</script>
         </div>
       </div>
     </div>

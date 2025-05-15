@@ -75,6 +75,27 @@ CREATE TABLE residents (
 );
 GO
 
+ALTER TABLE residents
+ADD photo_path VARCHAR(200) NULL;
+
+ALTER TABLE residents
+ADD document_type VARCHAR(50) NULL;
+
+ALTER TABLE residents
+ADD permanent_address VARCHAR(200) NULL;
+
+ALTER TABLE residents
+ADD town_city VARCHAR(100) NULL;
+
+ALTER TABLE residents
+ADD pincode VARCHAR(10) NULL;
+
+ALTER TABLE residents
+ADD district VARCHAR(100) NULL;
+
+ALTER TABLE residents
+ADD state VARCHAR(100) NULL;
+
 
 -- Create payments table
 CREATE TABLE payments (
