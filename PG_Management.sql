@@ -96,6 +96,52 @@ ADD district VARCHAR(100) NULL;
 ALTER TABLE residents
 ADD state VARCHAR(100) NULL;
 
+-- Add leaving_date to residents table
+ALTER TABLE residents
+ADD leaving_date DATE NULL;
+
+UPDATE Residents SET photo_path = REPLACE(photo_path, 'static/', '') WHERE photo_path LIKE 'static/%';
+UPDATE Residents SET photo_path = REPLACE(photo_path, '\\', '/') WHERE photo_path LIKE '%\\%';
+UPDATE PastResidents SET photo_path = REPLACE(photo_path, 'static/', '') WHERE photo_path LIKE 'static/%';
+UPDATE PastResidents SET photo_path = REPLACE(photo_path, '\\', '/') WHERE photo_path LIKE '%\\%';
+
+-- Create past_residents table
+CREATE TABLE past_residents (
+    past_resident_id INT IDENTITY(1,1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    resident_id INT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    contact_no VARCHAR(15) NOT NULL,
+    email VARCHAR(100) NULL,
+    dob DATE NULL,
+    gender VARCHAR(10) NULL,
+    photo_path VARCHAR(200) NULL,
+    document_type VARCHAR(50) NULL,
+    document_path VARCHAR(200) NULL,
+    emergency_contact VARCHAR(15) NULL,
+    date_of_join DATE NULL,
+    leaving_date DATE NULL,
+    stay_type VARCHAR(20) NULL,
+    accommodation_type VARCHAR(20) NULL,
+    rent_amount FLOAT NULL,
+    advance_paid FLOAT NULL,
+    security_paid FLOAT NULL,
+    notice_period_days INT NULL,
+    next_rent_due_date DATE NULL,
+    is_rent_paid_this_month BIT NOT NULL DEFAULT 0,
+    permanent_address VARCHAR(200) NULL,
+    town_city VARCHAR(100) NULL,
+    pincode VARCHAR(10) NULL,
+    district VARCHAR(100) NULL,
+    state VARCHAR(100) NULL,
+    floor_no INT NULL,
+    room_no VARCHAR(10) NULL,
+    bed_number INT NULL,
+    sharing_type VARCHAR(20) NULL,
+    total_paid FLOAT NULL,
+    CONSTRAINT FK_past_residents_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
+);
+
 
 -- Create payments table
 CREATE TABLE payments (
@@ -114,6 +160,23 @@ CREATE TABLE payments (
 GO
 
 ALTER TABLE payments ADD payment_method VARCHAR(50) NULL;
+ALTER TABLE payments ADD payment_for_month DATE NULL;
+
+
+CREATE TABLE past_payments (
+    payment_id INT PRIMARY KEY,
+    pg_id INT NOT NULL,
+    resident_id INT NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    payment_date DATE NOT NULL,
+    payment_type VARCHAR(50) NOT NULL,
+    payment_mode VARCHAR(50),
+    payment_status VARCHAR(20) NOT NULL,
+    transaction_id VARCHAR(100),
+    remarks VARCHAR(255)
+);
+
+SELECT * FROM information_schema.tables WHERE table_name = 'past_payments';
 
 
 -- Create announcements table
@@ -171,5 +234,24 @@ GO
 
 SELECT*FROM pg_list
 Select * from residents
+SELECT * FROM past_residents
+SELECT * FROM pg_rooms
+SELECT * FROM beds
+SELECT * FROM payments
+SELECT * FROM announcements
+SELECT * FROM complaints
+SELECT * FROM meal_menu
+SELECT * FROM owner_financials
+SELECT * FROM pg_list WHERE pg_id = 1;
+SELECT * FROM residents WHERE resident_id = 1;
+SELECT * FROM past_residents WHERE past_resident_id = 1;
+
 
 SELECT * FROM payments WHERE resident_id = 3 AND payment_date = '2025-04-01';
+
+
+SELECT * FROM residents WHERE pg_id = (SELECT pg_id FROM pg_list WHERE owner_mobile = '1234567890');
+
+
+SELECT * FROM residents WHERE leaving_date IS NULL;
+SELECT * FROM past_residents;

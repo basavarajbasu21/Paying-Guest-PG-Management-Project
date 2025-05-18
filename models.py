@@ -69,6 +69,42 @@ class Residents(db.Model):
     district = db.Column(db.String(100))  # New field for district
     state = db.Column(db.String(100))  # New field for state
     bed = db.relationship('Beds', backref='resident', uselist=False, foreign_keys=[bed_id])
+    leaving_date = db.Column(db.Date, nullable=True)
+    
+class PastResidents(db.Model):
+    __tablename__ = 'past_residents'
+    past_resident_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    resident_id = db.Column(db.Integer, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+    contact_no = db.Column(db.String(15), nullable=False)
+    email = db.Column(db.String(100))
+    dob = db.Column(db.Date)
+    gender = db.Column(db.String(10))
+    photo_path = db.Column(db.String(200))
+    document_type = db.Column(db.String(50))
+    document_path = db.Column(db.String(200))
+    emergency_contact = db.Column(db.String(15))
+    date_of_join = db.Column(db.Date)
+    leaving_date = db.Column(db.Date)
+    stay_type = db.Column(db.String(20))
+    accommodation_type = db.Column(db.String(20))
+    rent_amount = db.Column(db.Float)
+    advance_paid = db.Column(db.Float)
+    security_paid = db.Column(db.Float)
+    notice_period_days = db.Column(db.Integer)
+    next_rent_due_date = db.Column(db.Date)
+    is_rent_paid_this_month = db.Column(db.Boolean, nullable=False, default=False)
+    permanent_address = db.Column(db.String(200))
+    town_city = db.Column(db.String(100))
+    pincode = db.Column(db.String(10))
+    district = db.Column(db.String(100))
+    state = db.Column(db.String(100))
+    floor_no = db.Column(db.Integer)
+    room_no = db.Column(db.String(10))
+    bed_number = db.Column(db.Integer)
+    sharing_type = db.Column(db.String(20))
+    total_paid = db.Column(db.Float)
 
 class Payments(db.Model):
     __tablename__ = 'payments'
@@ -80,6 +116,20 @@ class Payments(db.Model):
     payment_type = db.Column(db.String(50), nullable=False)
     payment_method = db.Column(db.String(50))
     payment_status = db.Column(db.String(20), nullable=False)
+    payment_for_month = db.Column(db.Date, nullable=True)  # New field
+    
+class PastPayments(db.Model):
+    __tablename__ = 'past_payments'
+    payment_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, nullable=False)
+    resident_id = db.Column(db.Integer, nullable=False)
+    amount = db.Column(db.Numeric(10, 2), nullable=False)
+    payment_date = db.Column(db.Date, nullable=False)
+    payment_type = db.Column(db.String(50), nullable=False)
+    payment_mode = db.Column(db.String(50))
+    payment_status = db.Column(db.String(20), nullable=False)
+    transaction_id = db.Column(db.String(100))
+    remarks = db.Column(db.String(255))
 
 class Announcements(db.Model):
     __tablename__ = 'announcements'

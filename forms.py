@@ -1,7 +1,7 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
-from wtforms import StringField, FloatField, SelectField, IntegerField, PasswordField, SubmitField, HiddenField, BooleanField
-from wtforms.validators import DataRequired, Optional, Email, NumberRange
+from wtforms import StringField, FloatField, SelectField, IntegerField, PasswordField, SubmitField, HiddenField, BooleanField, DateField
+from wtforms.validators import DataRequired, Optional, Email, NumberRange, Length
 
 class PGForm(FlaskForm):
     owner_mobile = StringField('Owner Mobile', validators=[DataRequired()])
@@ -36,33 +36,33 @@ class DeleteRoomForm(FlaskForm):
 
 class ResidentForm(FlaskForm):
     resident_id = HiddenField('Resident ID')
-    floor_no = SelectField('Floor Number', choices=[], coerce=int, validators=[DataRequired()])
-    room_id = SelectField('Room Number', choices=[], coerce=int, validators=[DataRequired()])
-    bed_id = SelectField('Bed Number', choices=[], coerce=int, validators=[DataRequired()])
-    name = StringField('Name', validators=[DataRequired()])
-    contact_no = StringField('Contact Number', validators=[DataRequired()])
-    email = StringField('Email', validators=[Optional(), Email()])
-    dob = StringField('Date of Birth (YYYY-MM-DD)', validators=[Optional()])
-    gender = SelectField('Gender', choices=[('Male', 'Male'), ('Female', 'Female'), ('Other', 'Other')], validators=[Optional()])
-    photo = FileField('Passport Size Photo', validators=[FileAllowed(['jpg', 'png', 'jpeg'])])
-    document_type = SelectField('Document Type', choices=[('Aadhar Card', 'Aadhar Card'), ('Voting Card', 'Voting Card'), ('Passport', 'Passport'), ('Other', 'Other')], validators=[DataRequired()])
-    document = FileField('Document', validators=[FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
-    emergency_contact = StringField('Emergency Contact', validators=[Optional()])
-    date_of_join = StringField('Date of Join (YYYY-MM-DD)', validators=[Optional()])
-    stay_type = SelectField('Stay Type', choices=[('Temporary', 'Temporary'), ('Regular', 'Regular')], validators=[Optional()])
-    accommodation_type = SelectField('Accommodation Type', choices=[('AC', 'AC'), ('Non-AC', 'Non-AC'), ('Both', 'Both')], validators=[Optional()])
-    rent_amount = FloatField('Rent Amount', validators=[DataRequired()])
-    advance_paid = FloatField('Advance Paid', validators=[Optional()])
-    security_paid = FloatField('Security Paid', validators=[Optional()])
-    notice_period_days = IntegerField('Notice Period Days', validators=[Optional()])
-    next_rent_due_date = StringField('Next Rent Due Date (YYYY-MM-DD)', validators=[DataRequired()])
-    is_rent_paid_this_month = BooleanField('Is Rent Paid This Month', validators=[Optional()])
-    permanent_address = StringField('Permanent Address', validators=[Optional()])
-    town_city = StringField('Town/City', validators=[Optional()])
-    pincode = StringField('Pincode', validators=[Optional()])
-    district = StringField('District', validators=[Optional()])
-    state = StringField('State', validators=[Optional()])
-    submit = SubmitField('Save Resident')
+    name = StringField('Name', validators=[DataRequired(), Length(max=100)])
+    contact_no = StringField('Contact Number', validators=[DataRequired(), Length(max=15)])
+    email = StringField('Email', validators=[Optional(), Email(), Length(max=120)])
+    dob = DateField('Date of Birth', validators=[Optional()], format='%Y-%m-%d')
+    gender = SelectField('Gender', choices=[('', 'Select Gender'), ('Male', 'Male'), ('Female', 'Female'), ('Other', 'Other')], validators=[Optional()])
+    emergency_contact = StringField('Emergency Contact', validators=[Optional(), Length(max=15)])
+    document_type = SelectField('Document Type', choices=[('', 'Select Document'), ('Aadhar', 'Aadhar'), ('Passport', 'Passport'), ('Driving License', 'Driving License')], validators=[Optional()])
+    photo = FileField('Photo', validators=[Optional()])
+    document = FileField('Document', validators=[Optional()])
+    floor_no = SelectField('Floor Number', coerce=int, validators=[DataRequired()])
+    room_id = SelectField('Room', coerce=int, validators=[DataRequired()])
+    bed_id = SelectField('Bed', coerce=int, validators=[DataRequired()])
+    date_of_join = DateField('Date of Join', validators=[Optional()], format='%Y-%m-%d')
+    leaving_date = DateField('Leaving Date', validators=[Optional()], format='%Y-%m-%d')  # Add this line
+    stay_type = SelectField('Stay Type', choices=[('', 'Select Stay Type'), ('Permanent', 'Permanent'), ('Temporary', 'Temporary')], validators=[Optional()])
+    accommodation_type = SelectField('Accommodation Type', choices=[('', 'Select Accommodation Type'), ('Single', 'Single'), ('Shared', 'Shared')], validators=[Optional()])
+    rent_amount = FloatField('Rent Amount', validators=[DataRequired(), NumberRange(min=0)])
+    advance_paid = FloatField('Advance Paid', validators=[Optional(), NumberRange(min=0)])
+    security_paid = FloatField('Security Paid', validators=[Optional(), NumberRange(min=0)])
+    notice_period_days = IntegerField('Notice Period (Days)', validators=[Optional(), NumberRange(min=0)])
+    next_rent_due_date = DateField('Next Rent Due Date', validators=[DataRequired()], format='%Y-%m-%d')
+    is_rent_paid_this_month = BooleanField('Rent Paid This Month', validators=[Optional()])
+    permanent_address = StringField('Permanent Address', validators=[Optional(), Length(max=255)])
+    town_city = StringField('Town/City', validators=[Optional(), Length(max=100)])
+    pincode = StringField('Pincode', validators=[Optional(), Length(max=10)])
+    district = StringField('District', validators=[Optional(), Length(max=100)])
+    state = StringField('State', validators=[Optional(), Length(max=100)])
 
 class LoginForm(FlaskForm):
     owner_mobile = StringField('Owner Mobile', validators=[DataRequired()])

@@ -5,7 +5,7 @@ from flask_mail import Mail, Message
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
-from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds
+from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments
 from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -21,7 +21,11 @@ from datetime import datetime, date
 from dateutil import parser
 from dateutil.relativedelta import relativedelta
 from sqlalchemy.sql import func
+from flask import jsonify
+from dateutil import parser
 from calendar import month_name
+from dateutil.parser import parse as date_parser
+from dateutil.relativedelta import relativedelta
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -57,7 +61,7 @@ def save_file(file, resident_name, document_type, date_of_join, contact_no):
         return None
 
 def get_monthly_status(resident):
-    payments = Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').order_by(Payments.payment_date).all()
+    payments = Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').order_by(Payments.payment_for_month).all()
     join_date = parser.parse(str(resident.date_of_join)).date() if resident.date_of_join else date.today()
     current_date = date.today()
     months = []
@@ -68,7 +72,7 @@ def get_monthly_status(resident):
     monthly_status = {}
     for month in months:
         month_key = f"{month.year}-{month.month}"
-        month_payments = [p for p in payments if parser.parse(str(p.payment_date)).date().year == month.year and parser.parse(str(p.payment_date)).date().month == month.month]
+        month_payments = [p for p in payments if p.payment_for_month == month]
         total_paid = sum(float(p.amount) for p in month_payments)
         status = 'Paid' if month_payments else 'Not Paid'
         payment_date = month_payments[0].payment_date if month_payments else None
@@ -769,179 +773,79 @@ def manage_rooms(owner_mobile):
 @app.route('/pg/<owner_mobile>/residents', methods=['GET', 'POST'])
 def manage_residents(owner_mobile):
     if 'owner_mobile' not in session:
+        flash('Please log in to access this page.', 'danger')
         return redirect(url_for('login'))
 
     try:
         pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
         if not pg:
             flash('PG not found.', 'danger')
-            return "PG not found", 404
+            logger.error(f"PG not found for owner_mobile: {owner_mobile}")
+            return redirect(url_for('index'))
 
         form = ResidentForm()
         form.floor_no.choices = [(0, 'Select Floor')] + [(i, f'Floor {i}') for i in range(1, pg.no_of_floors + 1)]
         form.room_id.choices = [(0, 'Select Room')]
         form.bed_id.choices = [(0, 'Select Bed')]
+        form.gender.choices = [('', 'Select Gender'), ('Male', 'Male'), ('Female', 'Female'), ('Other', 'Other')]
+        form.document_type.choices = [('', 'Select Document Type'), ('Aadhar Card', 'Aadhar Card'), ('PAN Card', 'PAN Card'), ('Passport', 'Passport'), ('Other', 'Other')]
+        form.stay_type.choices = [('', 'Select Stay Type'), ('Short-term', 'Short-term'), ('Long-term', 'Long-term')]
+        form.accommodation_type.choices = [('', 'Select Accommodation Type'), ('AC', 'AC'), ('Non-AC', 'Non-AC')]
 
-        if request.method == 'POST':
-            floor_no = form.floor_no.data
-            if floor_no and floor_no != '0':
-                rooms = PGRooms.query.filter_by(pg_id=pg.pg_id, floor_no=int(floor_no)).all()
-                form.room_id.choices = [(0, 'Select Room')] + [(room.room_id, room.room_no) for room in rooms]
-
-            room_id = form.room_id.data
-            if room_id and room_id != '0':
-                resident_id = form.resident_id.data
-                beds = Beds.query.filter(Beds.room_id == room_id).outerjoin(Residents, Beds.bed_id == Residents.bed_id).filter(
-                    (Residents.resident_id == None) | (Residents.resident_id == resident_id)
-                ).all()
-                form.bed_id.choices = [(0, 'Select Bed')] + [(bed.bed_id, f'Bed {bed.bed_number}') for bed in beds]
-
-            if form.validate_on_submit():
-                if form.floor_no.data == '0':
-                    flash('Please select a valid floor.', 'danger')
-                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-                if form.room_id.data == '0':
-                    flash('Please select a valid room.', 'danger')
-                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-                if form.bed_id.data == '0':
-                    flash('Please select a valid bed.', 'danger')
-                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-                floor_no = int(form.floor_no.data)
-                room_id = int(form.room_id.data)
-                bed_id = int(form.bed_id.data)
-                resident_id = form.resident_id.data
-
-                room = db.session.get(PGRooms, room_id)
-                if not room or room.pg_id != pg.pg_id or room.floor_no != floor_no:
-                    flash('Invalid room or floor selection.', 'danger')
-                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-                bed = db.session.get(Beds, bed_id)
-                if not bed or bed.room_id != room_id:
-                    flash('Invalid bed selection.', 'danger')
-                    return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-                sharing_prices = json.loads(pg.sharing_prices) if pg.sharing_prices else {}
-                rent_amount = sharing_prices.get(str(room.sharing_type), 0.0)
-
-                if resident_id:
-                    resident = db.session.get(Residents, resident_id)
-                    if not resident or resident.pg_id != pg.pg_id:
-                        flash('Invalid resident ID.', 'danger')
-                        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-                    if resident.bed_id and resident.bed_id != bed_id:
-                        old_bed = db.session.get(Beds, resident.bed_id)
-                        old_room = db.session.get(PGRooms, old_bed.room_id) if old_bed else None
-                        if old_room:
-                            old_room.available_beds += 1
-                            db.session.add(old_room)
-
-                    if bed.resident and bed.resident.resident_id != resident.resident_id:
-                        flash(f'Bed {bed.bed_number} in Room {room.room_no} is already occupied.', 'danger')
-                        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-                    # Update resident details
-                    resident.name = form.name.data
-                    resident.contact_no = form.contact_no.data
-                    resident.email = form.email.data
-                    resident.dob = form.dob.data
-                    resident.gender = form.gender.data
-                    if form.photo.data:
-                        resident.photo_path = save_file(form.photo.data, form.name.data, "photo", form.date_of_join.data, form.contact_no.data)
-                    if form.document.data:
-                        resident.document_path = save_file(form.document.data, form.name.data, form.document_type.data, form.date_of_join.data, form.contact_no.data)
-                    resident.document_type = form.document_type.data
-                    resident.emergency_contact = form.emergency_contact.data
-                    resident.date_of_join = form.date_of_join.data
-                    resident.stay_type = form.stay_type.data
-                    resident.accommodation_type = form.accommodation_type.data
-                    resident.rent_amount = form.rent_amount.data
-                    resident.advance_paid = form.advance_paid.data
-                    resident.security_paid = form.security_paid.data
-                    resident.notice_period_days = form.notice_period_days.data
-                    resident.bed_id = bed_id
-                    resident.next_rent_due_date = form.next_rent_due_date.data
-                    resident.is_rent_paid_this_month = form.is_rent_paid_this_month.data
-                    resident.permanent_address = form.permanent_address.data
-                    resident.town_city = form.town_city.data
-                    resident.pincode = form.pincode.data
-                    resident.district = form.district.data
-                    resident.state = form.state.data
-
-                    if resident.bed_id != bed_id:
-                        room.available_beds -= 1
-                    flash(f'Resident {resident.name} updated successfully.', 'success')
-                else:
-                    if Residents.query.filter_by(contact_no=form.contact_no.data, pg_id=pg.pg_id).first():
-                        flash('Contact number already registered.', 'danger')
-                        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-                    if bed.resident:
-                        flash(f'Bed {bed.bed_number} in Room {room.room_no} is already occupied.', 'danger')
-                        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-                    if room.available_beds <= 0:
-                        flash(f'No available beds in Room {room.room_no}.', 'danger')
-                        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-                    resident = Residents(
-                        pg_id=pg.pg_id,
-                        bed_id=bed_id,
-                        name=form.name.data,
-                        contact_no=form.contact_no.data,
-                        email=form.email.data,
-                        dob=form.dob.data,
-                        gender=form.gender.data,
-                        photo_path=save_file(form.photo.data, form.name.data, "photo", form.date_of_join.data, form.contact_no.data),
-                        document_type=form.document_type.data,
-                        document_path=save_file(form.document.data, form.name.data, form.document_type.data, form.date_of_join.data, form.contact_no.data),
-                        emergency_contact=form.emergency_contact.data,
-                        date_of_join=form.date_of_join.data,
-                        stay_type=form.stay_type.data,
-                        accommodation_type=form.accommodation_type.data,
-                        rent_amount=form.rent_amount.data,
-                        advance_paid=form.advance_paid.data,
-                        security_paid=form.security_paid.data,
-                        notice_period_days=form.notice_period_days.data,
-                        next_rent_due_date=form.next_rent_due_date.data,
-                        is_rent_paid_this_month=form.is_rent_paid_this_month.data,
-                        permanent_address=form.permanent_address.data,
-                        town_city=form.town_city.data,
-                        pincode=form.pincode.data,
-                        district=form.district.data,
-                        state=form.state.data
-                    )
-                    db.session.add(resident)
-                    room.available_beds -= 1
-                    flash(f'Resident {resident.name} added successfully.', 'success')
-
-                db.session.add(room)
-                db.session.commit()
-                logger.info(f"Resident {'updated' if resident_id else 'added'}: {resident.name} for {owner_mobile}")
-                return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-            for field, errors in form.errors.items():
-                for error in errors:
-                    flash(f"{field}: {error}", 'danger')
-            return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
-        residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
+        # Fetch resident details
         resident_details = []
-        today = date.today()
+        residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
+
         for resident in residents:
             bed = resident.bed
             room = bed.room if bed else None
             payments = Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').all()
             total_paid = sum(payment.amount for payment in payments)
             is_overdue = False
-            if resident.next_rent_due_date:
-                try:
-                    due_date = parser.parse(resident.next_rent_due_date).date()
-                    if due_date < today and not resident.is_rent_paid_this_month:
-                        is_overdue = True
-                except ValueError:
-                    logger.warning(f"Invalid due date for resident {resident.resident_id}: {resident.next_rent_due_date}")
+
+            try:
+                # Use date objects directly
+                join_date = resident.date_of_join if resident.date_of_join else date.today()
+                current_date = date.today()
+                current_month = current_date.replace(day=1)
+
+                # Check if there's a payment for the current month
+                current_month_payment = any(
+                    date_parser(str(p.payment_date)).date().replace(day=1) == current_month
+                    for p in payments
+                )
+
+                resident.is_rent_paid_this_month = current_month_payment
+
+                # Handle next_rent_due_date
+                due_date = None
+                if not resident.next_rent_due_date:
+                    resident.next_rent_due_date = join_date + relativedelta(months=1)
+                else:
+                    # Check if next_rent_due_date is a string and parse it
+                    if isinstance(resident.next_rent_due_date, str):
+                        try:
+                            due_date = date_parser(resident.next_rent_due_date).date()
+                            resident.next_rent_due_date = due_date  # Update to datetime.date
+                        except ValueError:
+                            logger.warning(f"Invalid next_rent_due_date for resident {resident.resident_id}: {resident.next_rent_due_date}")
+                            due_date = join_date + relativedelta(months=1)  # Fallback
+                            resident.next_rent_due_date = due_date
+                    else:
+                        due_date = resident.next_rent_due_date
+
+                    if current_month_payment and due_date <= current_date:
+                        resident.next_rent_due_date = due_date + relativedelta(months=1)
+
+                # Overdue check with proper date comparison
+                if resident.next_rent_due_date and resident.next_rent_due_date < current_date and not resident.is_rent_paid_this_month:
+                    is_overdue = True
+
+                db.session.commit()
+            except ValueError as ve:
+                logger.warning(f"Invalid date for resident {resident.resident_id}: {str(ve)}")
+                db.session.rollback()
+                continue  # Skip this resident if date processing fails
 
             detail = {
                 'resident': resident,
@@ -954,12 +858,229 @@ def manage_residents(owner_mobile):
             }
             resident_details.append(detail)
 
-        return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details)
+        # Log if no residents are found
+        if not residents:
+            logger.info(f"No residents found for pg_id: {pg.pg_id}")
+
+        if request.method == 'POST':
+            resident_id = form.resident_id.data if form.resident_id.data else None
+            logger.info(f"Processing resident form for owner_mobile: {owner_mobile}, resident_id: {resident_id or 'New Resident'}")
+            logger.info(f"Form data: {request.form}")
+
+            # Validate form fields except room_id and bed_id
+            if not (form.name.data and form.contact_no.data and form.rent_amount.data and form.next_rent_due_date.data):
+                flash('Please fill all required fields (Name, Contact Number, Rent Amount, Next Rent Due Date).', 'danger')
+                return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=[])
+
+            # Manual validation for room_id and bed_id
+            room_id = form.room_id.data
+            bed_id = form.bed_id.data
+
+            if room_id == 0:
+                flash('Please select a valid room.', 'danger')
+                return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=[])
+
+            if bed_id == 0:
+                flash('Please select a valid bed.', 'danger')
+                return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=[])
+
+            # Validate room_id
+            room = PGRooms.query.filter_by(room_id=room_id, pg_id=pg.pg_id).first()
+            if not room:
+                flash('Selected room does not exist or is not part of this PG.', 'danger')
+                return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=[])
+
+            # Validate bed_id
+            bed = Beds.query.filter_by(bed_id=bed_id, room_id=room_id).first()
+            if not bed:
+                flash('Selected bed does not exist or is not in the selected room.', 'danger')
+                return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=[])
+
+            # Check if bed is occupied
+            existing_resident = Residents.query.filter(Residents.bed_id == bed_id, Residents.resident_id != resident_id).first()
+            if existing_resident:
+                flash('Selected bed is already occupied by another resident.', 'danger')
+                return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=[])
+
+            try:
+                photo_file = form.photo.data
+                document_file = form.document.data
+                photo_path = None
+                document_path = None
+
+                if photo_file:
+                    photo_filename = f"{form.contact_no.data}_photo_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{photo_file.filename.split('.')[-1]}"
+                    photo_path = os.path.join('Uploads', photo_filename).replace('\\', '/')
+                    photo_file.save(os.path.join(app.config['UPLOAD_FOLDER'], photo_filename))
+
+                if document_file:
+                    document_filename = f"{form.contact_no.data}_doc_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{document_file.filename.split('.')[-1]}"
+                    document_path = os.path.join('Uploads', document_filename).replace('\\', '/')
+                    document_file.save(os.path.join(app.config['UPLOAD_FOLDER'], document_filename))
+                    logger.info(f"Document saved: {document_path}")
+
+                # Parse next_rent_due_date from form
+                next_rent_due_date = form.next_rent_due_date.data
+                if isinstance(next_rent_due_date, str):
+                    next_rent_due_date = date_parser(next_rent_due_date).date()
+
+                if resident_id:
+                    resident = Residents.query.get(resident_id)
+                    if not resident:
+                        flash('Resident not found.', 'danger')
+                        logger.error(f"Resident not found: {resident_id}")
+                        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+
+                    old_bed_id = resident.bed_id
+                    if old_bed_id and old_bed_id != bed_id:
+                        old_bed = Beds.query.get(old_bed_id)
+                        old_room = old_bed.room if old_bed else None
+                        if old_room:
+                            old_room.available_beds += 1
+
+                    resident.bed_id = bed_id
+                    resident.name = form.name.data
+                    resident.contact_no = form.contact_no.data
+                    resident.email = form.email.data
+                    resident.dob = form.dob.data
+                    resident.gender = form.gender.data
+                    if photo_path:
+                        resident.photo_path = photo_path
+                    resident.document_type = form.document_type.data
+                    if document_path:
+                        resident.document_path = document_path
+                    resident.emergency_contact = form.emergency_contact.data
+                    resident.date_of_join = form.date_of_join.data
+                    resident.leaving_date = form.leaving_date.data if form.leaving_date.data else None
+                    resident.stay_type = form.stay_type.data
+                    resident.accommodation_type = form.accommodation_type.data
+                    resident.rent_amount = form.rent_amount.data
+                    resident.advance_paid = form.advance_paid.data
+                    resident.security_paid = form.security_paid.data
+                    resident.notice_period_days = form.notice_period_days.data
+                    resident.next_rent_due_date = next_rent_due_date
+                    resident.is_rent_paid_this_month = form.is_rent_paid_this_month.data
+                    resident.permanent_address = form.permanent_address.data
+                    resident.town_city = form.town_city.data
+                    resident.pincode = form.pincode.data
+                    resident.district = form.district.data
+                    resident.state = form.state.data
+
+                    if bed_id != old_bed_id:
+                        room.available_beds -= 1
+
+                    db.session.commit()
+                    flash(f'Resident {resident.name} updated successfully.', 'success')
+                    logger.info(f"Resident updated: {resident.name}, ID: {resident_id}")
+                else:
+                    resident = Residents(
+                        pg_id=pg.pg_id,
+                        bed_id=bed_id,
+                        name=form.name.data,
+                        contact_no=form.contact_no.data,
+                        email=form.email.data,
+                        dob=form.dob.data,
+                        gender=form.gender.data,
+                        photo_path=photo_path,
+                        document_type=form.document_type.data,
+                        document_path=document_path,
+                        emergency_contact=form.emergency_contact.data,
+                        date_of_join=form.date_of_join.data,
+                        leaving_date=form.leaving_date.data if form.leaving_date.data else None,
+                        stay_type=form.stay_type.data,
+                        accommodation_type=form.accommodation_type.data,
+                        rent_amount=form.rent_amount.data,
+                        advance_paid=form.advance_paid.data,
+                        security_paid=form.security_paid.data,
+                        notice_period_days=form.notice_period_days.data,
+                        next_rent_due_date=next_rent_due_date,
+                        is_rent_paid_this_month=form.is_rent_paid_this_month.data,
+                        permanent_address=form.permanent_address.data,
+                        town_city=form.town_city.data,
+                        pincode=form.pincode.data,
+                        district=form.district.data,
+                        state=form.state.data
+                    )
+                    db.session.add(resident)
+                    room.available_beds -= 1
+                    db.session.commit()
+                    logger.info(f"New resident added: {resident.name}, ID: {resident.resident_id}")
+
+                    if resident.leaving_date:
+                        total_paid = sum(payment.amount for payment in Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').all())
+                        past_resident = PastResidents(
+                            pg_id=pg.pg_id,
+                            resident_id=resident.resident_id,
+                            name=resident.name,
+                            contact_no=resident.contact_no,
+                            email=resident.email,
+                            dob=resident.dob,
+                            gender=resident.gender,
+                            photo_path=resident.photo_path,
+                            document_type=resident.document_type,
+                            document_path=resident.document_path,
+                            emergency_contact=resident.emergency_contact,
+                            date_of_join=resident.date_of_join,
+                            leaving_date=resident.leaving_date,
+                            stay_type=resident.stay_type,
+                            accommodation_type=resident.accommodation_type,
+                            rent_amount=resident.rent_amount,
+                            advance_paid=resident.advance_paid,
+                            security_paid=resident.security_paid,
+                            notice_period_days=resident.notice_period_days,
+                            next_rent_due_date=resident.next_rent_due_date,
+                            is_rent_paid_this_month=resident.is_rent_paid_this_month,
+                            permanent_address=resident.permanent_address,
+                            town_city=resident.town_city,
+                            pincode=resident.pincode,
+                            district=resident.district,
+                            state=resident.state,
+                            floor_no=room.floor_no if room else None,
+                            room_no=room.room_no if room else None,
+                            bed_number=bed.bed_number if bed else None,
+                            sharing_type=room.sharing_type if room else None,
+                            total_paid=total_paid
+                        )
+                        db.session.add(past_resident)
+                        room.available_beds += 1
+                        db.session.delete(resident)
+                        db.session.commit()
+                        flash(f'Resident {resident.name} checked out and moved to past residents.', 'success')
+                        logger.info(f"Resident checked out: {resident.name}, ID: {resident.resident_id}")
+                        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+
+                    flash(f'Resident {resident.name} added successfully.', 'success')
+
+                return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Error adding/updating resident: {str(e)}', 'danger')
+                logger.error(f"Error in resident form processing: {str(e)}")
+                return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=[])
+
+        # Fetch past residents
+        past_residents = PastResidents.query.filter_by(pg_id=pg.pg_id).all()
+        past_resident_details = []
+        for pr in past_residents:
+            detail = {
+                'resident': pr,
+                'floor_no': pr.floor_no,
+                'room_no': pr.room_no,
+                'bed_number': pr.bed_number,
+                'sharing_type': pr.sharing_type,
+                'total_paid': pr.total_paid,
+                'is_overdue': False
+            }
+            past_resident_details.append(detail)
+
+        return render_template('residents.html', owner_mobile=owner_mobile, pg=pg, form=form, resident_details=resident_details, past_resident_details=past_resident_details)
+
     except Exception as e:
         logger.error(f"Manage residents error: {str(e)}")
-        flash('Error managing residents.', 'danger')
+        flash(f'Error loading residents page: {str(e)}', 'danger')
         return redirect(url_for('index'))
-    
+
 @app.route('/pg/<owner_mobile>/get_rooms/<int:floor_no>', methods=['GET'])
 def get_rooms(owner_mobile, floor_no):
     try:
@@ -977,11 +1098,13 @@ def get_beds(owner_mobile, room_id):
     try:
         pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
         if not pg:
+            logger.error(f"PG not found for owner_mobile: {owner_mobile}")
             return jsonify({'beds': []}), 404
         resident_id = request.args.get('resident_id', type=int)
         beds = Beds.query.filter(Beds.room_id == room_id).outerjoin(Residents, Beds.bed_id == Residents.bed_id).filter(
             (Residents.resident_id == None) | (Residents.resident_id == resident_id)
         ).all()
+        logger.info(f"Retrieved {len(beds)} beds for room_id: {room_id}")
         return jsonify({'beds': [{'bed_id': bed.bed_id, 'bed_number': bed.bed_number} for bed in beds]})
     except Exception as e:
         logger.error(f"Get beds error: {str(e)}")
@@ -1459,6 +1582,109 @@ def generate_resident_pdf(owner_mobile, resident_id):
         logger.error(f"Generate resident PDF error: {str(e)}")
         flash('Error generating resident PDF.', 'danger')
         return redirect(url_for('resident_details', owner_mobile=owner_mobile, resident_id=resident_id))
+
+@app.route('/pg/<owner_mobile>/resident/<int:resident_id>/update_leaving_date', methods=['POST'])
+def update_leaving_date(owner_mobile, resident_id):
+    if 'owner_mobile' not in session:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            return jsonify({'success': False, 'error': 'PG not found'}), 404
+
+        resident = db.session.get(Residents, resident_id)
+        if not resident or resident.pg_id != pg.pg_id:
+            return jsonify({'success': False, 'error': 'Resident not found'}), 404
+
+        data = request.get_json()
+        leaving_date = data.get('leaving_date')
+
+        if leaving_date:
+            try:
+                parsed_date = parser.parse(leaving_date).date()
+                resident.leaving_date = parsed_date
+
+                if parsed_date <= date.today():
+                    bed = resident.bed
+                    room = bed.room if bed else None
+                    total_paid = sum(payment.amount for payment in Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').all())
+
+                    # Transfer payments to PastPayments
+                    payments = Payments.query.filter_by(resident_id=resident.resident_id).all()
+                    for payment in payments:
+                        past_payment = PastPayments(
+                            pg_id=payment.pg_id,
+                            resident_id=payment.resident_id,
+                            amount=payment.amount,
+                            payment_date=parser.parse(str(payment.payment_date)).date(),
+                            payment_type=payment.payment_type,
+                            payment_mode=payment.payment_method,
+                            payment_status=payment.payment_status
+                            # Note: transaction_id and remarks are not included in Payments, so they remain None
+                        )
+                        db.session.add(past_payment)
+                        db.session.delete(payment)
+
+                    # Move resident to PastResidents
+                    past_resident = PastResidents(
+                        pg_id=pg.pg_id,
+                        resident_id=resident.resident_id,
+                        name=resident.name,
+                        contact_no=resident.contact_no,
+                        email=resident.email,
+                        dob=resident.dob,
+                        gender=resident.gender,
+                        photo_path=resident.photo_path,
+                        document_type=resident.document_type,
+                        document_path=resident.document_path,
+                        emergency_contact=resident.emergency_contact,
+                        date_of_join=resident.date_of_join,
+                        leaving_date=parsed_date,
+                        stay_type=resident.stay_type,
+                        accommodation_type=resident.accommodation_type,
+                        rent_amount=resident.rent_amount,
+                        advance_paid=resident.advance_paid,
+                        security_paid=resident.security_paid,
+                        notice_period_days=resident.notice_period_days,
+                        next_rent_due_date=resident.next_rent_due_date,
+                        is_rent_paid_this_month=resident.is_rent_paid_this_month,
+                        permanent_address=resident.permanent_address,
+                        town_city=resident.town_city,
+                        pincode=resident.pincode,
+                        district=resident.district,
+                        state=resident.state,
+                        floor_no=room.floor_no if room else None,
+                        room_no=room.room_no if room else None,
+                        bed_number=bed.bed_number if bed else None,
+                        sharing_type=room.sharing_type if room else None,
+                        total_paid=total_paid
+                    )
+                    db.session.add(past_resident)
+
+                    # Free the bed
+                    if room:
+                        room.available_beds += 1
+
+                    # Delete the resident from Residents
+                    db.session.delete(resident)
+            except ValueError:
+                return jsonify({'success': False, 'error': 'Invalid date format'}), 400
+        else:
+            resident.leaving_date = None
+
+        db.session.commit()
+        return jsonify({'success': True, 'redirect': url_for('manage_residents', owner_mobile=owner_mobile)})
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Update leaving date error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+    
+@app.errorhandler(Exception)
+def handle_error(error):
+    logger.error(f"Unhandled error: {str(error)}")
+    flash("An unexpected error occurred. Please try again.", "danger")
+    return redirect(url_for('index'))
 
 if __name__ == '__main__':
     app.run(debug=True)
