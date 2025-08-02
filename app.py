@@ -1298,7 +1298,7 @@ def resident_details(owner_mobile, resident_id):
             total_paid = sum(float(p.amount) for p in month_payments)
             status = 'Paid' if month_payments else 'Not Paid'
             payment_date = month_payments[0].payment_date if month_payments else None
-            payment_method = month_payments[0].payment_method if month_payments and not is_past_resident else (month_payments[0].payment_mode if month_payments and is_past_resident else None)
+            payment_method = month_payments[0].payment_method if month_payments and not is_past_resident else (month_payments[0].payment_mode if month_payments and is_past_resident and hasattr(month_payments[0], 'payment_mode') else None)
             monthly_status[month_key] = {
                 'month_name': month_name[month.month],
                 'year': month.year,
@@ -1308,7 +1308,6 @@ def resident_details(owner_mobile, resident_id):
                 'payment_date': payment_date,
                 'payment_method': payment_method
             }
-
 
         total_paid = sum(float(p.amount) for p in payments) + (resident.security_paid or 0.0)
         full_invoice = {
@@ -1431,9 +1430,9 @@ def resident_details(owner_mobile, resident_id):
                 c.drawString(1 * inch, y, f"Monthly Invoice: {invoice['month_name']} {invoice['year']}")
                 y -= 0.3 * inch
                 c.setFont("Helvetica", 12)
-                c.drawString(1 * inch, y, f"Payment Date: {invoice['payment_date']}")
+                c.drawString(1 * inch, y, f"Payment Date: {invoice['payment_date'] or '-'}")
                 y -= 0.2 * inch
-                c.drawString(1 * inch, y, f"Payment Method: {invoice['payment_method']}")
+                c.drawString(1 * inch, y, f"Payment Method: {invoice['payment_method'] or '-'}")
                 y -= 0.3 * inch
                 c.line(1 * inch, y, width - 1 * inch, y)
                 y -= 0.2 * inch
@@ -1473,7 +1472,7 @@ def resident_details(owner_mobile, resident_id):
                 for payment in full_invoice['payments']:
                     payment_date = parser.parse(str(payment.payment_date)).date()
                     c.drawString(1 * inch, y, payment_date.strftime('%Y-%m-%d'))
-                    c.drawString(2.5 * inch, y, payment.payment_method or payment.payment_type)
+                    c.drawString(2.5 * inch, y, (payment.payment_method if not is_past_resident else payment.payment_mode) or payment.payment_type)
                     c.drawString(4.0 * inch, y, f"{float(payment.amount):.2f}")
                     y -= 0.2 * inch
                     if y < 1 * inch:
@@ -1514,10 +1513,10 @@ def resident_details(owner_mobile, resident_id):
             is_past_resident=is_past_resident
         )
     except Exception as e:
-        logger.error(f"Resident details error: {str(e)}")
+        logger.error(f"Resident details error for resident_id {resident_id}: {str(e)}", exc_info=True)
         flash('Error loading resident details.', 'danger')
         return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
-
+    
 @app.route('/pg/<owner_mobile>/resident/<int:resident_id>/invoice/monthly/<month_key>')
 def view_monthly_invoice(owner_mobile, resident_id, month_key):
     if 'owner_mobile' not in session:
