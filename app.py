@@ -644,7 +644,7 @@ def manage_rooms(owner_mobile):
         pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
         if not pg:
             flash('PG not found.', 'danger')
-            return "PG not found", 404
+            return jsonify({'success': False, 'message': 'PG not found'}), 404
 
         room_form = RoomForm()
         delete_form = DeleteRoomForm()
@@ -658,32 +658,29 @@ def manage_rooms(owner_mobile):
             available_beds = room_form.available_beds.data
             room_id = room_form.room_id.data
 
+            logger.info(f"Processing room form: room_id={room_id}, floor_no={floor_no}, room_no={room_no}")
+
             expected_beds = int(sharing_type)
             if total_beds != expected_beds:
-                flash(f'Total beds must be {expected_beds} for {sharing_type}-sharing.', 'danger')
-                return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                return jsonify({'success': False, 'message': f'Total beds must be {expected_beds} for {sharing_type}-sharing.'}), 400
 
             if available_beds > total_beds:
-                flash('Available beds cannot exceed total beds.', 'danger')
-                return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                return jsonify({'success': False, 'message': 'Available beds cannot exceed total beds.'}), 400
 
             if room_id:
                 room = db.session.get(PGRooms, room_id)
                 if not room or room.pg_id != pg.pg_id:
-                    flash('Invalid room ID.', 'danger')
-                    return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                    return jsonify({'success': False, 'message': 'Invalid room ID.'}), 400
 
                 residents_count = Residents.query.filter(Residents.bed_id.in_(
                     db.session.query(Beds.bed_id).filter(Beds.room_id == room_id)
                 )).count()
                 if available_beds < residents_count:
-                    flash(f'Cannot set available beds to {available_beds}. {residents_count} beds are occupied.', 'danger')
-                    return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                    return jsonify({'success': False, 'message': f'Cannot set available beds to {available_beds}. {residents_count} beds are occupied.'}), 400
 
                 existing_room = PGRooms.query.filter_by(pg_id=pg.pg_id, floor_no=floor_no, room_no=room_no).first()
                 if existing_room and existing_room.room_id != room.room_id:
-                    flash(f'Room {room_no} already exists on floor {floor_no}.', 'danger')
-                    return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                    return jsonify({'success': False, 'message': f'Room {room_no} already exists on floor {floor_no}.'}), 400
 
                 current_beds = Beds.query.filter_by(room_id=room_id).count()
                 if total_beds > current_beds:
@@ -699,8 +696,7 @@ def manage_rooms(owner_mobile):
                     if Residents.query.filter(Residents.bed_id.in_(
                         db.session.query(Beds.bed_id).filter(Beds.room_id == room_id, Beds.bed_number > total_beds)
                     )).count() > 0:
-                        flash('Cannot reduce beds. Some beds are occupied.', 'danger')
-                        return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                        return jsonify({'success': False, 'message': 'Cannot reduce beds. Some beds are occupied.'}), 400
                     for bed in beds_to_delete:
                         db.session.delete(bed)
 
@@ -709,11 +705,10 @@ def manage_rooms(owner_mobile):
                 room.sharing_type = sharing_type
                 room.total_beds = total_beds
                 room.available_beds = available_beds
-                flash(f'Room {room_no} updated successfully.', 'success')
+                message = f'Room {room_no} updated successfully.'
             else:
                 if PGRooms.query.filter_by(pg_id=pg.pg_id, floor_no=floor_no, room_no=room_no).first():
-                    flash(f'Room {room_no} already exists on floor {floor_no}.', 'danger')
-                    return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                    return jsonify({'success': False, 'message': f'Room {room_no} already exists on floor {floor_no}.'}), 400
 
                 room = PGRooms(
                     pg_id=pg.pg_id,
@@ -725,34 +720,38 @@ def manage_rooms(owner_mobile):
                 )
                 db.session.add(room)
                 db.session.flush()
-            for i in range(1, total_beds + 1):
-                bed = Beds(room_id=room.room_id, bed_number=i)
-                db.session.add(bed)
-            flash(f'Room {room_no} added successfully.', 'success')
+                for i in range(1, total_beds + 1):
+                    bed = Beds(room_id=room.room_id, bed_number=i)
+                    db.session.add(bed)
+                message = f'Room {room_no} added successfully.'
 
             db.session.commit()
             logger.info(f"Room {'updated' if room_id else 'added'}: {room_no} for {owner_mobile}")
-            return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+            return jsonify({'success': True, 'message': message})
 
-        if request.method == 'POST' and delete_form.validate_on_submit() and 'delete_room' in request.form:
+        if request.method == 'POST' and 'delete_room' in request.form:
+            if not delete_form.validate_on_submit():
+                logger.warning(f"Delete form validation failed: {delete_form.errors}")
+                return jsonify({'success': False, 'message': 'Form validation failed: ' + str(delete_form.errors)}), 400
+
             room_id = delete_form.room_id.data
+            logger.info(f"Attempting to delete room_id: {room_id}")
             room = db.session.get(PGRooms, room_id)
             if not room or room.pg_id != pg.pg_id:
-                flash('Invalid room ID.', 'danger')
-                return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+                logger.warning(f"Invalid room_id: {room_id} for pg_id: {pg.pg_id}")
+                return jsonify({'success': False, 'message': 'Invalid room ID.'}), 400
 
-            if Residents.query.filter(Residents.bed_id.in_(
+            residents_count = Residents.query.filter(Residents.bed_id.in_(
                 db.session.query(Beds.bed_id).filter(Beds.room_id == room_id)
-            )).count() > 0:
-                flash('Cannot delete room with assigned residents.', 'danger')
-                return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+            )).count()
+            if residents_count > 0:
+                return jsonify({'success': False, 'message': f'Cannot delete room {room.room_no} with {residents_count} assigned residents.'}), 400
 
             Beds.query.filter_by(room_id=room_id).delete()
             db.session.delete(room)
             db.session.commit()
-            flash(f'Room {room.room_no} deleted successfully.', 'success')
             logger.info(f"Room deleted: {room.room_no} for {owner_mobile}")
-            return redirect(url_for('manage_rooms', owner_mobile=owner_mobile))
+            return jsonify({'success': True, 'message': f'Room {room.room_no} deleted successfully.'})
 
         rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
         rooms_by_floor = {}
@@ -771,8 +770,64 @@ def manage_rooms(owner_mobile):
         return render_template('manage_rooms.html', pg=pg, room_form=room_form, delete_form=delete_form, floors=floors, rooms_by_floor=rooms_by_floor, resident_details=resident_details)
     except Exception as e:
         logger.error(f"Manage rooms error: {str(e)}")
-        flash('Error managing rooms.', 'danger')
-        return redirect(url_for('index'))
+        return jsonify({'success': False, 'message': 'Error managing rooms.'}), 500
+
+@app.route('/pg/<owner_mobile>/rooms_data', methods=['GET'])
+def get_rooms_data(owner_mobile):
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            return jsonify({'success': False, 'message': 'PG not found'}), 404
+
+        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
+        rooms_by_floor = {}
+        for room in rooms:
+            floor = room.floor_no
+            if floor not in rooms_by_floor:
+                rooms_by_floor[floor] = []
+            residents = Residents.query.filter(Residents.bed_id.in_(
+                db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
+            )).all()
+            rooms_by_floor[floor].append({
+                'room_id': room.room_id,
+                'floor_no': room.floor_no,
+                'room_no': room.room_no,
+                'sharing_type': room.sharing_type,
+                'total_beds': room.total_beds,
+                'available_beds': room.available_beds,
+                'residents': [{'name': r.name, 'contact_no': r.contact_no} for r in residents]
+            })
+
+        return jsonify({
+            'success': True,
+            'rooms_by_floor': [
+                {'floor': floor, 'rooms': rooms} for floor, rooms in sorted(rooms_by_floor.items())
+            ]
+        })
+    except Exception as e:
+        logger.error(f"Get rooms data error: {str(e)}")
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/pg/<owner_mobile>/get_room/<int:room_id>', methods=['GET'])
+def get_room(owner_mobile, room_id):
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            return jsonify({'error': 'PG not found'}), 404
+        room = db.session.get(PGRooms, room_id)
+        if not room or room.pg_id != pg.pg_id:
+            return jsonify({'error': 'Room not found'}), 404
+        return jsonify({
+            'room_id': room.room_id,
+            'floor_no': room.floor_no,
+            'room_no': room.room_no,
+            'sharing_type': room.sharing_type,
+            'total_beds': room.total_beds,
+            'available_beds': room.available_beds
+        })
+    except Exception as e:
+        logger.error(f"Get room error: {str(e)}")
+        return jsonify({'error': 'Server error'}), 500
 
 @app.route('/pg/<owner_mobile>/residents', methods=['GET', 'POST'])
 def manage_residents(owner_mobile):
@@ -1126,18 +1181,6 @@ def manage_residents(owner_mobile):
         logger.error(f"Manage residents error: {str(e)}")
         flash(f'Error loading residents page: {str(e)}', 'danger')
         return redirect(url_for('index'))
-
-@app.route('/pg/<owner_mobile>/get_rooms/<int:floor_no>', methods=['GET'])
-def get_rooms(owner_mobile, floor_no):
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            return jsonify({'rooms': []}), 404
-        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id, floor_no=floor_no).all()
-        return jsonify({'rooms': [{'room_id': room.room_id, 'room_no': room.room_no} for room in rooms]})
-    except Exception as e:
-        logger.error(f"Get rooms error: {str(e)}")
-        return jsonify({'rooms': []}), 500
 
 @app.route('/pg/<owner_mobile>/get_beds/<int:room_id>', methods=['GET'])
 def get_beds(owner_mobile, room_id):
