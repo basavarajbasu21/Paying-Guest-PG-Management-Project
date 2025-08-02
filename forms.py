@@ -1,7 +1,7 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
 from wtforms import StringField, FloatField, SelectField, IntegerField, PasswordField, SubmitField, HiddenField, BooleanField, DateField
-from wtforms.validators import DataRequired, Optional, Email, NumberRange, Length
+from wtforms.validators import DataRequired, Optional, Email, NumberRange, Length, EqualTo
 
 class PGForm(FlaskForm):
     owner_mobile = StringField('Owner Mobile', validators=[DataRequired()])
@@ -72,3 +72,8 @@ class LoginForm(FlaskForm):
 class ForgotPasswordForm(FlaskForm):
     owner_mobile = StringField('Owner Mobile', validators=[DataRequired()])
     submit = SubmitField('Send Recovery Email')
+    
+class ResetPasswordForm(FlaskForm):
+    new_password = PasswordField('New Password', validators=[DataRequired(), Length(min=6)])
+    confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('new_password')])
+    submit = SubmitField('Reset Password')

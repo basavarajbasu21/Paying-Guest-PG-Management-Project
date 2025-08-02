@@ -271,7 +271,8 @@ SELECT * FROM past_residents WHERE past_resident_id = 1;
 SELECT * FROM payments WHERE resident_id = 3 AND payment_date = '2025-04-01';
 
 
-SELECT * FROM residents WHERE pg_id = (SELECT pg_id FROM pg_list WHERE owner_mobile = '1234567890');
+-- Example: Update a specific row in pg_list
+UPDATE pg_list SET password = '123456789' WHERE pg_id = 2;
 
 
 SELECT * FROM residents WHERE leaving_date IS NULL;

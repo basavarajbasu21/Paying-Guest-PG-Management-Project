@@ -12,10 +12,3 @@ class Config:
     MAIL_USERNAME = 'basavarajmagadum548@gmail.com'  # Replace with your email
     MAIL_PASSWORD = 'pkzk alju mppn ywbm'  # Replace with your email password or app-specific password
 
-
-
-
-
-# your-secret-key-here    
-# import secrets
-# print(secrets.token_hex(32))

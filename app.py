@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
 from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments
-from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm
+from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm, ResetPasswordForm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from io import BytesIO
@@ -26,6 +26,8 @@ from dateutil import parser
 from calendar import month_name
 from dateutil.parser import parse as date_parser
 from dateutil.relativedelta import relativedelta
+from itsdangerous import URLSafeTimedSerializer
+
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -43,6 +45,20 @@ if not hasattr(app, '_routes_initialized'):
         except Exception as e:
             logger.error(f"Failed to create database tables: {str(e)}")
     app._routes_initialized = True
+
+def generate_reset_token(email):
+    serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+    return serializer.dumps(email, salt='password-reset-salt')
+
+def verify_reset_token(token, expiration=3600):
+    serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+    try:
+        data = serializer.loads(token, salt='password-reset-salt', max_age=expiration)
+        return data  # now returns 'owner_mobile||manager_email'
+    except Exception as e:
+        print(f"Token verification failed: {e}")
+        return None
+
 
 def save_file(file, resident_name, document_type, date_of_join, contact_no):
     try:
@@ -445,12 +461,22 @@ def forgot_password():
             pg = PGList.query.filter_by(owner_mobile=form.owner_mobile.data).first()
             if pg:
                 if pg.manager_email:
-                    msg = Message('Password Recovery', sender=app.config['MAIL_USERNAME'], recipients=[pg.manager_email])
-                    msg.body = 'Please contact support to reset your password.'
+                    token = generate_reset_token(f"{pg.owner_mobile}||{pg.manager_email}")
+                    reset_link = url_for('reset_password', token=token, _external=True)
+                    msg = Message('Password Reset Request',
+                                  sender=app.config['MAIL_USERNAME'],
+                                  recipients=[pg.manager_email])
+                    msg.body = f'''Hi,
+
+To reset your password, click the following link:
+{reset_link}
+
+If you did not make this request, ignore this email.
+'''
                     mail.send(msg)
-                    flash('Password recovery email sent.', 'success')
+                    flash('Password reset link sent to your email.', 'success')
                 else:
-                    flash('No manager email set for this PG.', 'warning')
+                    flash('No email is registered for this PG.', 'warning')
             else:
                 flash('Mobile number not found.', 'danger')
             return redirect(url_for('login'))
@@ -458,6 +484,35 @@ def forgot_password():
             logger.error(f"Forgot password error: {str(e)}")
             flash('Error sending recovery email.', 'danger')
     return render_template('forgot_password.html', form=form)
+
+@app.route('/reset_password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    try:
+        data = verify_reset_token(token)
+        if not data or '||' not in data:
+            flash('Invalid or expired reset link.', 'danger')
+            return redirect(url_for('forgot_password'))
+
+        owner_mobile, email = data.split('||')
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile, manager_email=email).first()
+        if not pg:
+            flash('PG not found for reset.', 'danger')
+            return redirect(url_for('forgot_password'))
+
+        form = ResetPasswordForm()
+        if form.validate_on_submit():
+            hashed_password = generate_password_hash(form.new_password.data)
+            pg.password = hashed_password
+            db.session.commit()
+            flash('Your password has been updated successfully.', 'success')
+            return redirect(url_for('login'))
+
+        return render_template('reset_password.html', form=form)
+
+    except Exception as e:
+        flash(f'Reset failed: {str(e)}', 'danger')
+        return redirect(url_for('forgot_password'))
+
 
 @app.route('/logout')
 def logout():
