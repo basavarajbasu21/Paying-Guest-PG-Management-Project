@@ -70,46 +70,6 @@
   {{ form.submit(class="btn btn-primary") }}
 </form>
 
-<h2 class="mt-5">Rooms and Residents</h2>
-{% for floor in rooms_by_floor.keys()|sort %}
-<h3>Floor {{ floor }}</h3>
-<table class="table table-bordered">
-  <thead>
-    <tr>
-      <th>Room No</th>
-      <th>Sharing Type</th>
-      <th>Total Beds</th>
-      <th>Available Beds</th>
-      <th>Residents</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for room in rooms_by_floor[floor] %}
-    <tr>
-      <td>{{ room.room_no }}</td>
-      <td>{{ room.sharing_type }}-Sharing</td>
-      <td>{{ room.total_beds }}</td>
-      <td>{{ room.available_beds }}</td>
-      <td>
-        {% set residents = resident_details[(floor, room.room_no)] %} {% if
-        residents %}
-        <ul>
-          {% for resident in residents %}
-          <li>
-            {{ resident.name }} (Bed {{ resident.bed.bed_number if resident.bed
-            else 'N/A' }}) {% if resident.contact_no %} - {{ resident.contact_no
-            }}{% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-        {% else %} No residents {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endfor %}
-
 <p>
   <a href="{{ url_for('manage_rooms', owner_mobile=session['owner_mobile']) }}"
     >Rooms</a

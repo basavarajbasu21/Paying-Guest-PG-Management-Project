@@ -283,3 +283,13 @@ SELECT r.resident_id, r.name, r.bed_id, b.bed_number, b.room_id
 FROM residents r
 LEFT JOIN beds b ON r.bed_id = b.bed_id
 WHERE r.resident_id = 2;
+
+-- Replace the mobile number below with the actual value you want to query
+SELECT * FROM pg_list WHERE owner_mobile = '1234567890';
+
+-- Replace '9876543210' with the actual mobile number you want to query
+SELECT pg_id, owner_mobile, sharing_prices FROM pg_list WHERE owner_mobile = '1234567890';
+
+UPDATE pg_list SET sharing_prices = '{"1": 15000, "2": 12000, "3": 10000, "4": 7000}' WHERE pg_id = 1;
+
+SELECT * FROM pg_list WHERE owner_mobile = '1234567890';
