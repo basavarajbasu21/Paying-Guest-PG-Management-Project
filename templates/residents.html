@@ -676,63 +676,69 @@
 
     // Populate beds based on room selection
     function populateBeds(roomId, selectedBedId = null, residentId = "", bedNumber = null) {
-      if (!roomId || roomId === "0") {
-        bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-        bedSelect.disabled = false;
+  if (!roomId || roomId === "0") {
+    bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+    bedSelect.disabled = false;
+    rentInput.value = "";
+    return;
+  }
+  
+  fetch(`/pg/{{ owner_mobile }}/get_beds/${roomId}?resident_id=${residentId}`)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Failed to fetch beds: ${response.status}`);
+      return response.json();
+    })
+    .then((json) => {
+      bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+      if (json.beds.length === 0) {
+        bedSelect.disabled = true;
+        alert("No available beds in this room. Please select another room or add beds.");
         rentInput.value = "";
-        return;
-      }
-      fetch(`/pg/{{ owner_mobile }}/get_beds/${roomId}?resident_id=${residentId}`)
-        .then((response) => {
-          if (!response.ok) throw new Error(`Failed to fetch beds: ${response.status}`);
-          return response.json();
-        })
-        .then((json) => {
-          bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-          if (json.beds.length === 0) {
-            bedSelect.disabled = true;
-            alert("No available beds in this room. Please select another room or add beds.");
-            rentInput.value = "";
-          } else {
-            bedSelect.disabled = false;
-            json.beds.forEach((bed) => {
-              let option = document.createElement("option");
-              option.value = bed.bed_id;
-              option.text = `Bed ${bed.bed_number}`;
-              option.dataset.bedNumber = bed.bed_number;
-              if (bed.bed_id == selectedBedId || (bedNumber && bed.bed_number == bedNumber)) {
-                option.selected = true;
-              }
-              bedSelect.appendChild(option);
-            });
-            if (selectedBedId && bedSelect.value !== selectedBedId) {
-              console.warn(`Bed ID ${selectedBedId} not found in available beds`);
-              bedSelect.value = "0";
-            }
+      } else {
+        bedSelect.disabled = false;
+        json.beds.forEach((bed) => {
+          let option = document.createElement("option");
+          option.value = bed.bed_id;
+          option.text = `Bed ${bed.bed_number}`;
+          option.dataset.bedNumber = bed.bed_number;
+          if (bed.bed_id == selectedBedId || (bedNumber && bed.bed_number == bedNumber)) {
+            option.selected = true;
           }
-        })
-        .catch((error) => {
-          console.error("Error fetching beds:", error);
-          bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-          bedSelect.disabled = true;
-          rentInput.value = "";
-          alert("Failed to load beds. Please try again or contact support.");
+          bedSelect.appendChild(option);
         });
+        
+        // If we have a selectedBedId but it's not in the options, try to select by bed number
+        if (selectedBedId && bedSelect.value !== selectedBedId && bedNumber) {
+          const options = Array.from(bedSelect.options);
+          const foundOption = options.find(opt => opt.dataset.bedNumber == bedNumber);
+          if (foundOption) {
+            foundOption.selected = true;
+          }
+        }
+      }
+    })
+    .catch((error) => {
+      console.error("Error fetching beds:", error);
+      bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+      bedSelect.disabled = true;
+      rentInput.value = "";
+      alert("Failed to load beds. Please try again or contact support.");
+    });
 
-      fetch(`/pg/{{ owner_mobile }}/get_rent/${roomId}`)
-        .then((response) => {
-          if (!response.ok) throw new Error(`Failed to fetch rent: ${response.status}`);
-          return response.json();
-        })
-        .then((json) => {
-          rentInput.value = json.rent_amount || "";
-        })
-        .catch((error) => {
-          console.error("Error fetching rent:", error);
-          rentInput.value = "";
-          alert("Failed to load rent amount. Please enter it manually.");
-        });
-    }
+  fetch(`/pg/{{ owner_mobile }}/get_rent/${roomId}`)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Failed to fetch rent: ${response.status}`);
+      return response.json();
+    })
+    .then((json) => {
+      rentInput.value = json.rent_amount || "";
+    })
+    .catch((error) => {
+      console.error("Error fetching rent:", error);
+      rentInput.value = "";
+      alert("Failed to load rent amount. Please enter it manually.");
+    });
+}
 
     // Populate filter rooms based on floor selection
     function populateFilterRooms(floorNo) {
@@ -919,62 +925,75 @@
     });
 
     // Edit resident handler
-    document.querySelectorAll(".edit-resident").forEach((button) => {
-      button.addEventListener("click", function () {
-        const resident = JSON.parse(this.dataset.resident);
-        residentIdInput.value = resident.resident_id;
-        document.querySelector("#name").value = resident.name;
-        document.querySelector("#contact_no").value = resident.contact_no;
-        document.querySelector("#email").value = resident.email;
-        document.querySelector("#dob").value = resident.dob;
-        document.querySelector("#gender").value = resident.gender;
-        document.querySelector("#emergency_contact").value = resident.emergency_contact;
-        document.querySelector("#document_type").value = resident.document_type;
-        if (resident.photo_path) {
-          existingPhotoDiv.innerHTML = `
-            <img src="{{ url_for('static', filename='') }}${resident.photo_path}" alt="Current Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
-            <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.photo_path}" target="_blank">${resident.photo_filename}</a></small></p>
-          `;
-        } else {
-          existingPhotoDiv.innerHTML = '<p><small>No photo uploaded</small></p>';
-        }
-        if (resident.document_path) {
-          existingDocumentDiv.innerHTML = `
-            <img src="{{ url_for('static', filename='') }}${resident.document_path}" alt="Current Document" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
-            <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.document_path}" target="_blank">${resident.document_filename}</a></small></p>
-          `;
-        } else {
-          existingDocumentDiv.innerHTML = '<p><small>No document uploaded</small></p>';
-        }
-        document.querySelector("#floor_no").value = resident.floor_no > 0 ? resident.floor_no : "0";
-        document.querySelector("#date_of_join").value = resident.date_of_join;
-        document.querySelector("#leaving_date").value = resident.leaving_date;
-        document.querySelector("#stay_type").value = resident.stay_type;
-        document.querySelector("#accommodation_type").value = resident.accommodation_type;
-        document.querySelector("#rent_amount").value = resident.rent_amount;
-        document.querySelector("#advance_paid").value = resident.advance_paid;
-        document.querySelector("#security_paid").value = resident.security_paid;
-        document.querySelector("#notice_period_days").value = resident.notice_period_days;
-        document.querySelector("#next_rent_due_date").value = resident.next_rent_due_date;
-        document.querySelector("#is_rent_paid_this_month").checked = resident.is_rent_paid_this_month;
-        document.querySelector("#permanent_address").value = resident.permanent_address;
-        document.querySelector("#town_city").value = resident.town_city;
-        document.querySelector("#pincode").value = resident.pincode;
-        document.querySelector("#district").value = resident.district;
-        document.querySelector("#state").value = resident.state;
+document.querySelectorAll(".edit-resident").forEach((button) => {
+  button.addEventListener("click", function () {
+    const resident = JSON.parse(this.dataset.resident);
+    console.log("Editing resident:", resident); // Debug log
+    
+    // Set all form fields
+    residentIdInput.value = resident.resident_id;
+    document.querySelector("#name").value = resident.name;
+    document.querySelector("#contact_no").value = resident.contact_no;
+    document.querySelector("#email").value = resident.email;
+    document.querySelector("#dob").value = resident.dob;
+    document.querySelector("#gender").value = resident.gender;
+    document.querySelector("#emergency_contact").value = resident.emergency_contact;
+    document.querySelector("#document_type").value = resident.document_type;
+    
+    // Handle photo and document display
+    if (resident.photo_path) {
+      existingPhotoDiv.innerHTML = `
+        <img src="{{ url_for('static', filename='') }}${resident.photo_path}" alt="Current Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
+        <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.photo_path}" target="_blank">${resident.photo_filename}</a></small></p>
+      `;
+    } else {
+      existingPhotoDiv.innerHTML = '<p><small>No photo uploaded</small></p>';
+    }
+    
+    if (resident.document_path) {
+      existingDocumentDiv.innerHTML = `
+        <img src="{{ url_for('static', filename='') }}${resident.document_path}" alt="Current Document" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
+        <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.document_path}" target="_blank">${resident.document_filename}</a></small></p>
+      `;
+    } else {
+      existingDocumentDiv.innerHTML = '<p><small>No document uploaded</small></p>';
+    }
+    
+    // Set floor, room, and bed information
+    const floorNo = resident.floor_no > 0 ? resident.floor_no : "0";
+    document.querySelector("#floor_no").value = floorNo;
+    document.querySelector("#date_of_join").value = resident.date_of_join;
+    document.querySelector("#leaving_date").value = resident.leaving_date;
+    document.querySelector("#stay_type").value = resident.stay_type;
+    document.querySelector("#accommodation_type").value = resident.accommodation_type;
+    document.querySelector("#rent_amount").value = resident.rent_amount;
+    document.querySelector("#advance_paid").value = resident.advance_paid;
+    document.querySelector("#security_paid").value = resident.security_paid;
+    document.querySelector("#notice_period_days").value = resident.notice_period_days;
+    document.querySelector("#next_rent_due_date").value = resident.next_rent_due_date;
+    document.querySelector("#is_rent_paid_this_month").checked = resident.is_rent_paid_this_month;
+    document.querySelector("#permanent_address").value = resident.permanent_address;
+    document.querySelector("#town_city").value = resident.town_city;
+    document.querySelector("#pincode").value = resident.pincode;
+    document.querySelector("#district").value = resident.district;
+    document.querySelector("#state").value = resident.state;
 
-        // Populate rooms and beds sequentially
-        populateRooms(resident.floor_no > 0 ? resident.floor_no : "0", resident.room_id, () => {
-          if (resident.room_id && resident.bed_id) {
-            populateBeds(resident.room_id, resident.bed_id, resident.resident_id, resident.bed_number);
-          }
-        });
-
-        residentFormContainer.style.display = "block";
-        toggleFormBtn.innerHTML = '<i class="bi bi-dash-circle"></i> Hide Form';
-        window.scrollTo({ top: residentFormContainer.offsetTop, behavior: "smooth" });
-      });
+    // Populate rooms and beds sequentially
+    populateRooms(floorNo, resident.room_id, () => {
+      console.log("Rooms populated, now populating beds for room:", resident.room_id, "and bed:", resident.bed_id);
+      if (resident.room_id && resident.room_id != "0" && resident.bed_id && resident.bed_id != "0") {
+        populateBeds(resident.room_id, resident.bed_id, resident.resident_id, resident.bed_number);
+      } else {
+        console.warn("Invalid or missing room_id or bed_id for resident:", resident.resident_id);
+        document.getElementById('bed_id').innerHTML = '<option value="0">Select Bed</option>';
+      }
     });
+
+    residentFormContainer.style.display = "block";
+    toggleFormBtn.innerHTML = '<i class="bi bi-dash-circle"></i> Hide Form';
+    window.scrollTo({ top: residentFormContainer.offsetTop, behavior: "smooth" });
+  });
+});
 
     // Leaving date update handler
     document.querySelectorAll(".leaving-date-input").forEach((input) => {

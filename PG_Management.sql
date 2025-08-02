@@ -276,3 +276,9 @@ SELECT * FROM residents WHERE pg_id = (SELECT pg_id FROM pg_list WHERE owner_mob
 
 SELECT * FROM residents WHERE leaving_date IS NULL;
 SELECT * FROM past_payments;
+
+
+SELECT r.resident_id, r.name, r.bed_id, b.bed_number, b.room_id
+FROM residents r
+LEFT JOIN beds b ON r.bed_id = b.bed_id
+WHERE r.resident_id = 2;

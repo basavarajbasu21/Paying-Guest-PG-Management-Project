@@ -1155,7 +1155,8 @@ def get_beds(owner_mobile, room_id):
     except Exception as e:
         logger.error(f"Get beds error: {str(e)}")
         return jsonify({'beds': []}), 500
-
+    
+    
 @app.route('/pg/<owner_mobile>/get_rent/<int:room_id>', methods=['GET'])
 def get_rent(owner_mobile, room_id):
     try:
