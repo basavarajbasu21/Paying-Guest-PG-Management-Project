@@ -1,14 +1,60 @@
 {% extends "base.html" %} {% block content %}
-<h1>Login</h1>
-<form method="POST">
-  {{ form.hidden_tag() }}
-  <div class="form-group">
-    {{ form.owner_mobile.label }} {{ form.owner_mobile(class="form-control") }}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <div class="card border-0 shadow-sm mt-5">
+        <div class="card-body p-5">
+          <div class="text-center mb-4">
+            <i class="fas fa-home fa-3x text-primary mb-3"></i>
+            <h1 class="h3 mb-3 fw-normal">PG Management Login</h1>
+            <p class="text-muted">Sign in to access your dashboard</p>
+          </div>
+
+          <form method="POST" class="needs-validation" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+              {{ form.owner_mobile.label(class="form-label small text-muted") }}
+              <div class="input-group">
+                <span class="input-group-text"
+                  ><i class="fas fa-mobile-alt"></i
+                ></span>
+                {{ form.owner_mobile(class="form-control form-control-lg",
+                placeholder="Enter mobile number") }}
+              </div>
+              <div class="invalid-feedback">
+                Please provide a valid mobile number.
+              </div>
+            </div>
+
+            <div class="mb-4">
+              {{ form.password.label(class="form-label small text-muted") }}
+              <div class="input-group">
+                <span class="input-group-text"
+                  ><i class="fas fa-lock"></i
+                ></span>
+                {{ form.password(class="form-control form-control-lg",
+                placeholder="Enter password") }}
+              </div>
+              <div class="invalid-feedback">Please provide your password.</div>
+            </div>
+
+            <div class="d-grid mb-3">
+              {{ form.submit(class="btn btn-primary btn-lg rounded-pill") }}
+            </div>
+
+            <div class="text-center small">
+              <a
+                href="{{ url_for('forgot_password') }}"
+                class="text-decoration-none"
+              >
+                <i class="fas fa-question-circle me-1"></i>Forgot Password?
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="form-group">
-    {{ form.password.label }} {{ form.password(class="form-control") }}
-  </div>
-  {{ form.submit(class="btn btn-primary") }}
-</form>
-<a href="{{ url_for('forgot_password') }}">Forgot Password?</a>
+</div>
 {% endblock %}

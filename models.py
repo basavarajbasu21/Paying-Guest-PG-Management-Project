@@ -112,7 +112,7 @@ class Payments(db.Model):
     pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
     resident_id = db.Column(db.Integer, db.ForeignKey('residents.resident_id'), nullable=False)
     amount = db.Column(db.Float, nullable=False)
-    payment_date = db.Column(db.String(10), nullable=False)
+    payment_date = db.Column(db.Date, nullable=False)
     payment_type = db.Column(db.String(50), nullable=False)
     payment_method = db.Column(db.String(50))
     payment_status = db.Column(db.String(20), nullable=False)
@@ -126,7 +126,7 @@ class PastPayments(db.Model):
     amount = db.Column(db.Numeric(10, 2), nullable=False)
     payment_date = db.Column(db.Date, nullable=False)
     payment_type = db.Column(db.String(50), nullable=False)
-    payment_mode = db.Column(db.String(50))
+    payment_method = db.Column(db.String(50))  # Changed from payment_mode
     payment_status = db.Column(db.String(20), nullable=False)
     transaction_id = db.Column(db.String(100))
     remarks = db.Column(db.String(255))

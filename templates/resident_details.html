@@ -18,9 +18,9 @@
         <div class="col-md-6">
           <p><strong>Photo:</strong></p>
           {% if resident.photo_path %}
-            <img src="{{ url_for('static', filename=resident.photo_path | replace('\\', '/')) }}" alt="Resident Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='https://via.placeholder.com/100';">
+            <img src="{{ url_for('static', filename=resident.photo_path | replace('\\', '/')) }}" alt="Resident Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
           {% else %}
-            <img src="{{ url_for('static', filename='uploads/placeholder.jpg') }}" alt="No Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='https://via.placeholder.com/100';">
+            <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}" alt="No Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='https://via.placeholder.com/100';">
           {% endif %}
           <script>console.log("Photo path for {{ resident.name | tojson }}: {{ resident.photo_path | tojson }}");</script>
           <p><strong>Contact Number:</strong> {{ resident.contact_no }}</p>
@@ -29,6 +29,7 @@
           <p><strong>Gender:</strong> {{ resident.gender or '-' }}</p>
           <p><strong>Emergency Contact:</strong> {{ resident.emergency_contact or '-' }}</p>
           <p><strong>Date of Join:</strong> {{ resident.date_of_join or '-' }}</p>
+          <p><strong>Leaving Date:</strong> {{ resident.leaving_date or '-' }}</p>
         </div>
         <div class="col-md-6">
           <p><strong>Floor:</strong> {{ room.floor_no if room else '-' }}</p>

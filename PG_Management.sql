@@ -162,9 +162,30 @@ GO
 ALTER TABLE payments ADD payment_method VARCHAR(50) NULL;
 ALTER TABLE payments ADD payment_for_month DATE NULL;
 
+ALTER TABLE payments
+ALTER COLUMN payment_date DATE NOT NULL;
+
+
+-- CREATE TABLE past_payments (
+--     payment_id INT PRIMARY KEY,
+--     pg_id INT NOT NULL,
+--     resident_id INT NOT NULL,
+--     amount DECIMAL(10, 2) NOT NULL,
+--     payment_date DATE NOT NULL,
+--     payment_type VARCHAR(50) NOT NULL,
+--     payment_mode VARCHAR(50),
+--     payment_status VARCHAR(20) NOT NULL,
+--     transaction_id VARCHAR(100),
+--     remarks VARCHAR(255)
+-- );
+
+SELECT * FROM information_schema.tables WHERE table_name = 'past_payments';
+
+DROP TABLE past_payments;
+GO
 
 CREATE TABLE past_payments (
-    payment_id INT PRIMARY KEY,
+    payment_id INT IDENTITY(1,1) PRIMARY KEY,
     pg_id INT NOT NULL,
     resident_id INT NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
@@ -175,9 +196,9 @@ CREATE TABLE past_payments (
     transaction_id VARCHAR(100),
     remarks VARCHAR(255)
 );
+GO
 
-SELECT * FROM information_schema.tables WHERE table_name = 'past_payments';
-
+EXEC sp_rename 'past_payments.payment_mode', 'payment_method', 'COLUMN';
 
 -- Create announcements table
 CREATE TABLE announcements (
@@ -254,4 +275,4 @@ SELECT * FROM residents WHERE pg_id = (SELECT pg_id FROM pg_list WHERE owner_mob
 
 
 SELECT * FROM residents WHERE leaving_date IS NULL;
-SELECT * FROM past_residents;
+SELECT * FROM past_payments;
