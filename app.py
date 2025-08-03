@@ -27,6 +27,7 @@ from calendar import month_name
 from dateutil.parser import parse as date_parser
 from dateutil.relativedelta import relativedelta
 from itsdangerous import URLSafeTimedSerializer
+import pandas as pd
 
 
 app = Flask(__name__)
@@ -830,38 +831,64 @@ def manage_rooms(owner_mobile):
 @app.route('/pg/<owner_mobile>/rooms_data', methods=['GET'])
 def get_rooms_data(owner_mobile):
     try:
+        # Verify session
+        if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
+            return jsonify({'success': False, 'message': 'Unauthorized'}), 401
+
+        # Get PG
         pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
         if not pg:
             return jsonify({'success': False, 'message': 'PG not found'}), 404
 
-        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
-        rooms_by_floor = {}
-        for room in rooms:
-            floor = room.floor_no
-            if floor not in rooms_by_floor:
-                rooms_by_floor[floor] = []
-            residents = Residents.query.filter(Residents.bed_id.in_(
-                db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
-            )).all()
-            rooms_by_floor[floor].append({
+        # Get all rooms with residents in one query
+        rooms = db.session.query(
+            PGRooms,
+            func.group_concat(Residents.name).label('resident_names'),
+            func.group_concat(Residents.contact_no).label('resident_contacts')
+        ).outerjoin(
+            Beds, PGRooms.room_id == Beds.room_id
+        ).outerjoin(
+            Residents, Beds.bed_id == Residents.bed_id
+        ).filter(
+            PGRooms.pg_id == pg.pg_id
+        ).group_by(
+            PGRooms.room_id
+        ).all()
+
+        # Organize by floor
+        rooms_by_floor = defaultdict(list)
+        for room, names, contacts in rooms:
+            resident_list = []
+            if names and contacts:
+                names = names.split(',') if names else []
+                contacts = contacts.split(',') if contacts else []
+                resident_list = [{'name': n, 'contact_no': c} 
+                               for n, c in zip(names, contacts)]
+            
+            rooms_by_floor[room.floor_no].append({
                 'room_id': room.room_id,
                 'floor_no': room.floor_no,
                 'room_no': room.room_no,
                 'sharing_type': room.sharing_type,
                 'total_beds': room.total_beds,
                 'available_beds': room.available_beds,
-                'residents': [{'name': r.name, 'contact_no': r.contact_no} for r in residents]
+                'residents': resident_list
             })
 
         return jsonify({
             'success': True,
             'rooms_by_floor': [
-                {'floor': floor, 'rooms': rooms} for floor, rooms in sorted(rooms_by_floor.items())
+                {'floor': k, 'rooms': v} 
+                for k, v in sorted(rooms_by_floor.items())
             ]
         })
+
     except Exception as e:
-        logger.error(f"Get rooms data error: {str(e)}")
-        return jsonify({'success': False, 'message': str(e)}), 500
+        logger.error(f"Rooms data error: {str(e)}", exc_info=True)
+        return jsonify({
+            'success': False,
+            'message': 'Failed to load room data'
+        }), 500
 
 @app.route('/pg/<owner_mobile>/get_room/<int:room_id>', methods=['GET'])
 def get_room(owner_mobile, room_id):
@@ -1236,6 +1263,290 @@ def manage_residents(owner_mobile):
         logger.error(f"Manage residents error: {str(e)}")
         flash(f'Error loading residents page: {str(e)}', 'danger')
         return redirect(url_for('index'))
+
+@app.route('/past_residents/<owner_mobile>', methods=['GET'])
+def past_residents(owner_mobile):
+    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
+        flash('Please log in to access past residents.', 'danger')
+        logger.warning(f"Unauthorized access attempt to past residents: {owner_mobile}")
+        return redirect(url_for('login'))
+
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            flash('PG not found.', 'danger')
+            logger.error(f"PG not found for owner_mobile: {owner_mobile}")
+            return redirect(url_for('index'))
+
+        query = PastResidents.query.filter_by(pg_id=pg.pg_id)
+        search_name = request.args.get('search_name', '')
+        filter_floor = request.args.get('filter_floor', type=int, default=None)
+        filter_room = request.args.get('filter_room', '')
+
+        if search_name:
+            query = query.filter(PastResidents.name.ilike(f'%{search_name}%'))
+        if filter_floor is not None:
+            query = query.filter(PastResidents.floor_no == filter_floor)
+        if filter_room:
+            query = query.filter(PastResidents.room_no == filter_room)
+
+        past_residents = query.all()
+        past_resident_details = []
+        for pr in past_residents:
+            detail = {
+                'resident': pr,
+                'floor_no': pr.floor_no if pr.floor_no is not None else '-',
+                'room_no': pr.room_no if pr.room_no else '-',
+                'bed_number': pr.bed_number if pr.bed_number is not None else '-',
+                'sharing_type': pr.sharing_type if pr.sharing_type else '-',
+                'total_paid': pr.total_paid if pr.total_paid is not None else 0.0
+            }
+            past_resident_details.append(detail)
+
+        unique_rooms = db.session.query(PastResidents.room_no).filter_by(pg_id=pg.pg_id).distinct().all()
+        unique_rooms = [room.room_no for room in unique_rooms if room.room_no]
+
+        return render_template(
+            'past_residents.html',
+            pg=pg,
+            owner_mobile=owner_mobile,
+            past_resident_details=past_resident_details,
+            unique_rooms=unique_rooms,
+            filter_floor=filter_floor,  # Pass the converted filter_floor to the template
+            filter_room=filter_room,
+            search_name=search_name
+        )
+
+    except Exception as e:
+        logger.error(f"Error loading past residents: {str(e)}", exc_info=True)
+        flash(f'Error loading past residents: {str(e)}', 'danger')
+        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))  # Fixed redirect to 'manage_residents'
+
+@app.route('/pg/<owner_mobile>/export_past_residents', methods=['GET'])
+def export_past_residents(owner_mobile):
+    if 'owner_mobile' not in session:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            logger.error(f"PG not found for owner_mobile: {owner_mobile}")
+            return jsonify({'success': False, 'error': 'PG not found'}), 404
+
+        past_residents = PastResidents.query.filter_by(pg_id=pg.pg_id).all()
+        past_data = []
+        for resident in past_residents:
+            past_data.append({
+                'Past Resident ID': resident.past_resident_id or '-',
+                'Resident ID': resident.resident_id or '-',
+                'Name': resident.name or '-',
+                'Contact No': resident.contact_no or '-',
+                'Email': resident.email or '-',
+                'DOB': resident.dob.strftime('%Y-%m-%d') if resident.dob else '-',
+                'Gender': resident.gender or '-',
+                'Photo Path': resident.photo_path or '-',
+                'Document Type': resident.document_type or '-',
+                'Document Path': resident.document_path or '-',
+                'Emergency Contact': resident.emergency_contact or '-',
+                'Date of Join': resident.date_of_join.strftime('%Y-%m-%d') if resident.date_of_join else '-',
+                'Leaving Date': resident.leaving_date.strftime('%Y-%m-%d') if resident.leaving_date else '-',
+                'Stay Type': resident.stay_type or '-',
+                'Accommodation Type': resident.accommodation_type or '-',
+                'Rent Amount': f"{float(resident.rent_amount):.2f}" if resident.rent_amount is not None else '0.00',
+                'Advance Paid': f"{float(resident.advance_paid):.2f}" if resident.advance_paid is not None else '0.00',
+                'Security Paid': f"{float(resident.security_paid):.2f}" if resident.security_paid is not None else '0.00',
+                'Notice Period Days': resident.notice_period_days or '-',
+                'Next Rent Due Date': resident.next_rent_due_date.strftime('%Y-%m-%d') if resident.next_rent_due_date else '-',
+                'Rent Paid This Month': 'Yes' if resident.is_rent_paid_this_month else 'No',
+                'Permanent Address': resident.permanent_address or '-',
+                'Town/City': resident.town_city or '-',
+                'Pincode': resident.pincode or '-',
+                'District': resident.district or '-',
+                'State': resident.state or '-',
+                'Floor No': resident.floor_no if resident.floor_no is not None else '-',
+                'Room No': resident.room_no or '-',
+                'Bed Number': resident.bed_number if resident.bed_number is not None else '-',
+                'Sharing Type': resident.sharing_type or '-',
+                'Total Paid': f"{float(resident.total_paid):.2f}" if resident.total_paid is not None else '0.00'
+            })
+
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+            df_past = pd.DataFrame(past_data) if past_data else pd.DataFrame()
+            df_past.to_excel(writer, sheet_name='Past Residents', index=False)
+
+            workbook = writer.book
+            worksheet = writer.sheets['Past Residents']
+            header_format = workbook.add_format({
+                'bold': True,
+                'bg_color': '#D3E0EA',
+                'border': 1,
+                'align': 'center',
+                'valign': 'vcenter'
+            })
+            cell_format = workbook.add_format({
+                'border': 1,
+                'align': 'left',
+                'valign': 'vcenter'
+            })
+            for col_num, value in enumerate(df_past.columns.values):
+                worksheet.write(0, col_num, value, header_format)
+            for row_num in range(1, len(df_past) + 1):
+                for col_num in range(len(df_past.columns)):
+                    worksheet.write(row_num, col_num, df_past.iloc[row_num - 1, col_num], cell_format)
+
+        output.seek(0)
+        return send_file(
+            output,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=f'PG_{owner_mobile}_Past_Residents_{date.today().strftime("%Y%m%d")}.xlsx'
+        )
+
+    except Exception as e:
+        logger.error(f"Export past residents error: {str(e)}", exc_info=True)
+        flash(f'Error exporting past residents: {str(e)}', 'danger')
+        return redirect(url_for('past_residents', owner_mobile=owner_mobile))
+
+# Add export_residents route
+@app.route('/pg/<owner_mobile>/export_residents', methods=['GET'])
+def export_residents(owner_mobile):
+    if 'owner_mobile' not in session:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            return jsonify({'success': False, 'error': 'PG not found'}), 404
+
+        # Fetch current residents
+        current_residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
+        current_data = []
+        for resident in current_residents:
+            bed = resident.bed
+            room = bed.room if bed else None
+            current_data.append({
+                'Resident ID': resident.resident_id,
+                'Name': resident.name,
+                'Contact No': resident.contact_no,
+                'Email': resident.email,
+                'DOB': resident.dob,
+                'Gender': resident.gender,
+                'Photo Path': resident.photo_path,
+                'Document Type': resident.document_type,
+                'Document Path': resident.document_path,
+                'Emergency Contact': resident.emergency_contact,
+                'Date of Join': resident.date_of_join,
+                'Leaving Date': resident.leaving_date.strftime('%Y-%m-%d') if resident.leaving_date else None,
+                'Stay Type': resident.stay_type,
+                'Accommodation Type': resident.accommodation_type,
+                'Rent Amount': resident.rent_amount,
+                'Advance Paid': resident.advance_paid,
+                'Security Paid': resident.security_paid,
+                'Notice Period Days': resident.notice_period_days,
+                'Next Rent Due Date': resident.next_rent_due_date,
+                'Rent Paid This Month': resident.is_rent_paid_this_month,
+                'Permanent Address': resident.permanent_address,
+                'Town/City': resident.town_city,
+                'Pincode': resident.pincode,
+                'District': resident.district,
+                'State': resident.state,
+                'Floor No': room.floor_no if room else None,
+        'Room No': room.room_no if room else None,
+        'Bed Number': bed.bed_number if bed else None,
+        'Sharing Type': room.sharing_type if room else None
+            })
+
+        # Fetch past residents
+        past_residents = PastResidents.query.filter_by(pg_id=pg.pg_id).all()
+        past_data = []
+        for resident in past_residents:
+            past_data.append({
+                'Past Resident ID': resident.past_resident_id,
+                'Resident ID': resident.resident_id,
+                'Name': resident.name,
+                'Contact No': resident.contact_no,
+                'Email': resident.email,
+                'DOB': resident.dob.strftime('%Y-%m-%d') if resident.dob else None,
+                'Gender': resident.gender,
+                'Photo Path': resident.photo_path,
+                'Document Type': resident.document_type,
+                'Document Path': resident.document_path,
+                'Emergency Contact': resident.emergency_contact,
+                'Date of Join': resident.date_of_join.strftime('%Y-%m-%d') if resident.date_of_join else None,
+                'Leaving Date': resident.leaving_date.strftime('%Y-%m-%d') if resident.leaving_date else None,
+                'Stay Type': resident.stay_type,
+                'Accommodation Type': resident.accommodation_type,
+                'Rent Amount': resident.rent_amount,
+                'Advance Paid': resident.advance_paid,
+                'Security Paid': resident.security_paid,
+                'Notice Period Days': resident.notice_period_days,
+                'Next Rent Due Date': resident.next_rent_due_date.strftime('%Y-%m-%d') if resident.next_rent_due_date else None,
+                'Rent Paid This Month': resident.is_rent_paid_this_month,
+                'Permanent Address': resident.permanent_address,
+                'Town/City': resident.town_city,
+                'Pincode': resident.pincode,
+                'District': resident.district,
+                'State': resident.state,
+                'Floor No': resident.floor_no,
+                'Room No': resident.room_no,
+                'Bed Number': resident.bed_number,
+                'Sharing Type': resident.sharing_type,
+                'Total Paid': resident.total_paid
+            })
+
+        # Create Excel file with two sheets
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+            # Current Residents sheet
+            if current_data:
+                df_current = pd.DataFrame(current_data)
+                df_current.to_excel(writer, sheet_name='Current Residents', index=False)
+            else:
+                pd.DataFrame().to_excel(writer, sheet_name='Current Residents', index=False)
+
+            # Past Residents sheet
+            if past_data:
+                df_past = pd.DataFrame(past_data)
+                df_past.to_excel(writer, sheet_name='Past Residents', index=False)
+            else:
+                pd.DataFrame().to_excel(writer, sheet_name='Past Residents', index=False)
+
+        output.seek(0)
+        return send_file(
+            output,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=f'PG_{owner_mobile}_Residents_{date.today().strftime("%Y%m%d")}.xlsx'
+        )
+
+    except Exception as e:
+        logger.error(f"Export residents error: {str(e)}")
+        flash('Error exporting residents.', 'danger')
+        return redirect(url_for('manage_residents', owner_mobile=owner_mobile))
+
+@app.route('/pg/<owner_mobile>/get_rooms/<int:floor_no>', methods=['GET'])
+def get_rooms(owner_mobile, floor_no):
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            return jsonify({'error': 'PG not found'}), 404
+            
+        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id, floor_no=floor_no).all()
+        
+        rooms_data = [{
+            'room_id': room.room_id,
+            'room_no': room.room_no,
+            'sharing_type': room.sharing_type,
+            'total_beds': room.total_beds,
+            'available_beds': room.available_beds
+        } for room in rooms]
+        
+        return jsonify({'rooms': rooms_data})
+        
+    except Exception as e:
+        logger.error(f"Error getting rooms: {str(e)}")
+        return jsonify({'error': 'Failed to load rooms'}), 500
 
 @app.route('/pg/<owner_mobile>/get_beds/<int:room_id>', methods=['GET'])
 def get_beds(owner_mobile, room_id):
@@ -1767,6 +2078,7 @@ def update_leaving_date(owner_mobile, resident_id):
                     room = bed.room if bed else None
                     total_paid = sum(payment.amount for payment in Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').all())
 
+                    # Transfer payments to past_payments
                     payments = Payments.query.filter_by(resident_id=resident.resident_id).all()
                     for payment in payments:
                         past_payment = PastPayments(
@@ -1775,12 +2087,15 @@ def update_leaving_date(owner_mobile, resident_id):
                             amount=payment.amount,
                             payment_date=parser.parse(str(payment.payment_date)).date(),
                             payment_type=payment.payment_type,
-                            payment_mode=payment.payment_method,
-                            payment_status=payment.payment_status
+                            payment_method=payment.payment_method,  # Fixed: Changed payment_mode to payment_method
+                            payment_status=payment.payment_status,
+                            transaction_id=payment.transaction_id if hasattr(payment, 'transaction_id') else None,
+                            remarks=payment.remarks if hasattr(payment, 'remarks') else None
                         )
                         db.session.add(past_payment)
                         db.session.delete(payment)
 
+                    # Transfer resident to past_residents
                     past_resident = PastResidents(
                         pg_id=pg.pg_id,
                         resident_id=resident.resident_id,
@@ -1816,11 +2131,15 @@ def update_leaving_date(owner_mobile, resident_id):
                     )
                     db.session.add(past_resident)
 
+                    # Update room availability
                     if room:
                         room.available_beds += 1
 
+                    # Delete the resident from the residents table
                     db.session.delete(resident)
                     db.session.commit()
+                    flash(f'Resident {past_resident.name} moved to past residents.', 'success')
+                    logger.info(f"Resident checked out: {past_resident.name}, ID: {resident_id}")
                     return jsonify({'success': True, 'redirect': url_for('manage_residents', owner_mobile=owner_mobile)})
             except ValueError:
                 return jsonify({'success': False, 'error': 'Invalid date format'}), 400

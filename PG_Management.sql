@@ -165,6 +165,10 @@ ALTER TABLE payments ADD payment_for_month DATE NULL;
 ALTER TABLE payments
 ALTER COLUMN payment_date DATE NOT NULL;
 
+ALTER TABLE payments
+ADD transaction_id VARCHAR(100) NULL,
+    remarks VARCHAR(255) NULL;
+
 
 -- CREATE TABLE past_payments (
 --     payment_id INT PRIMARY KEY,
@@ -293,3 +297,12 @@ SELECT pg_id, owner_mobile, sharing_prices FROM pg_list WHERE owner_mobile = '12
 UPDATE pg_list SET sharing_prices = '{"1": 15000, "2": 12000, "3": 10000, "4": 7000}' WHERE pg_id = 1;
 
 SELECT * FROM pg_list WHERE owner_mobile = '1234567890';
+
+SELECT r.resident_id, r.bed_id, b.room_id, b.bed_number
+FROM residents r
+LEFT JOIN beds b ON r.bed_id = b.bed_id
+WHERE b.bed_id IS NULL;
+
+UPDATE residents
+SET bed_id = NULL
+WHERE bed_id NOT IN (SELECT bed_id FROM beds);

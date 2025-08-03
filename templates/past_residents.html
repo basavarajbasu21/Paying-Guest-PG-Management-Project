@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Past Residents - {{ pg.pg_name }}</h2>
+
+<div class="back-to-dashboard">
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Dashboard</a>
+    <a href="{{ url_for('manage_residents', owner_mobile=owner_mobile) }}" class="btn btn-primary">View Current Residents</a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="alert-container">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<div class="filter-section">
+    <h3>Filter Past Residents</h3>
+    <form id="filter-form" method="GET" action="{{ url_for('past_residents', owner_mobile=owner_mobile) }}">
+        <div class="form-row">
+            <div class="form-group col-md-3">
+                <label for="search_name">Search by Name</label>
+                <input type="text" class="form-control" id="search_name" name="search_name" value="{{ search_name }}">
+            </div>
+            <div class="form-group col-md-3">
+                <label for="filter_floor">Floor</label>
+                <select class="form-select" id="filter_floor" name="filter_floor">
+                    <option value="">All Floors</option>
+                    {% for i in range(1, pg.no_of_floors + 1) %}
+                        <option value="{{ i }}" {% if filter_floor == i %}selected{% endif %}>Floor {{ i }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group col-md-3">
+                <label for="filter_room">Room</label>
+                <select class="form-select" id="filter_room" name="filter_room">
+                    <option value="">All Rooms</option>
+                </select>
+            </div>
+            <div class="form-group col-md-3 align-self-end">
+                <a href="{{ url_for('past_residents', owner_mobile=owner_mobile) }}" class="btn btn-secondary">Reset Filters</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="past-residents-section">
+    <h3>Past Residents</h3>
+    <div class="export-data">
+        <div class="dropdown">
+            <button class="btn btn-success dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                Export Data
+            </button>
+            <ul class="dropdown-menu" aria-labelledby="exportDropdown">
+                <li><a class="dropdown-item" href="{{ url_for('export_past_residents', owner_mobile=owner_mobile, format='excel') }}">Download as Excel</a></li>
+            </ul>
+        </div>
+    </div>
+
+    {% if past_resident_details %}
+        <table class="table table-striped" id="past-residents-table">
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Name</th>
+                    <th>Contact No</th>
+                    <th>Floor</th>
+                    <th>Room</th>
+                    <th>Bed</th>
+                    <th>Sharing Type</th>
+                    <th>Date of Join</th>
+                    <th>Leaving Date</th>
+                    <th>Rent Amount</th>
+                    <th>Total Paid</th>
+                    <th>Document</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for detail in past_resident_details %}
+                    <tr>
+                        <td>
+                            {% if detail.resident.photo_path and detail.resident.photo_path != '-' %}
+                                <img src="{{ url_for('static', filename=detail.resident.photo_path.lstrip('static/') | replace('\\', '/')) }}"
+                                     alt="Resident Photo"
+                                     class="img-thumbnail rounded-circle"
+                                     style="width: 40px; height: 40px"
+                                     onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';" />
+                            {% else %}
+                                <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}"
+                                     alt="No Photo"
+                                     class="img-thumbnail rounded-circle"
+                                     style="width: 40px; height: 40px"
+                                     onerror="this.src='https://via.placeholder.com/40';" />
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=detail.resident.resident_id) }}">{{ detail.resident.name or '-' }}</a>
+                        </td>
+                        <td>{{ detail.resident.contact_no or '-' }}</td>
+                        <td>{{ detail.floor_no if detail.floor_no is not none else '-' }}</td>
+                        <td>{{ detail.room_no if detail.room_no else '-' }}</td>
+                        <td>{{ detail.bed_number if detail.bed_number is not none else '-' }}</td>
+                        <td>{{ detail.sharing_type if detail.sharing_type else '-' }}</td>
+                        <td>{{ detail.resident.date_of_join.strftime('%Y-%m-%d') if detail.resident.date_of_join else '-' }}</td>
+                        <td>{{ detail.resident.leaving_date.strftime('%Y-%m-%d') if detail.resident.leaving_date else '-' }}</td>
+                        <td>{{ detail.resident.rent_amount|float|round(2) if detail.resident.rent_amount is not none else '0.00' }}</td>
+                        <td>{{ detail.total_paid|float|round(2) if detail.total_paid is not none else '0.00' }}</td>
+                        <td>
+                            {% if detail.resident.document_path and detail.resident.document_path != '-' %}
+                                <a href="{{ url_for('static', filename=detail.resident.document_path) }}" target="_blank">View Document</a>
+                            {% else %}
+                                No Document
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No past residents added yet.</p>
+    {% endif %}
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    function filterTable() {
+        var searchName = $('#search_name').val().toLowerCase();
+        var filterFloor = $('#filter_floor').val();
+        var filterRoom = $('#filter_room').val();
+
+        $('#past-residents-table tbody tr').each(function() {
+            var name = $(this).find('td:nth-child(2) a').text().toLowerCase();
+            var floor = $(this).find('td:nth-child(4)').text();
+            var room = $(this).find('td:nth-child(5)').text();
+
+            var nameMatch = searchName === '' || name.includes(searchName);
+            var floorMatch = filterFloor === '' || floor === filterFloor;
+            var roomMatch = filterRoom === '' || room === filterRoom;
+
+            if (nameMatch && floorMatch && roomMatch) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+    }
+
+    function populateFilterRooms(floorNo) {
+        const roomSelect = $("#filter_room");
+        roomSelect.html('<option value="">All Rooms</option>');
+
+        if (!floorNo) return;
+
+        fetch(`/pg/{{ owner_mobile }}/get_rooms/${floorNo}`)
+            .then(response => {
+                if (!response.ok) throw new Error('Failed to fetch rooms');
+                return response.json();
+            })
+            .then(data => {
+                data.rooms.forEach(room => {
+                    const option = $('<option></option>').val(room.room_no).text(room.room_no);
+                    roomSelect.append(option);
+                });
+            })
+            .catch(error => {
+                console.error("Error loading rooms:", error);
+            });
+    }
+
+    $('#filter_floor').on('change', function () {
+        const selectedFloor = $(this).val();
+        populateFilterRooms(selectedFloor);
+        filterTable();
+    });
+
+    $('#search_name, #filter_room').on('input change', function() {
+        filterTable();
+    });
+
+    filterTable(); // Apply filters on page load
+});
+</script>
+
+{% endblock %}

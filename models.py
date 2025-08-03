@@ -106,6 +106,7 @@ class PastResidents(db.Model):
     sharing_type = db.Column(db.String(20))
     total_paid = db.Column(db.Float)
 
+# In models.py, update Payments class
 class Payments(db.Model):
     __tablename__ = 'payments'
     payment_id = db.Column(db.Integer, primary_key=True)
@@ -116,7 +117,9 @@ class Payments(db.Model):
     payment_type = db.Column(db.String(50), nullable=False)
     payment_method = db.Column(db.String(50))
     payment_status = db.Column(db.String(20), nullable=False)
-    payment_for_month = db.Column(db.Date, nullable=True)  # New field
+    payment_for_month = db.Column(db.Date, nullable=True)
+    transaction_id = db.Column(db.String(100))  # Add this
+    remarks = db.Column(db.String(255))        # Add this
     
 class PastPayments(db.Model):
     __tablename__ = 'past_payments'

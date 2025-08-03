@@ -7,6 +7,8 @@
       <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-sm">
         <i class="bi bi-arrow-left"></i> Back to Dashboard
       </a>
+        <a href="{{ url_for('past_residents', owner_mobile=owner_mobile) }}" class="btn btn-secondary mb-3">View Past Residents</a>
+
     </div>
 
     <!-- Header -->
@@ -412,61 +414,7 @@
     </div>
 
     <!-- Past Residents -->
-    <div class="card shadow-sm mb-5">
-      <div class="card-body">
-        <h2 class="h4 text-primary mb-4">Past Residents</h2>
-        {% if past_resident_details %}
-        <div class="table-responsive">
-          <table class="table table-hover table-bordered align-middle" id="past-residents-table">
-            <thead class="table-dark">
-              <tr>
-                <th>Photo</th>
-                <th>Name</th>
-                <th>Contact No</th>
-                <th>Floor</th>
-                <th>Room</th>
-                <th>Bed</th>
-                <th>Sharing Type</th>
-                <th>Rent Amount</th>
-                <th>Date of Join</th>
-                <th>Leaving Date</th>
-                <th>Total Paid</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for detail in past_resident_details %}
-              <tr>
-                <td>
-                  {% if detail.resident.photo_path and detail.resident.photo_path != '' %}
-                  <img src="{{ url_for('static', filename=detail.resident.photo_path.lstrip('static/') | replace('\\', '/')) }}" alt="Resident Photo" class="img-thumbnail rounded-circle" style="width: 40px; height: 40px" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';" />
-                  {% else %}
-                  <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}" alt="No Photo" class="img-thumbnail rounded-circle" style="width: 40px; height: 40px" onerror="this.src='https://via.placeholder.com/40';" />
-                  {% endif %}
-                </td>
-                <td>
-                  <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=detail.resident.resident_id) }}" class="text-primary text-decoration-none">
-                    {{ detail.resident.name }}
-                  </a>
-                </td>
-                <td>{{ detail.resident.contact_no }}</td>
-                <td>{{ detail.floor_no if detail.floor_no is not none else '-' }}</td>
-                <td>{{ detail.room_no if detail.room_no else '-' }}</td>
-                <td>{{ detail.bed_number if detail.bed_number else '-' }}</td>
-                <td>{{ detail.sharing_type if detail.sharing_type else '-' }}</td>
-                <td>{{ detail.resident.rent_amount|float|round(2) if detail.resident.rent_amount else '-' }}</td>
-                <td>{{ detail.resident.date_of_join or '-' }}</td>
-                <td>{{ detail.resident.leaving_date or '-' }}</td>
-                <td>{{ detail.total_paid|float|round(2) if detail.total_paid else '-' }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-        {% else %}
-        <p class="text-muted">No past residents recorded.</p>
-        {% endif %}
-      </div>
-    </div>
+
   </div>
 </div>
 
