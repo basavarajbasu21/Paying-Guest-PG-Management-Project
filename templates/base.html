@@ -9,6 +9,21 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
       rel="stylesheet"
     />
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+    />
+    <!-- Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
     <link
       rel="icon"
       type="image/x-icon"
@@ -16,53 +31,340 @@
     />
     <!-- Custom CSS -->
     <style>
+      :root {
+        --primary-color: #4361ee;
+        --primary-light: #eef2ff;
+        --secondary-color: #3f37c9;
+        --accent-color: #4cc9f0;
+        --light-color: #f8f9fa;
+        --dark-color: #212529;
+        --success-color: #4bb543;
+        --warning-color: #ffc107;
+        --danger-color: #dc3545;
+        --border-radius: 8px;
+        --box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        --transition: all 0.3s ease;
+      }
+
       body {
-        font-family: "Roboto", sans-serif;
-        background-color: #f5f7fa;
+        font-family: "Poppins", sans-serif;
+        background-color: #f5f7ff;
+        color: var(--dark-color);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
       }
+
       .navbar {
-        background-color: #007bff;
+        background-color: var(--primary-color);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 0.8rem 0;
       }
-      .navbar-brand,
+
+      .navbar-brand {
+        font-weight: 600;
+        font-size: 1.5rem;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+      }
+
+      .navbar-brand i {
+        margin-right: 0.5rem;
+      }
+
       .nav-link {
-        color: white !important;
+        font-weight: 500;
+        padding: 0.5rem 1rem !important;
+        margin: 0 0.2rem;
+        border-radius: var(--border-radius);
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
       }
+
+      .nav-link i {
+        margin-right: 0.5rem;
+      }
+
+      .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.15);
+      }
+
+      .container {
+        max-width: 1400px;
+      }
+
+      /* Sidebar styling */
+      .sidebar {
+        background: white;
+        border-right: 1px solid #e9ecef;
+        height: calc(100vh - 56px);
+        position: sticky;
+        top: 56px;
+        overflow-y: auto;
+        transition: all 0.3s;
+        z-index: 1000;
+      }
+
+      .sidebar-header {
+        padding: 1.5rem 1rem;
+        border-bottom: 1px solid #e9ecef;
+      }
+
+      .sidebar-menu {
+        padding: 1rem 0;
+      }
+
+      .sidebar-menu .nav-item {
+        margin-bottom: 0.25rem;
+      }
+
+      .sidebar-menu .nav-link {
+        color: #495057;
+        padding: 0.75rem 1.5rem !important;
+        border-radius: 0;
+        margin: 0;
+        transition: all 0.2s;
+      }
+
+      .sidebar-menu .nav-link:hover {
+        background-color: var(--primary-light);
+        color: var(--primary-color);
+      }
+
+      .sidebar-menu .nav-link.active {
+        background-color: var(--primary-light);
+        color: var(--primary-color);
+        border-left: 3px solid var(--primary-color);
+      }
+
+      .sidebar-menu .nav-link i {
+        font-size: 1.1rem;
+        width: 24px;
+        text-align: center;
+      }
+
+      .main-content {
+        flex: 1;
+        padding: 2rem;
+        background-color: #f5f7ff;
+      }
+
       .card {
         border: none;
-        border-radius: 10px;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      }
-      .btn-primary {
-        border-radius: 5px;
-        transition: background-color 0.2s;
-      }
-      .btn-primary:hover {
-        background-color: #0056b3;
-      }
-      .table {
-        background-color: white;
-        border-radius: 8px;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        transition: var(--transition);
+        margin-bottom: 1.5rem;
         overflow: hidden;
       }
+
+      .card-header {
+        background-color: var(--primary-color);
+        color: white;
+        font-weight: 500;
+        padding: 1rem 1.5rem;
+      }
+
+      .btn {
+        border-radius: var(--border-radius);
+        font-weight: 500;
+        padding: 0.5rem 1.25rem;
+        transition: var(--transition);
+      }
+
+      .btn-primary {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+      }
+
+      .btn-primary:hover {
+        background-color: var(--secondary-color);
+        border-color: var(--secondary-color);
+        transform: translateY(-2px);
+      }
+
+      .btn-warning {
+        background-color: var(--warning-color);
+        border-color: var(--warning-color);
+        color: var(--dark-color);
+      }
+
+      .btn-danger {
+        background-color: var(--danger-color);
+        border-color: var(--danger-color);
+      }
+
+      .btn-sm {
+        padding: 0.25rem 0.75rem;
+        font-size: 0.875rem;
+      }
+
+      .table {
+        background-color: white;
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        box-shadow: var(--box-shadow);
+      }
+
+      .table th {
+        background-color: var(--primary-color);
+        color: white;
+        font-weight: 500;
+        padding: 1rem;
+      }
+
+      .table td {
+        padding: 0.75rem 1rem;
+        vertical-align: middle;
+      }
+
+      .table tr:nth-child(even) {
+        background-color: rgba(67, 97, 238, 0.05);
+      }
+
+      .table tr:hover {
+        background-color: rgba(67, 97, 238, 0.1);
+      }
+
+      .form-control,
+      .form-select {
+        border-radius: var(--border-radius);
+        padding: 0.75rem 1rem;
+        border: 1px solid #dee2e6;
+        transition: var(--transition);
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.25rem rgba(67, 97, 238, 0.25);
+      }
+
+      .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+      }
+
+      .alert {
+        border-radius: var(--border-radius);
+        padding: 1rem 1.5rem;
+      }
+
       .resident-picture {
         width: 50px;
         height: 50px;
         object-fit: cover;
-        border: 2px solid #007bff;
-        border-radius: 5px;
+        border: 2px solid var(--primary-color);
+        border-radius: 50%;
       }
-      .form-control:focus {
-        box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
-        border-color: #007bff;
+
+      .badge {
+        font-weight: 500;
+        padding: 0.5em 0.75em;
+      }
+
+      .page-title {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 1.5rem;
+        position: relative;
+        padding-bottom: 0.5rem;
+      }
+
+      .page-title:after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 60px;
+        height: 3px;
+        background-color: var(--accent-color);
+      }
+
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: var(--primary-color);
+        border-radius: 4px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--secondary-color);
+      }
+
+      /* Animation */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .fade-in {
+        animation: fadeIn 0.3s ease-out forwards;
+      }
+
+      /* Responsive adjustments */
+      @media (max-width: 992px) {
+        .sidebar {
+          position: fixed;
+          left: -280px;
+          width: 280px;
+        }
+
+        .sidebar.active {
+          left: 0;
+        }
+
+        .main-content {
+          margin-left: 0;
+        }
+
+        .navbar-toggler {
+          display: block;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .navbar-brand {
+          font-size: 1.25rem;
+        }
+
+        .table-responsive {
+          border-radius: var(--border-radius);
+          box-shadow: var(--box-shadow);
+        }
       }
     </style>
   </head>
   <body>
-    <nav class="navbar navbar-expand-lg">
+    <nav class="navbar navbar-expand-lg navbar-dark">
       <div class="container">
-        <a class="navbar-brand" href="{{ url_for('index') }}"
-          >PG Management System</a
+        <button
+          class="navbar-toggler me-2"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#sidebarCollapse"
         >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <a class="navbar-brand" href="{{ url_for('index') }}">
+          <i class="fas fa-home"></i>PG Management
+        </a>
         <button
           class="navbar-toggler"
           type="button"
@@ -74,18 +376,42 @@
         <div class="collapse navbar-collapse" id="navbarNav">
           <ul class="navbar-nav ms-auto">
             {% if 'owner_mobile' in session %}
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('index') }}">Dashboard</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+            <li class="nav-item dropdown">
+              <a
+                class="nav-link dropdown-toggle"
+                href="#"
+                id="navbarDropdown"
+                role="button"
+                data-bs-toggle="dropdown"
+              >
+                <i class="fas fa-user-circle me-1"></i>Account
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                  <a
+                    class="dropdown-item"
+                    href="{{ url_for('pg_details', owner_mobile=session['owner_mobile']) }}"
+                    ><i class="fas fa-cog me-2"></i>Settings</a
+                  >
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('logout') }}"
+                    ><i class="fas fa-sign-out-alt me-2"></i>Logout</a
+                  >
+                </li>
+              </ul>
             </li>
             {% else %}
             <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+              <a class="nav-link" href="{{ url_for('login') }}">
+                <i class="fas fa-sign-in-alt me-1"></i>Login
+              </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('register') }}">Register</a>
+              <a class="nav-link" href="{{ url_for('register') }}">
+                <i class="fas fa-user-plus me-1"></i>Register
+              </a>
             </li>
             {% endif %}
           </ul>
@@ -93,25 +419,226 @@
       </div>
     </nav>
 
-    <div class="container mt-4">
-      {% with messages = get_flashed_messages(with_categories=true) %} {% if
-      messages %} {% for category, message in messages %}
-      <div
-        class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show"
-        role="alert"
-      >
-        {{ message }}
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="alert"
-        ></button>
+    <div class="container-fluid">
+      <div class="row">
+        <!-- Sidebar -->
+        {% if 'owner_mobile' in session %}
+        <div
+          class="col-lg-2 col-md-3 d-md-block sidebar collapse"
+          id="sidebarCollapse"
+        >
+          <div class="sidebar-header">
+            <h5 class="mb-0">
+              {{ pgs[0].pg_name if pgs else 'PG Management' }}
+            </h5>
+            <small class="text-muted">Admin Panel</small>
+          </div>
+          <div class="sidebar-menu">
+            <ul class="nav flex-column">
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if request.path == url_for('index') %}active{% endif %}"
+                  href="{{ url_for('index') }}"
+                >
+                  <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'pg_details' in request.path %}active{% endif %}"
+                  href="{{ url_for('pg_details', owner_mobile=session['owner_mobile']) }}"
+                >
+                  <i class="fas fa-home"></i> PG Details
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'manage_rooms' in request.path %}active{% endif %}"
+                  href="{{ url_for('manage_rooms', owner_mobile=session['owner_mobile']) }}"
+                >
+                  <i class="fas fa-door-open"></i> Manage Rooms
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'manage_residents' in request.path %}active{% endif %}"
+                  href="{{ url_for('manage_residents', owner_mobile=session['owner_mobile']) }}"
+                >
+                  <i class="fas fa-users"></i> Manage Residents
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'past_residents' in request.path %}active{% endif %}"
+                  href="{{ url_for('past_residents', owner_mobile=session['owner_mobile']) }}"
+                >
+                  <i class="fas fa-history"></i> Past Residents
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'payments' in request.path %}active{% endif %}"
+                  href="#"
+                >
+                  <i class="fas fa-rupee-sign"></i> Payments
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'expenses' in request.path %}active{% endif %}"
+                  href="#"
+                >
+                  <i class="fas fa-money-bill-wave"></i> Expenses
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'announcements' in request.path %}active{% endif %}"
+                  href="{{ url_for('announcements', owner_mobile=session['owner_mobile']) }}"
+                >
+                  <i class="fas fa-bullhorn"></i> Announcements
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'menu' in request.path %}active{% endif %}"
+                  href="{{ url_for('menu', owner_mobile=session['owner_mobile']) }}"
+                >
+                  <i class="fas fa-utensils"></i> Food Menu
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'reports' in request.path %}active{% endif %}"
+                  href="#"
+                >
+                  <i class="fas fa-chart-bar"></i> Reports
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Main Content -->
+        <main
+          class="{% if 'owner_mobile' in session %}col-lg-10 col-md-9{% else %}col-12{% endif %} ms-sm-auto main-content"
+        >
+          {% with messages = get_flashed_messages(with_categories=true) %} {% if
+          messages %} {% for category, message in messages %}
+          <div
+            class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show"
+            role="alert"
+          >
+            <div class="d-flex align-items-center">
+              <i
+                class="fas {{ 'fa-check-circle' if category == 'success' else 'fa-exclamation-circle' }} me-2"
+              ></i>
+              <span>{{ message }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="alert"
+            ></button>
+          </div>
+          {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock
+          %}
+        </main>
       </div>
-      {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock %}
     </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-4 mt-auto">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-6">
+            <h5>PG Management System</h5>
+            <p class="text-muted">
+              A comprehensive solution for managing your PG properties
+              efficiently.
+            </p>
+          </div>
+          <div class="col-md-3">
+            <h5>Quick Links</h5>
+            <ul class="list-unstyled">
+              <li>
+                <a
+                  href="{{ url_for('index') }}"
+                  class="text-decoration-none text-muted"
+                  >Home</a
+                >
+              </li>
+              <li>
+                <a href="#" class="text-decoration-none text-muted">About</a>
+              </li>
+              <li>
+                <a href="#" class="text-decoration-none text-muted">Contact</a>
+              </li>
+            </ul>
+          </div>
+          <div class="col-md-3">
+            <h5>Connect</h5>
+            <ul class="list-unstyled">
+              <li>
+                <a href="#" class="text-decoration-none text-muted"
+                  ><i class="fab fa-facebook me-2"></i>Facebook</a
+                >
+              </li>
+              <li>
+                <a href="#" class="text-decoration-none text-muted"
+                  ><i class="fab fa-twitter me-2"></i>Twitter</a
+                >
+              </li>
+              <li>
+                <a href="#" class="text-decoration-none text-muted"
+                  ><i class="fab fa-instagram me-2"></i>Instagram</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+        <hr class="my-4 bg-secondary" />
+        <div class="row">
+          <div class="col-md-6">
+            <p class="mb-0">
+              &copy; 2023 PG Management System. All rights reserved.
+            </p>
+          </div>
+          <div class="col-md-6 text-md-end">
+            <p class="mb-0">Version 1.0.0</p>
+          </div>
+        </div>
+      </div>
+    </footer>
 
     <!-- Bootstrap 5 JS and dependencies -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+      // Toggle sidebar on mobile
+      document.addEventListener("DOMContentLoaded", function () {
+        const sidebarToggler = document.querySelector(
+          '[data-bs-target="#sidebarCollapse"]'
+        );
+        const sidebar = document.querySelector(".sidebar");
+
+        if (sidebarToggler && sidebar) {
+          sidebarToggler.addEventListener("click", function () {
+            sidebar.classList.toggle("active");
+          });
+        }
+
+        // Highlight active menu item
+        const currentPath = window.location.pathname;
+        const navLinks = document.querySelectorAll(".sidebar-menu .nav-link");
+
+        navLinks.forEach((link) => {
+          if (link.getAttribute("href") === currentPath) {
+            link.classList.add("active");
+          }
+        });
+      });
+    </script>
   </body>
 </html>

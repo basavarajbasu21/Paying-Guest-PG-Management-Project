@@ -3,11 +3,6 @@
 
 <h2>Past Residents - {{ pg.pg_name }}</h2>
 
-<div class="back-to-dashboard">
-    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to Dashboard</a>
-    <a href="{{ url_for('manage_residents', owner_mobile=owner_mobile) }}" class="btn btn-primary">View Current Residents</a>
-</div>
-
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
         <div class="alert-container">
@@ -18,48 +13,51 @@
     {% endif %}
 {% endwith %}
 
-<div class="filter-section">
-    <h3>Filter Past Residents</h3>
+<div class="card shadow-sm mb-5">
+  <div class="card-body">
+    <h2 class="h5 mb-4 text-primary">Filter Past Residents</h2>
     <form id="filter-form" method="GET" action="{{ url_for('past_residents', owner_mobile=owner_mobile) }}">
-        <div class="form-row">
-            <div class="form-group col-md-3">
-                <label for="search_name">Search by Name</label>
-                <input type="text" class="form-control" id="search_name" name="search_name" value="{{ search_name }}">
-            </div>
-            <div class="form-group col-md-3">
-                <label for="filter_floor">Floor</label>
-                <select class="form-select" id="filter_floor" name="filter_floor">
-                    <option value="">All Floors</option>
-                    {% for i in range(1, pg.no_of_floors + 1) %}
-                        <option value="{{ i }}" {% if filter_floor == i %}selected{% endif %}>Floor {{ i }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="form-group col-md-3">
-                <label for="filter_room">Room</label>
-                <select class="form-select" id="filter_room" name="filter_room">
-                    <option value="">All Rooms</option>
-                </select>
-            </div>
-            <div class="form-group col-md-3 align-self-end">
-                <a href="{{ url_for('past_residents', owner_mobile=owner_mobile) }}" class="btn btn-secondary">Reset Filters</a>
-            </div>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label for="search_name" class="form-label">Search by Name</label>
+          <input type="text" class="form-control" id="search_name" name="search_name" value="{{ search_name }}" placeholder="Enter name">
         </div>
+        <div class="col-md-2">
+          <label for="filter_floor" class="form-label">Floor</label>
+          <select class="form-select" id="filter_floor" name="filter_floor">
+            <option value="">All Floors</option>
+            {% for i in range(1, pg.no_of_floors + 1) %}
+              <option value="{{ i }}" {% if filter_floor == i %}selected{% endif %}>Floor {{ i }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="filter_room" class="form-label">Room</label>
+          <select class="form-select" id="filter_room" name="filter_room">
+            <option value="">All Rooms</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <a href="{{ url_for('past_residents', owner_mobile=owner_mobile) }}" class="btn btn-outline-secondary w-100">Reset Filters</a>
+        </div>
+      </div>
     </form>
+  </div>
 </div>
 
+
 <div class="past-residents-section">
-    <h3>Past Residents</h3>
-    <div class="export-data">
-        <div class="dropdown">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+          <h2 class="h4 text-primary">Past Residents</h2>
+          <div class="dropdown">
             <button class="btn btn-success dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                Export Data
+              Export Data
             </button>
             <ul class="dropdown-menu" aria-labelledby="exportDropdown">
                 <li><a class="dropdown-item" href="{{ url_for('export_past_residents', owner_mobile=owner_mobile, format='excel') }}">Download as Excel</a></li>
             </ul>
+          </div>
         </div>
-    </div>
 
     {% if past_resident_details %}
         <table class="table table-striped" id="past-residents-table">

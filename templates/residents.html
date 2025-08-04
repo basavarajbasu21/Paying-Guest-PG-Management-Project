@@ -1,21 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="container-fluid py-5 bg-light">
+<div class="container-fluid py-4">
   <div class="container">
-    <!-- Back Button -->
-    <div class="mb-4">
-      <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-sm">
-        <i class="bi bi-arrow-left"></i> Back to Dashboard
-      </a>
-        <a href="{{ url_for('past_residents', owner_mobile=owner_mobile) }}" class="btn btn-secondary mb-3">View Past Residents</a>
-
-    </div>
-
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-5">
-      <h1 class="display-6 fw-bold text-primary">Residents Management</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="page-title">Residents Management</h1>
       <button id="toggleFormBtn" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i> Add Resident
+        <i class="fas fa-plus-circle me-2"></i> Add Resident
       </button>
     </div>
 
@@ -25,6 +16,7 @@
     <div class="mb-4">
       {% for category, message in messages %}
       <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
         {{ message }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>
@@ -34,240 +26,251 @@
     {% endwith %}
 
     <!-- Resident Form -->
-    <div class="card shadow-sm mb-5" id="residentFormContainer" style="display: none">
+    <div class="card mb-4" id="residentFormContainer" style="display: none">
+      <div class="card-header bg-primary text-white">
+        <h2 class="h5 mb-0">Add/Edit Resident</h2>
+      </div>
       <div class="card-body p-4">
-        <h2 class="h4 mb-4 text-primary">Add/Edit Resident</h2>
         <form method="POST" enctype="multipart/form-data" id="residentForm" action="{{ url_for('manage_residents', owner_mobile=owner_mobile) }}">
           {{ form.hidden_tag() }}
-          <!-- Hidden resident_id field -->
           <input type="hidden" name="resident_id" id="resident_id" value="{{ form.resident_id.data or '' }}" />
 
           <!-- Personal Information -->
-          <h5 class="text-secondary mb-3">Personal Information</h5>
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <label for="name" class="form-label">{{ form.name.label.text }} <span class="text-danger">*</span></label>
-              {{ form.name(class="form-control", required=True) }}
-              {% if form.name.errors %}
-              <div class="text-danger small">{{ form.name.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label for="contact_no" class="form-label">{{ form.contact_no.label.text }} <span class="text-danger">*</span></label>
-              {{ form.contact_no(class="form-control", required=True) }}
-              {% if form.contact_no.errors %}
-              <div class="text-danger small">{{ form.contact_no.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label for="email" class="form-label">{{ form.email.label.text }} <span class="text-danger">*</span></label>
-              {{ form.email(class="form-control", required=True) }}
-              {% if form.email.errors %}
-              <div class="text-danger small">{{ form.email.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label for="dob" class="form-label">{{ form.dob.label.text }} <span class="text-danger">*</span></label>
-              {{ form.dob(class="form-control", placeholder="YYYY-MM-DD", required=True) }}
-              {% if form.dob.errors %}
-              <div class="text-danger small">{{ form.dob.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="gender" class="form-label">{{ form.gender.label.text }} <span class="text-danger">*</span></label>
-              {{ form.gender(class="form-select", required=True) }}
-              {% if form.gender.errors %}
-              <div class="text-danger small">{{ form.gender.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="emergency_contact" class="form-label">{{ form.emergency_contact.label.text }} <span class="text-danger">*</span></label>
-              {{ form.emergency_contact(class="form-control", required=True) }}
-              {% if form.emergency_contact.errors %}
-              <div class="text-danger small">{{ form.emergency_contact.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="document_type" class="form-label">{{ form.document_type.label.text }} <span class="text-danger">*</span></label>
-              {{ form.document_type(class="form-select", required=True) }}
-              {% if form.document_type.errors %}
-              <div class="text-danger small">{{ form.document_type.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label for="photo" class="form-label">{{ form.photo.label.text }}</label>
-              {{ form.photo(class="form-control") }}
-              <div id="existingPhoto" class="mt-2"></div>
-              {% if form.photo.errors %}
-              <div class="text-danger small">{{ form.photo.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label for="document" class="form-label">{{ form.document.label.text }}</label>
-              {{ form.document(class="form-control") }}
-              <div id="existingDocument" class="mt-2"></div>
-              {% if form.document.errors %}
-              <div class="text-danger small">{{ form.document.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-          </div>
-
-          <!-- Accommodation Details -->
-          <h5 class="text-secondary mb-3">Accommodation Details</h5>
-          <div class="row g-3 mb-4">
-            <div class="col-md-4">
-              <label for="floor_no" class="form-label">{{ form.floor_no.label.text }} <span class="text-danger">*</span></label>
-              {{ form.floor_no(class="form-select", required=True) }}
-              {% if form.floor_no.errors %}
-              <div class="text-danger small">{{ form.floor_no.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="room_id" class="form-label">{{ form.room_id.label.text }} <span class="text-danger">*</span></label>
-              {{ form.room_id(class="form-select", required=True) }}
-              {% if form.room_id.errors %}
-              <div class="text-danger small">{{ form.room_id.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="bed_id" class="form-label">{{ form.bed_id.label.text }} <span class="text-danger">*</span></label>
-              {{ form.bed_id(class="form-select", required=True) }}
-              {% if form.bed_id.errors %}
-              <div class="text-danger small">{{ form.bed_id.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="date_of_join" class="form-label">{{ form.date_of_join.label.text }} <span class="text-danger">*</span></label>
-              {{ form.date_of_join(class="form-control", placeholder="YYYY-MM-DD", required=True) }}
-              {% if form.date_of_join.errors %}
-              <div class="text-danger small">{{ form.date_of_join.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="leaving_date" class="form-label">{{ form.leaving_date.label.text }}</label>
-              {{ form.leaving_date(class="form-control", placeholder="YYYY-MM-DD") }}
-              {% if form.leaving_date.errors %}
-              <div class="text-danger small">{{ form.leaving_date.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="stay_type" class="form-label">{{ form.stay_type.label.text }} <span class="text-danger">*</span></label>
-              {{ form.stay_type(class="form-select", required=True) }}
-              {% if form.stay_type.errors %}
-              <div class="text-danger small">{{ form.stay_type.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="accommodation_type" class="form-label">{{ form.accommodation_type.label.text }} <span class="text-danger">*</span></label>
-              {{ form.accommodation_type(class="form-select", required=True) }}
-              {% if form.accommodation_type.errors %}
-              <div class="text-danger small">{{ form.accommodation_type.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-          </div>
-
-          <!-- Financial Details -->
-          <h5 class="text-secondary mb-3">Financial Details</h5>
-          <div class="row g-3 mb-4">
-            <div class="col-md-4">
-              <label for="rent_amount" class="form-label">{{ form.rent_amount.label.text }} <span class="text-danger">*</span></label>
-              {{ form.rent_amount(class="form-control", required=True) }}
-              {% if form.rent_amount.errors %}
-              <div class="text-danger small">{{ form.rent_amount.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="advance_paid" class="form-label">{{ form.advance_paid.label.text }}</label>
-              {{ form.advance_paid(class="form-control") }}
-              {% if form.advance_paid.errors %}
-              <div class="text-danger small">{{ form.advance_paid.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="security_paid" class="form-label">{{ form.security_paid.label.text }}</label>
-              {{ form.security_paid(class="form-control") }}
-              {% if form.security_paid.errors %}
-              <div class="text-danger small">{{ form.security_paid.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="notice_period_days" class="form-label">{{ form.notice_period_days.label.text }} <span class="text-danger">*</span></label>
-              {{ form.notice_period_days(class="form-control", required=True) }}
-              {% if form.notice_period_days.errors %}
-              <div class="text-danger small">{{ form.notice_period_days.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label for="next_rent_due_date" class="form-label">{{ form.next_rent_due_date.label.text }} <span class="text-danger">*</span></label>
-              {{ form.next_rent_due_date(class="form-control", placeholder="YYYY-MM-DD", required=True) }}
-              {% if form.next_rent_due_date.errors %}
-              <div class="text-danger small">{{ form.next_rent_due_date.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <div class="form-check mt-4">
-                {{ form.is_rent_paid_this_month(class="form-check-input") }}
-                <label for="is_rent_paid_this_month" class="form-check-label">{{ form.is_rent_paid_this_month.label.text }}</label>
-                {% if form.is_rent_paid_this_month.errors %}
-                <div class="text-danger small">{{ form.is_rent_paid_this_month.errors|join(', ') }}</div>
+          <div class="mb-4">
+            <h5 class="text-primary mb-3 border-bottom pb-2">Personal Information</h5>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="name" class="form-label">{{ form.name.label.text }} <span class="text-danger">*</span></label>
+                {{ form.name(class="form-control", required=True) }}
+                {% if form.name.errors %}
+                <div class="text-danger small">{{ form.name.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label for="contact_no" class="form-label">{{ form.contact_no.label.text }} <span class="text-danger">*</span></label>
+                {{ form.contact_no(class="form-control", required=True) }}
+                {% if form.contact_no.errors %}
+                <div class="text-danger small">{{ form.contact_no.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label for="email" class="form-label">{{ form.email.label.text }} <span class="text-danger">*</span></label>
+                {{ form.email(class="form-control", required=True) }}
+                {% if form.email.errors %}
+                <div class="text-danger small">{{ form.email.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label for="dob" class="form-label">{{ form.dob.label.text }} <span class="text-danger">*</span></label>
+                {{ form.dob(class="form-control", placeholder="YYYY-MM-DD", required=True) }}
+                {% if form.dob.errors %}
+                <div class="text-danger small">{{ form.dob.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="gender" class="form-label">{{ form.gender.label.text }} <span class="text-danger">*</span></label>
+                {{ form.gender(class="form-select", required=True) }}
+                {% if form.gender.errors %}
+                <div class="text-danger small">{{ form.gender.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="emergency_contact" class="form-label">{{ form.emergency_contact.label.text }} <span class="text-danger">*</span></label>
+                {{ form.emergency_contact(class="form-control", required=True) }}
+                {% if form.emergency_contact.errors %}
+                <div class="text-danger small">{{ form.emergency_contact.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="document_type" class="form-label">{{ form.document_type.label.text }} <span class="text-danger">*</span></label>
+                {{ form.document_type(class="form-select", required=True) }}
+                {% if form.document_type.errors %}
+                <div class="text-danger small">{{ form.document_type.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label for="photo" class="form-label">{{ form.photo.label.text }}</label>
+                {{ form.photo(class="form-control") }}
+                <div id="existingPhoto" class="mt-2"></div>
+                {% if form.photo.errors %}
+                <div class="text-danger small">{{ form.photo.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-6">
+                <label for="document" class="form-label">{{ form.document.label.text }}</label>
+                {{ form.document(class="form-control") }}
+                <div id="existingDocument" class="mt-2"></div>
+                {% if form.document.errors %}
+                <div class="text-danger small">{{ form.document.errors|join(', ') }}</div>
                 {% endif %}
               </div>
             </div>
           </div>
 
+          <!-- Accommodation Details -->
+          <div class="mb-4">
+            <h5 class="text-primary mb-3 border-bottom pb-2">Accommodation Details</h5>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label for="floor_no" class="form-label">{{ form.floor_no.label.text }} <span class="text-danger">*</span></label>
+                {{ form.floor_no(class="form-select", required=True) }}
+                {% if form.floor_no.errors %}
+                <div class="text-danger small">{{ form.floor_no.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="room_id" class="form-label">{{ form.room_id.label.text }} <span class="text-danger">*</span></label>
+                {{ form.room_id(class="form-select", required=True) }}
+                {% if form.room_id.errors %}
+                <div class="text-danger small">{{ form.room_id.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="bed_id" class="form-label">{{ form.bed_id.label.text }} <span class="text-danger">*</span></label>
+                {{ form.bed_id(class="form-select", required=True) }}
+                {% if form.bed_id.errors %}
+                <div class="text-danger small">{{ form.bed_id.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="date_of_join" class="form-label">{{ form.date_of_join.label.text }} <span class="text-danger">*</span></label>
+                {{ form.date_of_join(class="form-control", placeholder="YYYY-MM-DD", required=True) }}
+                {% if form.date_of_join.errors %}
+                <div class="text-danger small">{{ form.date_of_join.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="leaving_date" class="form-label">{{ form.leaving_date.label.text }}</label>
+                {{ form.leaving_date(class="form-control", placeholder="YYYY-MM-DD") }}
+                {% if form.leaving_date.errors %}
+                <div class="text-danger small">{{ form.leaving_date.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="stay_type" class="form-label">{{ form.stay_type.label.text }} <span class="text-danger">*</span></label>
+                {{ form.stay_type(class="form-select", required=True) }}
+                {% if form.stay_type.errors %}
+                <div class="text-danger small">{{ form.stay_type.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="accommodation_type" class="form-label">{{ form.accommodation_type.label.text }} <span class="text-danger">*</span></label>
+                {{ form.accommodation_type(class="form-select", required=True) }}
+                {% if form.accommodation_type.errors %}
+                <div class="text-danger small">{{ form.accommodation_type.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Financial Details -->
+          <div class="mb-4">
+            <h5 class="text-primary mb-3 border-bottom pb-2">Financial Details</h5>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label for="rent_amount" class="form-label">{{ form.rent_amount.label.text }} <span class="text-danger">*</span></label>
+                {{ form.rent_amount(class="form-control", required=True) }}
+                {% if form.rent_amount.errors %}
+                <div class="text-danger small">{{ form.rent_amount.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="advance_paid" class="form-label">{{ form.advance_paid.label.text }}</label>
+                {{ form.advance_paid(class="form-control") }}
+                {% if form.advance_paid.errors %}
+                <div class="text-danger small">{{ form.advance_paid.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="security_paid" class="form-label">{{ form.security_paid.label.text }}</label>
+                {{ form.security_paid(class="form-control") }}
+                {% if form.security_paid.errors %}
+                <div class="text-danger small">{{ form.security_paid.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="notice_period_days" class="form-label">{{ form.notice_period_days.label.text }} <span class="text-danger">*</span></label>
+                {{ form.notice_period_days(class="form-control", required=True) }}
+                {% if form.notice_period_days.errors %}
+                <div class="text-danger small">{{ form.notice_period_days.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="next_rent_due_date" class="form-label">{{ form.next_rent_due_date.label.text }} <span class="text-danger">*</span></label>
+                {{ form.next_rent_due_date(class="form-control", placeholder="YYYY-MM-DD", required=True) }}
+                {% if form.next_rent_due_date.errors %}
+                <div class="text-danger small">{{ form.next_rent_due_date.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-4">
+                <div class="form-check mt-4 pt-3">
+                  {{ form.is_rent_paid_this_month(class="form-check-input") }}
+                  <label for="is_rent_paid_this_month" class="form-check-label">{{ form.is_rent_paid_this_month.label.text }}</label>
+                  {% if form.is_rent_paid_this_month.errors %}
+                  <div class="text-danger small">{{ form.is_rent_paid_this_month.errors|join(', ') }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Address Details -->
-          <h5 class="text-secondary mb-3">Permanent Address</h5>
-          <div class="row g-3 mb-4">
-            <div class="col-md-12">
-              <label for="permanent_address" class="form-label">{{ form.permanent_address.label.text }} <span class="text-danger">*</span></label>
-              {{ form.permanent_address(class="form-control", required=True) }}
-              {% if form.permanent_address.errors %}
-              <div class="text-danger small">{{ form.permanent_address.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-3">
-              <label for="town_city" class="form-label">{{ form.town_city.label.text }} <span class="text-danger">*</span></label>
-              {{ form.town_city(class="form-control", required=True) }}
-              {% if form.town_city.errors %}
-              <div class="text-danger small">{{ form.town_city.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-3">
-              <label for="pincode" class="form-label">{{ form.pincode.label.text }} <span class="text-danger">*</span></label>
-              {{ form.pincode(class="form-control", required=True) }}
-              {% if form.pincode.errors %}
-              <div class="text-danger small">{{ form.pincode.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-3">
-              <label for="district" class="form-label">{{ form.district.label.text }} <span class="text-danger">*</span></label>
-              {{ form.district(class="form-control", required=True) }}
-              {% if form.district.errors %}
-              <div class="text-danger small">{{ form.district.errors|join(', ') }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-3">
-              <label for="state" class="form-label">{{ form.state.label.text }} <span class="text-danger">*</span></label>
-              {{ form.state(class="form-control", required=True) }}
-              {% if form.state.errors %}
-              <div class="text-danger small">{{ form.state.errors|join(', ') }}</div>
-              {% endif %}
+          <div class="mb-4">
+            <h5 class="text-primary mb-3 border-bottom pb-2">Permanent Address</h5>
+            <div class="row g-3">
+              <div class="col-md-12">
+                <label for="permanent_address" class="form-label">{{ form.permanent_address.label.text }} <span class="text-danger">*</span></label>
+                {{ form.permanent_address(class="form-control", required=True) }}
+                {% if form.permanent_address.errors %}
+                <div class="text-danger small">{{ form.permanent_address.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-3">
+                <label for="town_city" class="form-label">{{ form.town_city.label.text }} <span class="text-danger">*</span></label>
+                {{ form.town_city(class="form-control", required=True) }}
+                {% if form.town_city.errors %}
+                <div class="text-danger small">{{ form.town_city.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-3">
+                <label for="pincode" class="form-label">{{ form.pincode.label.text }} <span class="text-danger">*</span></label>
+                {{ form.pincode(class="form-control", required=True) }}
+                {% if form.pincode.errors %}
+                <div class="text-danger small">{{ form.pincode.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-3">
+                <label for="district" class="form-label">{{ form.district.label.text }} <span class="text-danger">*</span></label>
+                {{ form.district(class="form-control", required=True) }}
+                {% if form.district.errors %}
+                <div class="text-danger small">{{ form.district.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
+              <div class="col-md-3">
+                <label for="state" class="form-label">{{ form.state.label.text }} <span class="text-danger">*</span></label>
+                {{ form.state(class="form-control", required=True) }}
+                {% if form.state.errors %}
+                <div class="text-danger small">{{ form.state.errors|join(', ') }}</div>
+                {% endif %}
+              </div>
             </div>
           </div>
 
           <!-- Form Actions -->
           <div class="d-flex justify-content-end gap-2">
-            <button type="submit" class="btn btn-primary">Submit</button>
             <button type="button" id="cancelForm" class="btn btn-outline-secondary">Cancel</button>
+            <button type="submit" class="btn btn-primary">Submit</button>
           </div>
         </form>
       </div>
     </div>
 
     <!-- Filters -->
-    <div class="card shadow-sm mb-5">
+    <div class="card mb-4">
+      <div class="card-header bg-primary text-white">
+        <h2 class="h5 mb-0">Filter Residents</h2>
+      </div>
       <div class="card-body">
-        <h2 class="h5 mb-4 text-primary">Filter Residents</h2>
         <div class="row g-3">
           <div class="col-md-3">
             <label for="filterName" class="form-label">Search by Name</label>
@@ -298,31 +301,33 @@
             </select>
           </div>
           <div class="col-md-3 d-flex align-items-end">
-            <button id="resetFilters" class="btn btn-outline-secondary w-100">Reset Filters</button>
+            <button id="resetFilters" class="btn btn-outline-secondary w-100">
+              <i class="fas fa-undo me-2"></i>Reset Filters
+            </button>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Current Residents -->
-    <div class="card shadow-sm mb-5">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <h2 class="h4 text-primary">Current Residents</h2>
-          <div class="dropdown">
-            <button class="btn btn-success dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-              Export Data
-            </button>
-            <ul class="dropdown-menu" aria-labelledby="exportDropdown">
-              <li><a class="dropdown-item" href="#" id="exportPDF">Download as PDF</a></li>
-              <li><a class="dropdown-item" href="#" id="exportExcel">Download as Excel</a></li>
-              <li><a class="dropdown-item" href="#" id="exportCSV">Download as CSV</a></li>
-            </ul>
-          </div>
+    <div class="card">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Current Residents</h2>
+        <div class="dropdown">
+          <button class="btn btn-success dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-download me-2"></i>Export Data
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="exportDropdown">
+            <li><a class="dropdown-item" href="#" id="exportPDF"><i class="fas fa-file-pdf me-2"></i>Download as PDF</a></li>
+            <li><a class="dropdown-item" href="#" id="exportExcel"><i class="fas fa-file-excel me-2"></i>Download as Excel</a></li>
+            <li><a class="dropdown-item" href="#" id="exportCSV"><i class="fas fa-file-csv me-2"></i>Download as CSV</a></li>
+          </ul>
         </div>
+      </div>
+      <div class="card-body">
         {% if resident_details %}
         <div class="table-responsive">
-          <table class="table table-hover table-bordered align-middle" id="current-residents-table">
+          <table class="table table-hover align-middle" id="current-residents-table">
             <thead class="table-dark">
               <tr>
                 <th>Photo</th>
@@ -344,10 +349,10 @@
               <tr class="{% if detail.is_overdue %}table-danger{% endif %}" data-room-id="{{ detail.resident.bed.room_id if detail.resident.bed and detail.resident.bed.room else '' }}">
                 <td>
                   {% if detail.resident.photo_path and detail.resident.photo_path != '' %}
-                  <img src="{{ url_for('static', filename=detail.resident.photo_path.lstrip('static/') | replace('\\', '/')) }}" alt="Resident Photo" class="img-thumbnail rounded-circle" style="width: 40px; height: 40px" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';" />
-                  {% else %}
-                  <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}" alt="No Photo" class="img-thumbnail rounded-circle" style="width: 40px; height: 40px" onerror="this.src='https://via.placeholder.com/40';" />
-                  {% endif %}
+  <img src="{{ url_for('static', filename=detail.resident.photo_path) }}" alt="Resident Photo" width="50" height="50">
+{% else %}
+  <img src="{{ url_for('static', filename='images/default.jpg') }}" alt="Default Photo" width="50" height="50">
+{% endif %}
                 </td>
                 <td>
                   <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=detail.resident.resident_id) }}" class="text-primary text-decoration-none">
@@ -361,7 +366,11 @@
                 <td>{{ detail.sharing_type if detail.sharing_type else '-' }}</td>
                 <td>{{ detail.resident.rent_amount|float|round(2) if detail.resident.rent_amount else '-' }}</td>
                 <td>{{ detail.resident.next_rent_due_date or '-' }}</td>
-                <td>{{ 'Yes' if detail.resident.is_rent_paid_this_month else 'No' }}</td>
+                <td>
+                  <span class="badge bg-{% if detail.resident.is_rent_paid_this_month %}success{% else %}danger{% endif %}">
+                    {{ 'Yes' if detail.resident.is_rent_paid_this_month else 'No' }}
+                  </span>
+                </td>
                 <td>
                   <input type="date" class="form-control leaving-date-input" data-resident-id="{{ detail.resident.resident_id }}" value="{{ detail.resident.leaving_date or '' }}" placeholder="YYYY-MM-DD" />
                 </td>
@@ -399,7 +408,7 @@
                     "district": detail.resident.district or "",
                     "state": detail.resident.state or ""
                   }|tojson|safe }}'>
-                    <i class="bi bi-pencil"></i> Edit
+                    <i class="fas fa-edit me-1"></i> Edit
                   </button>
                 </td>
               </tr>
@@ -408,105 +417,14 @@
           </table>
         </div>
         {% else %}
-        <p class="text-muted">No residents added yet.</p>
+        <div class="alert alert-info">
+          <i class="fas fa-info-circle me-2"></i>No residents added yet.
+        </div>
         {% endif %}
       </div>
     </div>
-
-    <!-- Past Residents -->
-
   </div>
 </div>
-
-<!-- CSS for Modern Styling -->
-<style>
-  body {
-    font-family: "Inter", sans-serif;
-    background-color: #f4f7fc;
-  }
-  .container-fluid {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-  }
-  .card {
-    border: none;
-    border-radius: 12px;
-    overflow: hidden;
-  }
-  .card:hover {
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-  }
-  .card-body {
-    padding: 2rem;
-  }
-  .btn-primary {
-    background-color: #007bff;
-    border-color: #007bff;
-    border-radius: 8px;
-    padding: 0.5rem 1.5rem;
-    transition: background-color 0.3s;
-  }
-  .btn-primary:hover {
-    background-color: #0056b3;
-    border-color: #0056b3;
-  }
-  .btn-outline-secondary {
-    border-radius: 8px;
-    padding: 0.5rem 1.5rem;
-  }
-  .form-control,
-  .form-select {
-    border-radius: 8px;
-    border: 1px solid #ced4da;
-    padding: 0.75rem;
-    transition: border-color 0.3s;
-  }
-  .form-control:focus,
-  .form-select:focus {
-    border-color: #007bff;
-    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-  }
-  .form-label {
-    font-weight: 500;
-  }
-  .table {
-    border-radius: 8px;
-    overflow: hidden;
-  }
-  .table th {
-    background-color: #343a40;
-    color: white;
-    font-weight: 600;
-  }
-  .table td {
-    vertical-align: middle;
-  }
-  .img-thumbnail.rounded-circle {
-    border: 2px solid #e9ecef;
-  }
-  .text-primary {
-    color: #007bff !important;
-  }
-  .alert {
-    border-radius: 8px;
-    padding: 1rem;
-    margin-bottom: 1rem;
-  }
-  .leaving-date-input {
-    width: 150px;
-  }
-  h5.text-secondary {
-    border-bottom: 1px solid #e9ecef;
-    padding-bottom: 0.5rem;
-  }
-  .dropdown-menu {
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  }
-  .dropdown-item:hover {
-    background-color: #f8f9fa;
-  }
-</style>
 
 <!-- JavaScript -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -542,16 +460,16 @@
       residentFormContainer.style.display = residentFormContainer.style.display === "none" ? "block" : "none";
       if (residentFormContainer.style.display === "block") {
         resetForm();
-        toggleFormBtn.innerHTML = '<i class="bi bi-dash-circle"></i> Hide Form';
+        toggleFormBtn.innerHTML = '<i class="fas fa-minus-circle me-2"></i> Hide Form';
       } else {
-        toggleFormBtn.innerHTML = '<i class="bi bi-plus-circle"></i> Add Resident';
+        toggleFormBtn.innerHTML = '<i class="fas fa-plus-circle me-2"></i> Add Resident';
       }
     });
 
     // Cancel form
     cancelFormBtn.addEventListener("click", function () {
       residentFormContainer.style.display = "none";
-      toggleFormBtn.innerHTML = '<i class="bi bi-plus-circle"></i> Add Resident';
+      toggleFormBtn.innerHTML = '<i class="fas fa-plus-circle me-2"></i> Add Resident';
       resetForm();
     });
 
@@ -624,69 +542,69 @@
 
     // Populate beds based on room selection
     function populateBeds(roomId, selectedBedId = null, residentId = "", bedNumber = null) {
-  if (!roomId || roomId === "0") {
-    bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-    bedSelect.disabled = false;
-    rentInput.value = "";
-    return;
-  }
-  
-  fetch(`/pg/{{ owner_mobile }}/get_beds/${roomId}?resident_id=${residentId}`)
-    .then((response) => {
-      if (!response.ok) throw new Error(`Failed to fetch beds: ${response.status}`);
-      return response.json();
-    })
-    .then((json) => {
-      bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-      if (json.beds.length === 0) {
-        bedSelect.disabled = true;
-        alert("No available beds in this room. Please select another room or add beds.");
-        rentInput.value = "";
-      } else {
+      if (!roomId || roomId === "0") {
+        bedSelect.innerHTML = '<option value="0">Select Bed</option>';
         bedSelect.disabled = false;
-        json.beds.forEach((bed) => {
-          let option = document.createElement("option");
-          option.value = bed.bed_id;
-          option.text = `Bed ${bed.bed_number}`;
-          option.dataset.bedNumber = bed.bed_number;
-          if (bed.bed_id == selectedBedId || (bedNumber && bed.bed_number == bedNumber)) {
-            option.selected = true;
-          }
-          bedSelect.appendChild(option);
-        });
-        
-        // If we have a selectedBedId but it's not in the options, try to select by bed number
-        if (selectedBedId && bedSelect.value !== selectedBedId && bedNumber) {
-          const options = Array.from(bedSelect.options);
-          const foundOption = options.find(opt => opt.dataset.bedNumber == bedNumber);
-          if (foundOption) {
-            foundOption.selected = true;
-          }
-        }
+        rentInput.value = "";
+        return;
       }
-    })
-    .catch((error) => {
-      console.error("Error fetching beds:", error);
-      bedSelect.innerHTML = '<option value="0">Select Bed</option>';
-      bedSelect.disabled = true;
-      rentInput.value = "";
-      alert("Failed to load beds. Please try again or contact support.");
-    });
+      
+      fetch(`/pg/{{ owner_mobile }}/get_beds/${roomId}?resident_id=${residentId}`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Failed to fetch beds: ${response.status}`);
+          return response.json();
+        })
+        .then((json) => {
+          bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+          if (json.beds.length === 0) {
+            bedSelect.disabled = true;
+            alert("No available beds in this room. Please select another room or add beds.");
+            rentInput.value = "";
+          } else {
+            bedSelect.disabled = false;
+            json.beds.forEach((bed) => {
+              let option = document.createElement("option");
+              option.value = bed.bed_id;
+              option.text = `Bed ${bed.bed_number}`;
+              option.dataset.bedNumber = bed.bed_number;
+              if (bed.bed_id == selectedBedId || (bedNumber && bed.bed_number == bedNumber)) {
+                option.selected = true;
+              }
+              bedSelect.appendChild(option);
+            });
+            
+            // If we have a selectedBedId but it's not in the options, try to select by bed number
+            if (selectedBedId && bedSelect.value !== selectedBedId && bedNumber) {
+              const options = Array.from(bedSelect.options);
+              const foundOption = options.find(opt => opt.dataset.bedNumber == bedNumber);
+              if (foundOption) {
+                foundOption.selected = true;
+              }
+            }
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching beds:", error);
+          bedSelect.innerHTML = '<option value="0">Select Bed</option>';
+          bedSelect.disabled = true;
+          rentInput.value = "";
+          alert("Failed to load beds. Please try again or contact support.");
+        });
 
-  fetch(`/pg/{{ owner_mobile }}/get_rent/${roomId}`)
-    .then((response) => {
-      if (!response.ok) throw new Error(`Failed to fetch rent: ${response.status}`);
-      return response.json();
-    })
-    .then((json) => {
-      rentInput.value = json.rent_amount || "";
-    })
-    .catch((error) => {
-      console.error("Error fetching rent:", error);
-      rentInput.value = "";
-      alert("Failed to load rent amount. Please enter it manually.");
-    });
-}
+      fetch(`/pg/{{ owner_mobile }}/get_rent/${roomId}`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Failed to fetch rent: ${response.status}`);
+          return response.json();
+        })
+        .then((json) => {
+          rentInput.value = json.rent_amount || "";
+        })
+        .catch((error) => {
+          console.error("Error fetching rent:", error);
+          rentInput.value = "";
+          alert("Failed to load rent amount. Please enter it manually.");
+        });
+    }
 
     // Populate filter rooms based on floor selection
     function populateFilterRooms(floorNo) {
@@ -873,75 +791,75 @@
     });
 
     // Edit resident handler
-document.querySelectorAll(".edit-resident").forEach((button) => {
-  button.addEventListener("click", function () {
-    const resident = JSON.parse(this.dataset.resident);
-    console.log("Editing resident:", resident); // Debug log
-    
-    // Set all form fields
-    residentIdInput.value = resident.resident_id;
-    document.querySelector("#name").value = resident.name;
-    document.querySelector("#contact_no").value = resident.contact_no;
-    document.querySelector("#email").value = resident.email;
-    document.querySelector("#dob").value = resident.dob;
-    document.querySelector("#gender").value = resident.gender;
-    document.querySelector("#emergency_contact").value = resident.emergency_contact;
-    document.querySelector("#document_type").value = resident.document_type;
-    
-    // Handle photo and document display
-    if (resident.photo_path) {
-      existingPhotoDiv.innerHTML = `
-        <img src="{{ url_for('static', filename='') }}${resident.photo_path}" alt="Current Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
-        <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.photo_path}" target="_blank">${resident.photo_filename}</a></small></p>
-      `;
-    } else {
-      existingPhotoDiv.innerHTML = '<p><small>No photo uploaded</small></p>';
-    }
-    
-    if (resident.document_path) {
-      existingDocumentDiv.innerHTML = `
-        <img src="{{ url_for('static', filename='') }}${resident.document_path}" alt="Current Document" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
-        <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.document_path}" target="_blank">${resident.document_filename}</a></small></p>
-      `;
-    } else {
-      existingDocumentDiv.innerHTML = '<p><small>No document uploaded</small></p>';
-    }
-    
-    // Set floor, room, and bed information
-    const floorNo = resident.floor_no > 0 ? resident.floor_no : "0";
-    document.querySelector("#floor_no").value = floorNo;
-    document.querySelector("#date_of_join").value = resident.date_of_join;
-    document.querySelector("#leaving_date").value = resident.leaving_date;
-    document.querySelector("#stay_type").value = resident.stay_type;
-    document.querySelector("#accommodation_type").value = resident.accommodation_type;
-    document.querySelector("#rent_amount").value = resident.rent_amount;
-    document.querySelector("#advance_paid").value = resident.advance_paid;
-    document.querySelector("#security_paid").value = resident.security_paid;
-    document.querySelector("#notice_period_days").value = resident.notice_period_days;
-    document.querySelector("#next_rent_due_date").value = resident.next_rent_due_date;
-    document.querySelector("#is_rent_paid_this_month").checked = resident.is_rent_paid_this_month;
-    document.querySelector("#permanent_address").value = resident.permanent_address;
-    document.querySelector("#town_city").value = resident.town_city;
-    document.querySelector("#pincode").value = resident.pincode;
-    document.querySelector("#district").value = resident.district;
-    document.querySelector("#state").value = resident.state;
+    document.querySelectorAll(".edit-resident").forEach((button) => {
+      button.addEventListener("click", function () {
+        const resident = JSON.parse(this.dataset.resident);
+        console.log("Editing resident:", resident); // Debug log
+        
+        // Set all form fields
+        residentIdInput.value = resident.resident_id;
+        document.querySelector("#name").value = resident.name;
+        document.querySelector("#contact_no").value = resident.contact_no;
+        document.querySelector("#email").value = resident.email;
+        document.querySelector("#dob").value = resident.dob;
+        document.querySelector("#gender").value = resident.gender;
+        document.querySelector("#emergency_contact").value = resident.emergency_contact;
+        document.querySelector("#document_type").value = resident.document_type;
+        
+        // Handle photo and document display
+        if (resident.photo_path) {
+          existingPhotoDiv.innerHTML = `
+            <img src="{{ url_for('static', filename='') }}${resident.photo_path}" alt="Current Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
+            <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.photo_path}" target="_blank">${resident.photo_filename}</a></small></p>
+          `;
+        } else {
+          existingPhotoDiv.innerHTML = '<p><small>No photo uploaded</small></p>';
+        }
+        
+        if (resident.document_path) {
+          existingDocumentDiv.innerHTML = `
+            <img src="{{ url_for('static', filename='') }}${resident.document_path}" alt="Current Document" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
+            <p><small>Current: <a href="{{ url_for('static', filename='') }}${resident.document_path}" target="_blank">${resident.document_filename}</a></small></p>
+          `;
+        } else {
+          existingDocumentDiv.innerHTML = '<p><small>No document uploaded</small></p>';
+        }
+        
+        // Set floor, room, and bed information
+        const floorNo = resident.floor_no > 0 ? resident.floor_no : "0";
+        document.querySelector("#floor_no").value = floorNo;
+        document.querySelector("#date_of_join").value = resident.date_of_join;
+        document.querySelector("#leaving_date").value = resident.leaving_date;
+        document.querySelector("#stay_type").value = resident.stay_type;
+        document.querySelector("#accommodation_type").value = resident.accommodation_type;
+        document.querySelector("#rent_amount").value = resident.rent_amount;
+        document.querySelector("#advance_paid").value = resident.advance_paid;
+        document.querySelector("#security_paid").value = resident.security_paid;
+        document.querySelector("#notice_period_days").value = resident.notice_period_days;
+        document.querySelector("#next_rent_due_date").value = resident.next_rent_due_date;
+        document.querySelector("#is_rent_paid_this_month").checked = resident.is_rent_paid_this_month;
+        document.querySelector("#permanent_address").value = resident.permanent_address;
+        document.querySelector("#town_city").value = resident.town_city;
+        document.querySelector("#pincode").value = resident.pincode;
+        document.querySelector("#district").value = resident.district;
+        document.querySelector("#state").value = resident.state;
 
-    // Populate rooms and beds sequentially
-    populateRooms(floorNo, resident.room_id, () => {
-      console.log("Rooms populated, now populating beds for room:", resident.room_id, "and bed:", resident.bed_id);
-      if (resident.room_id && resident.room_id != "0" && resident.bed_id && resident.bed_id != "0") {
-        populateBeds(resident.room_id, resident.bed_id, resident.resident_id, resident.bed_number);
-      } else {
-        console.warn("Invalid or missing room_id or bed_id for resident:", resident.resident_id);
-        document.getElementById('bed_id').innerHTML = '<option value="0">Select Bed</option>';
-      }
+        // Populate rooms and beds sequentially
+        populateRooms(floorNo, resident.room_id, () => {
+          console.log("Rooms populated, now populating beds for room:", resident.room_id, "and bed:", resident.bed_id);
+          if (resident.room_id && resident.room_id != "0" && resident.bed_id && resident.bed_id != "0") {
+            populateBeds(resident.room_id, resident.bed_id, resident.resident_id, resident.bed_number);
+          } else {
+            console.warn("Invalid or missing room_id or bed_id for resident:", resident.resident_id);
+            document.getElementById('bed_id').innerHTML = '<option value="0">Select Bed</option>';
+          }
+        });
+
+        residentFormContainer.style.display = "block";
+        toggleFormBtn.innerHTML = '<i class="fas fa-minus-circle me-2"></i> Hide Form';
+        window.scrollTo({ top: residentFormContainer.offsetTop, behavior: "smooth" });
+      });
     });
-
-    residentFormContainer.style.display = "block";
-    toggleFormBtn.innerHTML = '<i class="bi bi-dash-circle"></i> Hide Form';
-    window.scrollTo({ top: residentFormContainer.offsetTop, behavior: "smooth" });
-  });
-});
 
     // Leaving date update handler
     document.querySelectorAll(".leaving-date-input").forEach((input) => {
