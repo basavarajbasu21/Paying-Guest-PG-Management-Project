@@ -18,9 +18,9 @@ endblock %} {% block content %}
       <!-- Add/Edit Room Form -->
       <div class="card mb-4">
         <div class="card-header">
-          <h5 class="mb-0">
+          <h5 class="mb-0" id="form-heading">
             <i class="fas fa-plus-circle me-2"></i>
-            {{ 'Edit Room' if room_form.room_id.data else 'Add New Room' }}
+            Add New Room
           </h5>
         </div>
         <div class="card-body">
@@ -38,8 +38,17 @@ endblock %} {% block content %}
                   <span class="input-group-text"
                     ><i class="fas fa-layer-group"></i
                   ></span>
-                  {{ room_form.floor_no(class="form-control", placeholder="Floor
-                  number") }}
+                  <select
+                    class="form-select"
+                    id="floor_no"
+                    name="floor_no"
+                    required
+                  >
+                    <option value="" selected disabled>Select Floor</option>
+                    {% for floor in range(1, pg.no_of_floors + 1) %}
+                    <option value="{{ floor }}">{{ floor }}</option>
+                    {% endfor %}
+                  </select>
                 </div>
                 {% if room_form.floor_no.errors %}
                 <div class="invalid-feedback d-block">
@@ -72,7 +81,20 @@ endblock %} {% block content %}
                   <span class="input-group-text"
                     ><i class="fas fa-bed"></i
                   ></span>
-                  {{ room_form.sharing_type(class="form-select") }}
+                  <select
+                    class="form-select"
+                    id="sharing_type"
+                    name="sharing_type"
+                    required
+                  >
+                    <option value="" selected disabled>
+                      Select Sharing Type
+                    </option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
                 </div>
                 {% if room_form.sharing_type.errors %}
                 <div class="invalid-feedback d-block">
@@ -122,17 +144,18 @@ endblock %} {% block content %}
                 id="save-room-btn"
               >
                 <i class="fas fa-save me-2"></i>
-                {{ 'Update Room' if room_form.room_id.data else 'Add Room' }}
+                Add Room
               </button>
-              {% if room_form.room_id.data %}
+
+              <!-- Always include cancel button, just hidden initially -->
               <button
                 type="button"
                 class="btn btn-outline-secondary"
                 id="cancel-edit-btn"
+                style="display: none"
               >
                 <i class="fas fa-times me-2"></i>Cancel
               </button>
-              {% endif %}
             </div>
           </form>
         </div>
@@ -192,10 +215,17 @@ endblock %} {% block content %}
                         <div class="resident-list">
                           {% for resident in resident_details[room_key] %}
                           <div class="resident-item mb-1">
-                            <span class="d-block">{{ resident.name }}</span>
-                            <small class="text-muted"
-                              >{{ resident.contact_no }}</small
+                            <a
+                              href="{{ url_for('resident_details', resident_id=resident.resident_id, owner_mobile=pg.owner_mobile) }}"
+                              class="text-decoration-none"
                             >
+                              <span class="d-block text-primary"
+                                >{{ resident.name }}</span
+                              >
+                              <small class="text-muted"
+                                >{{ resident.contact_no }}</small
+                              >
+                            </a>
                           </div>
                           {% endfor %}
                         </div>
@@ -293,7 +323,7 @@ endblock %} {% block content %}
       const totalBeds = this.dataset.totalBeds;
       const availableBeds = this.dataset.availableBeds;
 
-      // Fill form
+      // Fill the form fields
       document.getElementById("room_id").value = roomId;
       document.getElementById("floor_no").value = floorNo;
       document.getElementById("room_no").value = roomNo;
@@ -301,17 +331,23 @@ endblock %} {% block content %}
       document.getElementById("total_beds").value = totalBeds;
       document.getElementById("available_beds").value = availableBeds;
 
-      // Update button text
-      const saveBtn = document.getElementById("save-room-btn");
-      saveBtn.innerHTML = '<i class="fas fa-save me-2"></i>Update Room';
+      // Update button label
+      document.getElementById("save-room-btn").innerHTML =
+        '<i class="fas fa-save me-2"></i>Update Room';
+
+      // ✅ Update form heading
+      document.getElementById("form-heading").innerHTML =
+        '<i class="fas fa-plus-circle me-2"></i>Update Room';
 
       // Show cancel button
-      document.getElementById("cancel-edit-btn").style.display = "block";
+      const cancelBtn = document.getElementById("cancel-edit-btn");
+      if (cancelBtn) cancelBtn.style.display = "inline-block";
 
       // Scroll to form
-      document.querySelector(".card-header h5").scrollIntoView({
-        behavior: "smooth",
-      });
+      const formCard = document.querySelector("#room-form").closest(".card");
+      if (formCard) {
+        formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
   });
 
@@ -323,6 +359,10 @@ endblock %} {% block content %}
       document.getElementById("room_id").value = "";
       document.getElementById("save-room-btn").innerHTML =
         '<i class="fas fa-save me-2"></i>Add Room';
+
+      // ✅ Reset the heading back to Add New Room
+      document.getElementById("form-heading").innerHTML =
+        '<i class="fas fa-plus-circle me-2"></i>Add New Room';
       this.style.display = "none";
     });
 
@@ -440,6 +480,7 @@ endblock %} {% block content %}
     fetch('{{ url_for("get_rooms_data", owner_mobile=pg.owner_mobile) }}')
       .then((response) => response.json())
       .then((data) => {
+        console.log("Fetched room data:", data); // debug
         if (data.success) {
           const container = document.getElementById("rooms-container");
           container.innerHTML = "";
@@ -451,11 +492,11 @@ endblock %} {% block content %}
             const floorSection = document.createElement("div");
             floorSection.className = "floor-section mb-4";
             floorSection.innerHTML = `
-              <div class="d-flex align-items-center mb-3">
-                <h4 class="mb-0 me-2">Floor ${floor}</h4>
-                <span class="badge bg-secondary">${rooms.length} rooms</span>
-              </div>
-            `;
+                <div class="d-flex align-items-center mb-3">
+                  <h4 class="mb-0 me-2">Floor ${floor}</h4>
+                  <span class="badge bg-secondary">${rooms.length} rooms</span>
+                </div>
+              `;
 
             if (rooms.length > 0) {
               const tableDiv = document.createElement("div");
@@ -465,18 +506,18 @@ endblock %} {% block content %}
               table.className = "table table-hover align-middle";
               table.id = `rooms-table-${floor}`;
               table.innerHTML = `
-                <thead>
-                  <tr>
-                    <th>Room No</th>
-                    <th>Type</th>
-                    <th>Beds</th>
-                    <th>Available</th>
-                    <th>Residents</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              `;
+                  <thead>
+                    <tr>
+                      <th>Room No</th>
+                      <th>Type</th>
+                      <th>Beds</th>
+                      <th>Available</th>
+                      <th>Residents</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                `;
 
               const tbody = table.querySelector("tbody");
               rooms.forEach((room) => {
@@ -484,10 +525,10 @@ endblock %} {% block content %}
                   ? `<div class="resident-list">${room.residents
                       .map(
                         (r) => `
-                    <div class="resident-item mb-1">
-                      <span class="d-block">${r.name}</span>
-                      <small class="text-muted">${r.contact_no}</small>
-                    </div>`
+                      <div class="resident-item mb-1">
+                        <span class="d-block">${r.name}</span>
+                        <small class="text-muted">${r.contact_no}</small>
+                      </div>`
                       )
                       .join("")}</div>`
                   : '<span class="text-muted">None</span>';
@@ -495,36 +536,41 @@ endblock %} {% block content %}
                 const row = document.createElement("tr");
                 row.dataset.roomId = room.room_id;
                 row.innerHTML = `
-                  <td class="fw-bold">${room.room_no}</td>
-                  <td>${room.sharing_type}-sharing</td>
-                  <td>${room.total_beds}</td>
-                  <td>
-                    <span class="badge ${
-                      room.available_beds > 0 ? "bg-success" : "bg-danger"
-                    }">
-                      ${room.available_beds}
-                    </span>
-                  </td>
-                  <td>${residentsHtml}</td>
-                  <td>
-                    <div class="d-flex gap-2">
-                      <button class="btn btn-sm btn-outline-primary edit-room-btn" 
-                              data-room-id="${room.room_id}"
-                              data-floor-no="${room.floor_no}"
-                              data-room-no="${room.room_no}"
-                              data-sharing-type="${room.sharing_type}"
-                              data-total-beds="${room.total_beds}"
-                              data-available-beds="${room.available_beds}">
-                        <i class="fas fa-edit"></i>
-                      </button>
-                      <button class="btn btn-sm btn-outline-danger delete-room-btn" 
-                              data-room-id="${room.room_id}"
-                              data-room-no="${room.room_no}">
-                        <i class="fas fa-trash"></i>
-                      </button>
-                    </div>
-                  </td>
-                `;
+                    <td class="fw-bold">${room.room_no}</td>
+                    <td>${room.sharing_type}-sharing</td>
+                    <td>${room.total_beds}</td>
+                    <td>
+                      <span class="badge ${
+                        room.available_beds > 0 ? "bg-success" : "bg-danger"
+                      }">
+                        ${room.available_beds}
+                      </span>
+                    </td>
+                    <td>${residentsHtml}</td>
+                    <td>
+                      <div class="d-flex gap-2">
+  <button
+    type="submit"
+    name="save_room"
+    class="btn btn-primary"
+    id="save-room-btn"
+  >
+    <i class="fas fa-save me-2"></i>
+    Add Room
+  </button>
+  
+  <button
+    type="button"
+    class="btn btn-outline-secondary"
+    id="cancel-edit-btn"
+    style="display: none;"
+  >
+    <i class="fas fa-times me-2"></i>Cancel
+  </button>
+</div>
+
+                    </td>
+                  `;
                 tbody.appendChild(row);
               });
 
@@ -574,6 +620,7 @@ endblock %} {% block content %}
 
         document.getElementById("save-room-btn").innerHTML =
           '<i class="fas fa-save me-2"></i>Update Room';
+
         document.getElementById("cancel-edit-btn").style.display = "block";
       });
     });
@@ -664,6 +711,14 @@ endblock %} {% block content %}
 
   .resident-item:last-child {
     border-bottom: none;
+  }
+
+  .resident-item a {
+    color: #0d6efd;
+    text-decoration: none;
+  }
+  .resident-item a:hover {
+    text-decoration: underline;
   }
 
   .floor-section {

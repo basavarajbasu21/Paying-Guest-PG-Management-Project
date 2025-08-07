@@ -459,6 +459,12 @@
                   <i class="fas fa-door-open"></i> Manage Rooms
                 </a>
               </li>
+              <!-- Inside the sidebar menu section, after the Manage Residents link -->
+              <li class="nav-item">
+                <a class="nav-link" href="#" id="sidebarAddResidentBtn">
+                  <i class="fas fa-user-plus"></i> Add Resident
+                </a>
+              </li>
               <li class="nav-item">
                 <a
                   class="nav-link {% if 'manage_residents' in request.path %}active{% endif %}"
@@ -638,6 +644,37 @@
             link.classList.add("active");
           }
         });
+        // Add Resident button functionality from sidebar
+        const sidebarAddResidentBtn = document.querySelector(
+          "#sidebarAddResidentBtn"
+        );
+        if (sidebarAddResidentBtn) {
+          sidebarAddResidentBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+
+            // Check if we're on the residents page
+            if (window.location.pathname.includes("manage_residents")) {
+              // If already on residents page, trigger the existing add resident button
+              const toggleFormBtn = document.querySelector("#toggleFormBtn");
+              if (toggleFormBtn) {
+                toggleFormBtn.click();
+              }
+            } else {
+              // If not on residents page, redirect to residents page with a flag
+              window.location.href =
+                "{{ url_for('manage_residents', owner_mobile=session['owner_mobile']) }}?show_form=true";
+            }
+          });
+        }
+
+        // Check for show_form parameter on page load
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("show_form") === "true") {
+          const toggleFormBtn = document.querySelector("#toggleFormBtn");
+          if (toggleFormBtn) {
+            toggleFormBtn.click();
+          }
+        }
       });
     </script>
   </body>
