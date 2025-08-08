@@ -288,6 +288,7 @@ endblock %} {% block content %}
 
 <script>
   // Notification function
+  // Notification function - Make sure this exists and works
   function showNotification(message, type) {
     const notification = document.getElementById("notification");
     const messageEl = document.getElementById("notification-message");
@@ -378,6 +379,7 @@ endblock %} {% block content %}
     });
 
   // Form submission handler
+  // Form submission handler - Updated version
   document.getElementById("room-form").addEventListener("submit", function (e) {
     e.preventDefault();
     const form = this;
@@ -393,20 +395,42 @@ endblock %} {% block content %}
     fetch(form.action, {
       method: "POST",
       body: formData,
+      headers: {
+        Accept: "application/json",
+      },
     })
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) {
+          return response.json().then((err) => {
+            throw new Error(err.message || "Server error");
+          });
+        }
+        return response.json();
+      })
       .then((data) => {
         saveButton.disabled = false;
         saveButton.innerHTML = originalText;
 
         if (data.success) {
+          // Show success notification
           showNotification(data.message, "success");
-          fetchRooms();
+
+          // Reset form and UI
           form.reset();
           document.getElementById("room_id").value = "";
           document.getElementById("save-room-btn").innerHTML =
             '<i class="fas fa-save me-2"></i>Add Room';
+          document.getElementById("form-heading").innerHTML =
+            '<i class="fas fa-plus-circle me-2"></i>Add New Room';
           document.getElementById("cancel-edit-btn").style.display = "none";
+
+          // Refresh rooms list dynamically
+          fetchRooms();
+
+          // ✅ Also reload page after short delay so toast is visible
+          setTimeout(() => {
+            location.reload();
+          }, 1200);
         } else {
           showNotification(data.message || "Error processing room.", "danger");
         }
@@ -416,7 +440,7 @@ endblock %} {% block content %}
         saveButton.innerHTML = originalText;
         console.error("Error:", error);
         showNotification(
-          "An error occurred while processing the room.",
+          error.message || "An error occurred while processing the room.",
           "danger"
         );
       });

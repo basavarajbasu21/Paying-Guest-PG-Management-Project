@@ -28,6 +28,7 @@ from dateutil.parser import parse as date_parser
 from dateutil.relativedelta import relativedelta
 from itsdangerous import URLSafeTimedSerializer
 import pandas as pd
+from collections import defaultdict
 
 
 app = Flask(__name__)
@@ -831,40 +832,40 @@ def manage_rooms(owner_mobile):
 @app.route('/pg/<owner_mobile>/rooms_data', methods=['GET'])
 def get_rooms_data(owner_mobile):
     try:
-        # Verify session
         if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
             return jsonify({'success': False, 'message': 'Unauthorized'}), 401
 
-        # Get PG
         pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
         if not pg:
             return jsonify({'success': False, 'message': 'PG not found'}), 404
 
-        # Get all rooms with residents in one query
+        # Get all rooms with their residents
         rooms = db.session.query(
-            PGRooms,
-            func.group_concat(Residents.name).label('resident_names'),
-            func.group_concat(Residents.contact_no).label('resident_contacts')
-        ).outerjoin(
-            Beds, PGRooms.room_id == Beds.room_id
-        ).outerjoin(
-            Residents, Beds.bed_id == Residents.bed_id
+            PGRooms
         ).filter(
             PGRooms.pg_id == pg.pg_id
-        ).group_by(
-            PGRooms.room_id
         ).all()
 
-        # Organize by floor
         rooms_by_floor = defaultdict(list)
-        for room, names, contacts in rooms:
-            resident_list = []
-            if names and contacts:
-                names = names.split(',') if names else []
-                contacts = contacts.split(',') if contacts else []
-                resident_list = [{'name': n, 'contact_no': c} 
-                               for n, c in zip(names, contacts)]
-            
+        
+        for room in rooms:
+            # Get residents for this room
+            residents = db.session.query(
+                Residents.name,
+                Residents.contact_no,
+                Residents.resident_id
+            ).join(
+                Beds, Residents.bed_id == Beds.bed_id
+            ).filter(
+                Beds.room_id == room.room_id
+            ).all()
+
+            resident_list = [{
+                'name': r.name,
+                'contact_no': r.contact_no,
+                'resident_id': r.resident_id
+            } for r in residents]
+
             rooms_by_floor[room.floor_no].append({
                 'room_id': room.room_id,
                 'floor_no': room.floor_no,
@@ -887,7 +888,8 @@ def get_rooms_data(owner_mobile):
         logger.error(f"Rooms data error: {str(e)}", exc_info=True)
         return jsonify({
             'success': False,
-            'message': 'Failed to load room data'
+            'message': 'Failed to load room data',
+            'error': str(e)
         }), 500
 
 @app.route('/pg/<owner_mobile>/get_room/<int:room_id>', methods=['GET'])
