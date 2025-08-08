@@ -1,25 +1,41 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
-from wtforms import StringField, FloatField, SelectField, IntegerField, PasswordField, SubmitField, HiddenField, BooleanField, DateField
+from wtforms import StringField, FloatField, SelectField, IntegerField, PasswordField, SubmitField, HiddenField, BooleanField, DateField, URLField, MultipleFileField
 from wtforms.validators import DataRequired, Optional, Email, NumberRange, Length, EqualTo
 
 class PGForm(FlaskForm):
     owner_mobile = StringField('Owner Mobile', validators=[DataRequired()])
     owner_name = StringField('Owner Name', validators=[DataRequired()])
     pg_name = StringField('PG Name', validators=[DataRequired()])
-    address = StringField('Address', validators=[DataRequired()])
+
+    address = StringField('PG Address', validators=[DataRequired()])
+    town_city = StringField('Town/City', validators=[DataRequired()])
+    pincode = StringField('Pincode', validators=[DataRequired()])
+    district = StringField('District', validators=[DataRequired()])
+    state = StringField('State', validators=[DataRequired()])
+    google_map_link = URLField('Google Map Link', validators=[Optional(), Length(max=255)])
+
     manager_mobile = StringField('Manager Mobile', validators=[DataRequired()])
     manager_name = StringField('Manager Name', validators=[DataRequired()])
     manager_email = StringField('Manager Email', validators=[DataRequired(), Email()])
+
     pg_for = SelectField('PG For', choices=[('Men', 'Men'), ('Women', 'Women'), ('Both', 'Both')], validators=[DataRequired()])
     accommodation_type = SelectField('Accommodation Type', choices=[('AC', 'AC'), ('Non-AC', 'Non-AC'), ('Both', 'Both')], validators=[DataRequired()])
     sharing_count = IntegerField('Number of Sharing Types', validators=[DataRequired(), NumberRange(min=1, max=10)])
     advance_amount = FloatField('Advance Amount', validators=[DataRequired()])
     security_amount = FloatField('Security Amount', validators=[DataRequired()])
     no_of_floors = IntegerField('Number of Floors', validators=[DataRequired(), NumberRange(min=1)])
-    pg_images = FileField('PG Images', validators=[FileAllowed(['jpg', 'png', 'jpeg'])])
-    password = PasswordField('Password', validators=[DataRequired()])
-    submit = SubmitField('Update PG')
+
+    owner_pan = FileField('Owner PAN Card', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
+    owner_aadhar = FileField('Owner Aadhaar Card', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
+
+    pg_logo = FileField('PG Logo', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg'])])
+    pg_banner = FileField('PG Banner', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg'])])
+    pg_images = MultipleFileField('PG Images', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg'])])
+
+    is_active = BooleanField('Active PG?')
+    password = PasswordField('Password', validators=[Optional(), Length(min=6)])
+    submit = SubmitField('Register PG')
 
 class RoomForm(FlaskForm):
     floor_no = SelectField('Floor Number', coerce=int)

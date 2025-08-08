@@ -176,8 +176,8 @@ endblock %} {% block content %}
               <div class="d-flex align-items-center mb-3">
                 <h4 class="mb-0 me-2">Floor {{ floor }}</h4>
                 <span class="badge bg-secondary"
-                  >{{ rooms_by_floor.get(floor)|length }} rooms</span
-                >
+                  >{{ (rooms_by_floor.get(floor) or [])|length }} rooms
+                </span>
               </div>
 
               {% if rooms_by_floor.get(floor) %}

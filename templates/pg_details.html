@@ -1,114 +1,221 @@
 {% extends "base.html" %} {% block content %}
-<h1>{{ pg.pg_name }} Details</h1>
+<div class="container">
+  <h2>{{ pg.pg_name }} Details</h2>
+  <h3>Update PG Details</h3>
 
-<h2>Update PG Details</h2>
-<form method="POST" enctype="multipart/form-data">
-  {{ form.hidden_tag() }}
-  <div class="form-group mb-3">
-    {{ form.owner_mobile.label(class="form-label") }} {{
-    form.owner_mobile(class="form-control", readonly=True) }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.owner_name.label(class="form-label") }} {{
-    form.owner_name(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.pg_name.label(class="form-label") }} {{
-    form.pg_name(class="form-control") }} {% if form.pg_name.errors %}
-    <div class="text-danger">{{ form.pg_name.errors|join(', ') }}</div>
-    {% endif %}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.address.label(class="form-label") }} {{
-    form.address(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.manager_mobile.label(class="form-label") }} {{
-    form.manager_mobile(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.manager_name.label(class="form-label") }} {{
-    form.manager_name(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.manager_email.label(class="form-label") }} {{
-    form.manager_email(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.pg_for.label(class="form-label") }} {{
-    form.pg_for(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.accommodation_type.label(class="form-label") }} {{
-    form.accommodation_type(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.sharing_count.label(class="form-label") }} {{
-    form.sharing_count(class="form-control") }}
-  </div>
-  <div id="sharing-prices">
-    <!-- JavaScript will populate sharing price fields -->
-  </div>
-  <div class="form-group mb-3">
-    {{ form.advance_amount.label(class="form-label") }} {{
-    form.advance_amount(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.security_amount.label(class="form-label") }} {{
-    form.security_amount(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.no_of_floors.label(class="form-label") }} {{
-    form.no_of_floors(class="form-control") }} {% if form.no_of_floors.errors %}
-    <div class="text-danger">{{ form.no_of_floors.errors|join(', ') }}</div>
-    {% endif %}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.pg_images.label(class="form-label") }} {{
-    form.pg_images(class="form-control") }}
-  </div>
-  {{ form.submit(class="btn btn-primary") }}
-</form>
+  <form method="POST" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
 
-<p>
-  <a href="{{ url_for('manage_rooms', owner_mobile=session['owner_mobile']) }}"
-    >Rooms</a
-  >
-</p>
-<p>
-  <a
-    href="{{ url_for('manage_residents', owner_mobile=session['owner_mobile']) }}"
-    >Residents</a
-  >
-</p>
+    <div class="mb-3">
+      {{ form.owner_mobile.label(class="form-label") }} {{
+      form.owner_mobile(class="form-control", readonly=True) }}
+    </div>
 
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const sharingCountInput = document.querySelector("#sharing_count");
-    const sharingPricesDiv = document.querySelector("#sharing-prices");
+    <div class="mb-3">
+      {{ form.owner_name.label(class="form-label") }} {{
+      form.owner_name(class="form-control") }}
+    </div>
 
-    // Initialize with existing sharing prices
-    let sharingPrices = {{ pg.sharing_prices|tojson|safe }};
-    if (typeof sharingPrices === 'string') {
-      sharingPrices = JSON.parse(sharingPrices);
-    }
+    <div class="mb-3">
+      {{ form.pg_name.label(class="form-label") }} {{
+      form.pg_name(class="form-control") }}
+    </div>
 
-    function updateSharingFields() {
-      const count = parseInt(sharingCountInput.value) || 0;
-      sharingPricesDiv.innerHTML = "";
-      for (let i = 1; i <= count; i++) {
-        const div = document.createElement("div");
-        div.className = "form-group mb-3";
-        div.innerHTML = `
-          <label for="price_${i}_sharing" class="form-label">Price for ${i}-Sharing</label>
-          <input type="number" step="0.01" class="form-control" id="price_${i}_sharing" name="price_${i}_sharing" value="${sharingPrices[i] || ''}" required>
-        `;
-        sharingPricesDiv.appendChild(div);
-      }
-    }
+    <div class="mb-3">
+      {{ form.address.label(class="form-label") }} {{
+      form.address(class="form-control") }}
+    </div>
 
-    sharingCountInput.addEventListener("change", updateSharingFields);
-    updateSharingFields(); // Initial call
-  });
-</script>
+    <div class="mb-3">
+      {{ form.town_city.label(class="form-label") }} {{
+      form.town_city(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.pincode.label(class="form-label") }} {{
+      form.pincode(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.district.label(class="form-label") }} {{
+      form.district(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.state.label(class="form-label") }} {{
+      form.state(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.google_map_link.label(class="form-label") }} {{
+      form.google_map_link(class="form-control") }} {% if pg.google_map_link %}
+      <a href="{{ pg.google_map_link }}" target="_blank">View on Map</a>
+      {% endif %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.manager_mobile.label(class="form-label") }} {{
+      form.manager_mobile(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.manager_name.label(class="form-label") }} {{
+      form.manager_name(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.manager_email.label(class="form-label") }} {{
+      form.manager_email(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.pg_for.label(class="form-label") }} {{
+      form.pg_for(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.accommodation_type.label(class="form-label") }} {{
+      form.accommodation_type(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.sharing_count.label(class="form-label") }} {{
+      form.sharing_count(class="form-control") }}
+    </div>
+
+    <!-- Dynamic sharing price fields -->
+    <div id="sharing-prices">
+      {% if form.sharing_count.data %} {% for i in range(1,
+      form.sharing_count.data + 1) %}
+      <div class="mb-3">
+        <label class="form-label">{{ i }}-Sharing Price</label>
+        <input
+          type="number"
+          name="sharing_price_{{ i }}"
+          class="form-control"
+          value="{{ sharing_prices[i|string + '-sharing']|default('') }}"
+        />
+      </div>
+      {% endfor %} {% endif %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.advance_amount.label(class="form-label") }} {{
+      form.advance_amount(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.security_amount.label(class="form-label") }} {{
+      form.security_amount(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.no_of_floors.label(class="form-label") }} {{
+      form.no_of_floors(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.owner_pan.label(class="form-label") }} {% if pg.owner_pan_path %}
+      <p>
+        Current:
+        <a
+          href="{{ url_for('static', filename=pg.owner_pan_path) }}"
+          target="_blank"
+          >View PAN</a
+        >
+      </p>
+      {% endif %} {{ form.owner_pan(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.owner_aadhar.label(class="form-label") }} {% if
+      pg.owner_aadhar_path %}
+      <p>
+        Current:
+        <a
+          href="{{ url_for('static', filename=pg.owner_aadhar_path) }}"
+          target="_blank"
+          >View Aadhaar</a
+        >
+      </p>
+      {% endif %} {{ form.owner_aadhar(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.pg_logo.label(class="form-label") }} {% if pg.pg_logo_path %}
+      <p>
+        Current:
+        <img
+          src="{{ url_for('static', filename=pg.pg_logo_path) }}"
+          alt="PG Logo"
+          style="max-width: 200px"
+        />
+      </p>
+      {% endif %} {{ form.pg_logo(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.pg_banner.label(class="form-label") }} {% if pg.pg_banner_path %}
+      <p>
+        Current:
+        <img
+          src="{{ url_for('static', filename=pg.pg_banner_path) }}"
+          alt="PG Banner"
+          style="max-width: 200px"
+        />
+      </p>
+      {% endif %} {{ form.pg_banner(class="form-control") }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.pg_images.label(class="form-label") }} {% if pg_images %}
+      <div>
+        {% for img_file in pg_images %}
+        <img
+          src="{{ url_for('static', filename=img_file) }}"
+          alt="PG Image"
+          style="max-width: 200px; margin: 10px"
+        />
+        {% endfor %}
+      </div>
+      {% endif %} {{ form.pg_images(class="form-control", multiple=True) }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.is_active.label(class="form-label") }} {{ form.is_active }}
+    </div>
+
+    <div class="mb-3">
+      {{ form.password.label(class="form-label") }} {{
+      form.password(class="form-control", placeholder="Leave blank to keep
+      current password") }}
+      <small class="form-text text-muted"
+        >Leave blank to keep current password</small
+      >
+    </div>
+
+    {{ form.submit(class="btn btn-primary") }}
+  </form>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const sharingCountInput = document.querySelector("#sharing_count");
+      const sharingPricesDiv = document.querySelector("#sharing-prices");
+
+      sharingCountInput.addEventListener("change", function () {
+        const count = parseInt(this.value) || 0;
+        sharingPricesDiv.innerHTML = ""; // Clear existing fields
+        for (let i = 1; i <= count; i++) {
+          const div = document.createElement("div");
+          div.className = "mb-3";
+          div.innerHTML = `
+            <label class="form-label">${i}-Booking Price</label>
+            <input type="number" name="sharing_price_${i}" class="form-control" value="">
+          `;
+          sharingPricesDiv.appendChild(div);
+        }
+      });
+    });
+  </script>
+</div>
 {% endblock %}

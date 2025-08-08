@@ -8,18 +8,35 @@ class PGList(db.Model):
     owner_mobile = db.Column(db.String(15), unique=True, nullable=False)
     owner_name = db.Column(db.String(100), nullable=False)
     pg_name = db.Column(db.String(100), nullable=False)
+
     address = db.Column(db.String(200), nullable=False)
+    town_city = db.Column(db.String(100), nullable=False)
+    pincode = db.Column(db.String(10), nullable=False)
+    district = db.Column(db.String(100), nullable=False)
+    state = db.Column(db.String(100), nullable=False)
+    google_map_link = db.Column(db.String(255))
+
     manager_mobile = db.Column(db.String(15), nullable=False)
     manager_name = db.Column(db.String(100), nullable=False)
     manager_email = db.Column(db.String(100), nullable=False)
+
     pg_for = db.Column(db.String(20), nullable=False)
     accommodation_type = db.Column(db.String(20), nullable=False)
     sharing_prices = db.Column(db.Text, nullable=False)
     advance_amount = db.Column(db.Float, nullable=False)
     security_amount = db.Column(db.Float, nullable=False)
     no_of_floors = db.Column(db.Integer, nullable=False)
-    pg_images = db.Column(db.String(200))
+
+    owner_pan_path = db.Column(db.String(200))
+    owner_aadhar_path = db.Column(db.String(200))
+
+    pg_logo_path = db.Column(db.String(200))
+    pg_banner_path = db.Column(db.String(200))
+    pg_images_folder = db.Column(db.String(200))
+
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
     password = db.Column(db.String(128), nullable=False)
+
     rooms = db.relationship('PGRooms', backref='pg', lazy=True)
     residents = db.relationship('Residents', backref='pg', lazy=True)
 

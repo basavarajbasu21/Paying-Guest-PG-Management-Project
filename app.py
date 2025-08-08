@@ -78,6 +78,22 @@ def save_file(file, resident_name, document_type, date_of_join, contact_no):
         logger.error(f"Error saving file: {str(e)}")
         return None
 
+def save_pg_file(file, pg_name, owner_mobile, folder_type):
+    try:
+        if file and hasattr(file, 'filename') and file.filename:
+            base_folder = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(pg_name.replace(" ", "_")))
+            target_folder = os.path.join(base_folder, folder_type)
+            os.makedirs(target_folder, exist_ok=True)
+            filename = secure_filename(file.filename)
+            file_path = os.path.join(target_folder, filename)
+            file.save(file_path)
+            return file_path
+        return None
+    except Exception as e:
+        logger.error(f"File save error: {str(e)}")
+        return None
+
+
 @app.route('/favicon.ico')
 def favicon():
     return send_file(os.path.join(app.config['STATIC_FOLDER'], 'favicon.ico'), mimetype='image/x-icon')
@@ -302,7 +318,6 @@ def register():
         try:
             if PGList.query.filter_by(owner_mobile=form.owner_mobile.data).first():
                 flash('Mobile number already registered.', 'warning')
-                logger.info(f"Duplicate registration attempt: {form.owner_mobile.data}")
                 return redirect(url_for('register'))
 
             sharing_prices = {}
@@ -311,36 +326,63 @@ def register():
                 if not price:
                     flash(f'Price for {i}-sharing is missing.', 'danger')
                     return redirect(url_for('register'))
-                try:
-                    sharing_prices[str(i)] = float(price)
-                except ValueError:
-                    flash(f'Invalid price for {i}-sharing.', 'danger')
-                    return redirect(url_for('register'))
+                sharing_prices[str(i)] = float(price)
 
-            session['pending_pg'] = {
-                'owner_mobile': form.owner_mobile.data,
-                'owner_name': form.owner_name.data,
-                'pg_name': form.pg_name.data,
-                'address': form.address.data,
-                'manager_mobile': form.manager_mobile.data,
-                'manager_name': form.manager_name.data,
-                'manager_email': form.manager_email.data,
-                'pg_for': form.pg_for.data,
-                'accommodation_type': form.accommodation_type.data,
-                'sharing_prices': json.dumps(sharing_prices),
-                'advance_amount': form.advance_amount.data,
-                'security_amount': form.security_amount.data,
-                'no_of_floors': form.no_of_floors.data,
-                'pg_images': save_file(form.pg_images.data, form.pg_name.data, "pg_image", datetime.now().strftime("%Y-%m-%d"), form.owner_mobile.data),
-                'password': form.password.data
-            }
-            logger.info(f"Stored pending PG for {form.owner_mobile.data}")
+            pg_logo_path = save_pg_file(form.pg_logo.data, form.pg_name.data, form.owner_mobile.data, "photos")
+            pg_banner_path = save_pg_file(form.pg_banner.data, form.pg_name.data, form.owner_mobile.data, "photos")
+            
+            pg_images_folder = None
+            if form.pg_images.data:
+                folder_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(form.pg_name.data.replace(" ", "_")), "photos")
+                os.makedirs(folder_path, exist_ok=True)
+                for img in form.pg_images.data:
+                    save_pg_file(img, form.pg_name.data, form.owner_mobile.data, "photos")
+                pg_images_folder = folder_path
+
+            owner_pan_path = save_pg_file(form.owner_pan.data, form.pg_name.data, form.owner_mobile.data, "documents")
+            owner_aadhar_path = save_pg_file(form.owner_aadhar.data, form.pg_name.data, form.owner_mobile.data, "documents")
+
+            new_pg = PGList(
+                owner_mobile=form.owner_mobile.data,
+                owner_name=form.owner_name.data,
+                pg_name=form.pg_name.data,
+                address=form.address.data,
+                town_city=form.town_city.data,
+                pincode=form.pincode.data,
+                district=form.district.data,
+                state=form.state.data,
+                google_map_link=form.google_map_link.data,
+                manager_mobile=form.manager_mobile.data,
+                manager_name=form.manager_name.data,
+                manager_email=form.manager_email.data,
+                pg_for=form.pg_for.data,
+                accommodation_type=form.accommodation_type.data,
+                sharing_prices=json.dumps(sharing_prices),
+                advance_amount=form.advance_amount.data,
+                security_amount=form.security_amount.data,
+                no_of_floors=form.no_of_floors.data,
+                owner_pan_path=owner_pan_path,
+                owner_aadhar_path=owner_aadhar_path,
+                pg_logo_path=pg_logo_path,
+                pg_banner_path=pg_banner_path,
+                pg_images_folder=pg_images_folder,
+                is_active=form.is_active.data,
+                password=generate_password_hash(form.password.data)
+            )
+
+            db.session.add(new_pg)
+            db.session.commit()
+
+            flash('PG registered successfully! Please add rooms.', 'success')
             return redirect(url_for('register_rooms', owner_mobile=form.owner_mobile.data))
+
         except Exception as e:
             logger.error(f"Registration error: {str(e)}")
-            flash('An error occurred while processing registration.', 'danger')
-            return redirect(url_for('register'))
+            db.session.rollback()
+            flash('Error occurred while registering PG.', 'danger')
+
     return render_template('register.html', form=form)
+
 
 @app.route('/register/rooms/<owner_mobile>', methods=['GET', 'POST'])
 def register_rooms(owner_mobile):
@@ -532,6 +574,18 @@ def index():
         if pgs:
             pg = pgs[0]
 
+            # ✅ Collect PG images dynamically from folder
+            pg_images = []
+            if pg.pg_images_folder and os.path.exists(pg.pg_images_folder):
+                for file_name in os.listdir(pg.pg_images_folder):
+                    if file_name.lower().endswith(('.jpg', '.jpeg', '.png')):
+                        rel_path = os.path.relpath(
+                            os.path.join(pg.pg_images_folder, file_name),
+                            start=os.path.join(app.root_path, 'static')
+                        )
+                        pg_images.append(rel_path.replace("\\", "/"))
+
+            # Fetch rooms and organize by floor
             rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
             rooms_by_floor = {}
             resident_details = {}
@@ -555,8 +609,10 @@ def index():
                 ).all()
                 resident_details[(floor, room.room_no)] = residents
 
+            # Financials
             financials = OwnerFinancials.query.filter_by(pg_id=pg.pg_id).all()
 
+            # Monthly payments
             payments = Payments.query.filter_by(pg_id=pg.pg_id).all()
             monthly_payments = {}
             for payment in payments:
@@ -579,6 +635,7 @@ def index():
                 )
             }
 
+            # Pending payments
             today = date.today()
             residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
             pending_payments = {'total': 0.0, 'residents': []}
@@ -601,8 +658,6 @@ def index():
                     })
                     pending_payments['total'] += float(resident.rent_amount)
 
-            pg_image = pg.pg_images if pg.pg_images and os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(pg.pg_images))) else None
-
             return render_template(
                 'index.html',
                 pgs=pgs,
@@ -611,12 +666,13 @@ def index():
                 resident_details=resident_details,
                 monthly_payments=monthly_payments,
                 pending_payments=pending_payments,
-                pg_image=pg_image,
+                pg_images=pg_images,  # ✅ pass new pg_images list
                 total_rooms=total_rooms,
                 total_available_beds=total_available_beds,
                 total_occupied_beds=total_occupied_beds
             )
         return render_template('index.html', pgs=pgs)
+
     except Exception as e:
         logger.error(f"Index error: {str(e)}")
         flash('Error loading PG listings.', 'danger')
@@ -627,70 +683,181 @@ def pg_details(owner_mobile):
     if 'owner_mobile' not in session:
         return redirect(url_for('login'))
     
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            flash('PG not found.', 'danger')
-            return "PG not found", 404
-
-        form = PGForm(obj=pg)
-        if request.method == 'POST':
-            sharing_prices = {}
-            for i in range(1, form.sharing_count.data + 1):
-                price = request.form.get(f'price_{i}_sharing')
-                if price:
-                    try:
-                        sharing_prices[str(i)] = float(price)
-                    except ValueError:
-                        flash(f'Invalid price for {i}-sharing.', 'danger')
-                        return redirect(url_for('pg_details', owner_mobile=owner_mobile))
-
-            if form.validate_on_submit():
-                new_floors = form.no_of_floors.data
-                max_floor = db.session.query(db.func.max(PGRooms.floor_no)).filter_by(pg_id=pg.pg_id).scalar() or -1
-                if new_floors <= max_floor:
-                    flash(f'Cannot reduce floors to {new_floors}. Rooms exist on floor {max_floor}.', 'danger')
-                    return redirect(url_for('pg_details', owner_mobile=owner_mobile))
-
-                pg.owner_name = form.owner_name.data
-                pg.pg_name = form.pg_name.data
-                pg.address = form.address.data
-                pg.manager_mobile = form.manager_mobile.data
-                pg.manager_name = form.manager_name.data
-                pg.manager_email = form.manager_email.data
-                pg.pg_for = form.pg_for.data
-                pg.accommodation_type = form.accommodation_type.data
-                pg.sharing_prices = json.dumps(sharing_prices)
-                pg.advance_amount = form.advance_amount.data
-                pg.security_amount = form.security_amount.data
-                pg.no_of_floors = new_floors
-                if form.pg_images.data and hasattr(form.pg_images.data, 'filename'):
-                    pg.pg_images = save_file(form.pg_images.data, form.pg_name.data, "pg_image", datetime.now().strftime("%Y-%m-%d"), form.owner_mobile.data)
-                if form.password.data:
-                    pg.password = generate_password_hash(form.password.data)
-                db.session.commit()
-                flash('PG details updated successfully!', 'success')
-                logger.info(f"PG updated: {owner_mobile}")
-                return redirect(url_for('pg_details', owner_mobile=owner_mobile))
-
-        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
-        rooms_by_floor = {}
-        resident_details = {}
-        for room in rooms:
-            floor = room.floor_no
-            if floor not in rooms_by_floor:
-                rooms_by_floor[floor] = []
-            rooms_by_floor[floor].append(room)
-            residents = Residents.query.filter(
-                Residents.bed_id.in_(db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id))
-            ).all()
-            resident_details[(floor, room.room_no)] = residents
-
-        return render_template('pg_details.html', pg=pg, form=form, rooms_by_floor=rooms_by_floor, resident_details=resident_details)
-    except Exception as e:
-        logger.error(f"PG details error: {str(e)}")
-        flash('Error loading PG details.', 'danger')
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    if not pg:
+        flash('PG not found.', 'danger')
         return redirect(url_for('index'))
+    
+    form = PGForm(obj=pg)
+    
+    # Parse sharing_prices for display
+    sharing_prices = {}
+    try:
+        sharing_prices = json.loads(pg.sharing_prices) if pg.sharing_prices else {}
+        form.sharing_count.data = len(sharing_prices) if isinstance(sharing_prices, dict) else 0
+    except json.JSONDecodeError:
+        logger.error(f"Error decoding sharing_prices for PG {pg.pg_name}")
+        form.sharing_count.data = 0
+        flash('Error loading sharing prices.', 'danger')
+
+    if form.validate_on_submit():
+        try:
+            # Update PG details
+            pg.owner_name = form.owner_name.data
+            pg.pg_name = form.pg_name.data
+            pg.address = form.address.data
+            pg.town_city = form.town_city.data
+            pg.pincode = form.pincode.data
+            pg.district = form.district.data
+            pg.state = form.state.data
+            pg.google_map_link = form.google_map_link.data
+            pg.manager_mobile = form.manager_mobile.data
+            pg.manager_name = form.manager_name.data
+            pg.manager_email = form.manager_email.data
+            pg.pg_for = form.pg_for.data
+            pg.accommodation_type = form.accommodation_type.data
+            pg.advance_amount = form.advance_amount.data
+            pg.security_amount = form.security_amount.data
+            pg.no_of_floors = form.no_of_floors.data
+            pg.is_active = form.is_active.data
+
+            # Log form data for debugging
+            logger.info(f"Form data: {request.form}")
+
+            # Handle sharing_prices
+            sharing_count = form.sharing_count.data
+            new_sharing_prices = {}
+            for i in range(1, sharing_count + 1):
+                price_key = f"sharing_price_{i}"
+                price = request.form.get(price_key, 0)
+                try:
+                    new_sharing_prices[f"{i}-sharing"] = float(price) if price else 0.0
+                except ValueError:
+                    logger.warning(f"Invalid price for {price_key}: {price}")
+                    new_sharing_prices[f"{i}-sharing"] = 0.0
+            pg.sharing_prices = json.dumps(new_sharing_prices)
+            logger.info(f"Updated sharing_prices: {pg.sharing_prices}")
+
+            # Handle file uploads
+            if form.owner_pan.data:
+                pg.owner_pan_path = save_pg_file(form.owner_pan.data, pg.pg_name, owner_mobile, 'owner_documents')
+            if form.owner_aadhar.data:
+                pg.owner_aadhar_path = save_pg_file(form.owner_aadhar.data, pg.pg_name, owner_mobile, 'owner_documents')
+            if form.pg_logo.data:
+                pg.pg_logo_path = save_pg_file(form.pg_logo.data, pg.pg_name, owner_mobile, 'pg_images')
+            if form.pg_banner.data:
+                pg.pg_banner_path = save_pg_file(form.pg_banner.data, pg.pg_name, owner_mobile, 'pg_images')
+            if form.pg_images.data:
+                pg_images_folder = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(pg.pg_name.replace(" ", "_")), 'pg_images')
+                pg.pg_images_folder = pg_images_folder
+                for img in form.pg_images.data:
+                    save_pg_file(img, pg.pg_name, owner_mobile, 'pg_images')
+
+            # Update password only if provided
+            if form.password.data:
+                pg.password = generate_password_hash(form.password.data)
+
+            db.session.commit()
+            flash('PG details updated successfully!', 'success')
+            logger.info(f"PG {pg.pg_name} updated successfully with sharing_prices: {pg.sharing_prices}")
+            return redirect(url_for('index'))
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"Error updating PG details: {str(e)}")
+            flash(f'Error updating PG details: {str(e)}', 'danger')
+    else:
+        if form.errors:
+            logger.error(f"Form validation failed: {form.errors}")
+            flash(f"Form validation failed: {form.errors}", 'danger')
+
+    # Fetch pg_images for display
+    pg_images = []
+    if pg.pg_images_folder:
+        try:
+            pg_images = [
+                os.path.join(pg.pg_images_folder, f) for f in os.listdir(pg.pg_images_folder)
+                if os.path.isfile(os.path.join(pg.pg_images_folder, f))
+            ]
+        except Exception as e:
+            logger.error(f"Error loading PG images: {str(e)}")
+
+    return render_template('pg_details.html', form=form, pg=pg, pg_images=pg_images, sharing_prices=sharing_prices)
+
+@app.route('/pg/<owner_mobile>/edit', methods=['GET', 'POST'])
+def edit_pg(owner_mobile):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+    
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    if not pg:
+        flash('PG not found.', 'danger')
+        return redirect(url_for('index'))
+    
+    form = PGForm(obj=pg)
+    
+    # Parse sharing_prices to set sharing_count
+    try:
+        sharing_prices = json.loads(pg.sharing_prices) if pg.sharing_prices else {}
+        form.sharing_count.data = len(sharing_prices) if isinstance(sharing_prices, dict) else 0
+    except json.JSONDecodeError:
+        form.sharing_count.data = 0
+        logger.error(f"Error decoding sharing_prices for PG {pg.pg_name}")
+
+    if form.validate_on_submit():
+        try:
+            # Update PG details
+            pg.owner_name = form.owner_name.data
+            pg.pg_name = form.pg_name.data
+            pg.address = form.address.data
+            pg.town_city = form.town_city.data
+            pg.pincode = form.pincode.data
+            pg.district = form.district.data
+            pg.state = form.state.data
+            pg.google_map_link = form.google_map_link.data
+            pg.manager_mobile = form.manager_mobile.data
+            pg.manager_name = form.manager_name.data
+            pg.manager_email = form.manager_email.data
+            pg.pg_for = form.pg_for.data
+            pg.accommodation_type = form.accommodation_type.data
+            pg.advance_amount = form.advance_amount.data
+            pg.security_amount = form.security_amount.data
+            pg.no_of_floors = form.no_of_floors.data
+            pg.is_active = form.is_active.data
+
+            # Handle sharing_prices (assuming it's a JSON string)
+            sharing_count = form.sharing_count.data
+            # Example: Update sharing_prices based on form input (modify as needed)
+            sharing_prices = {f"{i}-sharing": form.data.get(f"sharing_price_{i}", 0) for i in range(1, sharing_count + 1)}
+            pg.sharing_prices = json.dumps(sharing_prices)
+
+            # Handle file uploads
+            if form.owner_pan.data:
+                pg.owner_pan_path = save_pg_file(form.owner_pan.data, pg.pg_name, owner_mobile, 'owner_documents')
+            if form.owner_aadhar.data:
+                pg.owner_aadhar_path = save_pg_file(form.owner_aadhar.data, pg.pg_name, owner_mobile, 'owner_documents')
+            if form.pg_logo.data:
+                pg.pg_logo_path = save_pg_file(form.pg_logo.data, pg.pg_name, owner_mobile, 'pg_images')
+            if form.pg_banner.data:
+                pg.pg_banner_path = save_pg_file(form.pg_banner.data, pg.pg_name, owner_mobile, 'pg_images')
+            if form.pg_images.data:
+                pg_images_folder = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(pg.pg_name.replace(" ", "_")), 'pg_images')
+                pg.pg_images_folder = pg_images_folder
+                for img in form.pg_images.data:
+                    save_pg_file(img, pg.pg_name, owner_mobile, 'pg_images')
+
+            # Update password only if provided
+            if form.password.data:
+                pg.password = generate_password_hash(form.password.data)
+
+            db.session.commit()
+            flash('PG details updated successfully!', 'success')
+            return redirect(url_for('index'))
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"Error updating PG details: {str(e)}")
+            flash('Error updating PG details.', 'danger')
+
+    return render_template('pg_details.html', form=form, pg=pg, pg_images=pg.pg_images_folder)
 
 @app.route('/pg/<owner_mobile>/rooms', methods=['GET', 'POST'])
 def manage_rooms(owner_mobile):
@@ -826,8 +993,11 @@ def manage_rooms(owner_mobile):
         floors = list(range(1, pg.no_of_floors + 1))
         return render_template('manage_rooms.html', pg=pg, room_form=room_form, delete_form=delete_form, floors=floors, rooms_by_floor=rooms_by_floor, resident_details=resident_details)
     except Exception as e:
-        logger.error(f"Manage rooms error: {str(e)}")
-        return jsonify({'success': False, 'message': 'Error managing rooms.'}), 500
+        import traceback
+        logger.error(f"Error managing rooms: {e}")
+        traceback.print_exc()
+        return jsonify({"success": False, "message": f"Error managing rooms: {str(e)}"})
+
 
 @app.route('/pg/<owner_mobile>/rooms_data', methods=['GET'])
 def get_rooms_data(owner_mobile):

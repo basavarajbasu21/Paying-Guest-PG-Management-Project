@@ -27,6 +27,33 @@ CREATE TABLE pg_list (
 );
 GO
 
+-- ===== Add new address fields =====
+ALTER TABLE pg_list ADD
+    town_city VARCHAR(100) NOT NULL DEFAULT(''),
+    pincode VARCHAR(10) NOT NULL DEFAULT(''),
+    district VARCHAR(100) NOT NULL DEFAULT(''),
+    state VARCHAR(100) NOT NULL DEFAULT(''),
+    google_map_link VARCHAR(255) NULL;
+
+-- ===== Add KYC document fields =====
+ALTER TABLE pg_list ADD
+    owner_pan_path VARCHAR(200) NULL,
+    owner_aadhar_path VARCHAR(200) NULL;
+
+-- ===== Add separate PG image fields =====
+ALTER TABLE pg_list ADD
+    pg_logo_path VARCHAR(200) NULL,
+    pg_banner_path VARCHAR(200) NULL,
+    pg_images_folder VARCHAR(200) NULL;
+
+-- ===== Add Active/Inactive status =====
+ALTER TABLE pg_list ADD
+    is_active BIT NOT NULL DEFAULT(1);
+
+-- ===== If you want to update existing rows to active by default =====
+UPDATE pg_list SET is_active = 1 WHERE is_active IS NULL;
+GO
+
 -- Create pg_rooms table
 CREATE TABLE pg_rooms (
     room_id INT IDENTITY(1,1) PRIMARY KEY,
@@ -260,7 +287,7 @@ GO
 SELECT*FROM pg_list
 Select * from residents
 SELECT * FROM past_residents
-SELECT * FROM pg_rooms
+SELECT * FROM pg_rooms WHERE pg_id = 3;
 SELECT * FROM beds
 SELECT * FROM payments
 SELECT * FROM announcements
@@ -294,8 +321,8 @@ SELECT * FROM pg_list WHERE owner_mobile = '1234567890';
 -- Replace '9876543210' with the actual mobile number you want to query
 SELECT pg_id, owner_mobile, sharing_prices FROM pg_list WHERE owner_mobile = '1234567890';
 
-UPDATE pg_list SET sharing_prices = '{"1": 15000, "2": 12000, "3": 10000, "4": 7000}' WHERE pg_id = 1;
-
+UPDATE pg_list SET sharing_prices = '{"1": 15000, "2": 12000, "3": 10000}' WHERE pg_id = 3;
+UPDATE pg_list SET sharing_prices = NULL WHERE pg_id = 3;
 SELECT * FROM pg_list WHERE owner_mobile = '1234567890';
 
 SELECT r.resident_id, r.bed_id, b.room_id, b.bed_number
