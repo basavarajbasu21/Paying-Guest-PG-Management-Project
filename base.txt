@@ -1,64 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}PG Management System{% endblock %}</title>
-    <!-- Bootstrap 5 CSS -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <!-- Bootstrap Icons -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
-    />
-    <!-- Google Fonts -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <!-- Font Awesome -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
+
+    <!-- Favicon -->
     <link
       rel="icon"
       type="image/x-icon"
       href="{{ url_for('static', filename='favicon.ico') }}"
     />
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+    />
+
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
+    />
+
+    <!-- Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
     <!-- Custom CSS -->
     <style>
       :root {
         --primary-color: #4361ee;
         --primary-light: #eef2ff;
+        --primary-dark: #3a56d4;
         --secondary-color: #3f37c9;
         --accent-color: #4cc9f0;
-        --light-color: #f8f9fa;
-        --dark-color: #212529;
-        --success-color: #4bb543;
+        --success-color: #28a745;
         --warning-color: #ffc107;
         --danger-color: #dc3545;
-        --border-radius: 8px;
-        --box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        --transition: all 0.3s ease;
+        --info-color: #17a2b8;
+        --light-color: #f8f9fa;
+        --dark-color: #212529;
+        --gray-100: #f8f9fa;
+        --gray-200: #e9ecef;
+        --gray-300: #dee2e6;
+        --gray-600: #6c757d;
+        --gray-800: #343a40;
+        --border-radius: 0.375rem;
+        --border-radius-lg: 0.5rem;
+        --box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+        --box-shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        --transition: all 0.2s ease-in-out;
       }
 
       body {
-        font-family: "Poppins", sans-serif;
+        font-family: "Inter", sans-serif;
         background-color: #f5f7ff;
         color: var(--dark-color);
         min-height: 100vh;
         display: flex;
         flex-direction: column;
+        line-height: 1.6;
       }
 
+      /* Navbar */
       .navbar {
         background-color: var(--primary-color);
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        padding: 0.8rem 0;
+        box-shadow: var(--box-shadow);
+        padding: 0.75rem 0;
+        position: sticky;
+        top: 0;
+        z-index: 1030;
       }
 
       .navbar-brand {
@@ -67,10 +89,12 @@
         letter-spacing: 0.5px;
         display: flex;
         align-items: center;
+        color: white;
       }
 
       .navbar-brand i {
         margin-right: 0.5rem;
+        font-size: 1.25rem;
       }
 
       .nav-link {
@@ -81,35 +105,52 @@
         transition: var(--transition);
         display: flex;
         align-items: center;
+        color: rgba(255, 255, 255, 0.85);
       }
 
-      .nav-link i {
-        margin-right: 0.5rem;
-      }
-
-      .nav-link:hover {
+      .nav-link:hover,
+      .nav-link:focus {
+        color: white;
         background-color: rgba(255, 255, 255, 0.15);
       }
 
-      .container {
-        max-width: 1400px;
+      .nav-link.active {
+        color: white;
+        background-color: rgba(255, 255, 255, 0.25);
       }
 
-      /* Sidebar styling */
+      .dropdown-menu {
+        border: none;
+        box-shadow: var(--box-shadow);
+        border-radius: var(--border-radius);
+      }
+
+      .dropdown-item {
+        padding: 0.5rem 1.25rem;
+        font-weight: 500;
+      }
+
+      .dropdown-item:hover,
+      .dropdown-item:focus {
+        background-color: var(--primary-light);
+        color: var(--primary-color);
+      }
+
+      /* Sidebar */
       .sidebar {
         background: white;
-        border-right: 1px solid #e9ecef;
-        height: calc(100vh - 56px);
+        border-right: 1px solid var(--gray-200);
+        height: calc(100vh - 60px);
         position: sticky;
-        top: 56px;
+        top: 60px;
         overflow-y: auto;
         transition: all 0.3s;
-        z-index: 1000;
+        z-index: 1020;
       }
 
       .sidebar-header {
-        padding: 1.5rem 1rem;
-        border-bottom: 1px solid #e9ecef;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--gray-200);
       }
 
       .sidebar-menu {
@@ -121,7 +162,7 @@
       }
 
       .sidebar-menu .nav-link {
-        color: #495057;
+        color: var(--gray-800);
         padding: 0.75rem 1.5rem !important;
         border-radius: 0;
         margin: 0;
@@ -140,24 +181,58 @@
       }
 
       .sidebar-menu .nav-link i {
-        font-size: 1.1rem;
+        font-size: 1rem;
         width: 24px;
         text-align: center;
+        color: inherit;
       }
 
+      /* Main Content */
       .main-content {
         flex: 1;
         padding: 2rem;
         background-color: #f5f7ff;
       }
 
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+      }
+
+      .page-title {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 0;
+        position: relative;
+        padding-bottom: 0.75rem;
+      }
+
+      .page-title:after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 60px;
+        height: 4px;
+        background-color: var(--accent-color);
+        border-radius: 2px;
+      }
+
+      /* Cards */
       .card {
         border: none;
-        border-radius: var(--border-radius);
-        box-shadow: var(--box-shadow);
+        border-radius: var(--border-radius-lg);
+        box-shadow: var(--box-shadow-sm);
         transition: var(--transition);
         margin-bottom: 1.5rem;
         overflow: hidden;
+      }
+
+      .card:hover {
+        box-shadow: var(--box-shadow);
+        transform: translateY(-2px);
       }
 
       .card-header {
@@ -165,13 +240,20 @@
         color: white;
         font-weight: 500;
         padding: 1rem 1.5rem;
+        border-bottom: none;
       }
 
+      .card-body {
+        padding: 1.5rem;
+      }
+
+      /* Buttons */
       .btn {
         border-radius: var(--border-radius);
         font-weight: 500;
         padding: 0.5rem 1.25rem;
         transition: var(--transition);
+        letter-spacing: 0.5px;
       }
 
       .btn-primary {
@@ -179,60 +261,35 @@
         border-color: var(--primary-color);
       }
 
-      .btn-primary:hover {
-        background-color: var(--secondary-color);
-        border-color: var(--secondary-color);
+      .btn-primary:hover,
+      .btn-primary:focus {
+        background-color: var(--primary-dark);
+        border-color: var(--primary-dark);
         transform: translateY(-2px);
       }
 
-      .btn-warning {
-        background-color: var(--warning-color);
-        border-color: var(--warning-color);
-        color: var(--dark-color);
+      .btn-outline-primary {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
       }
 
-      .btn-danger {
-        background-color: var(--danger-color);
-        border-color: var(--danger-color);
+      .btn-outline-primary:hover,
+      .btn-outline-primary:focus {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
       }
 
       .btn-sm {
-        padding: 0.25rem 0.75rem;
+        padding: 0.375rem 0.75rem;
         font-size: 0.875rem;
       }
 
-      .table {
-        background-color: white;
-        border-radius: var(--border-radius);
-        overflow: hidden;
-        box-shadow: var(--box-shadow);
-      }
-
-      .table th {
-        background-color: var(--primary-color);
-        color: white;
-        font-weight: 500;
-        padding: 1rem;
-      }
-
-      .table td {
-        padding: 0.75rem 1rem;
-        vertical-align: middle;
-      }
-
-      .table tr:nth-child(even) {
-        background-color: rgba(67, 97, 238, 0.05);
-      }
-
-      .table tr:hover {
-        background-color: rgba(67, 97, 238, 0.1);
-      }
-
+      /* Forms */
       .form-control,
       .form-select {
         border-radius: var(--border-radius);
         padding: 0.75rem 1rem;
-        border: 1px solid #dee2e6;
+        border: 1px solid var(--gray-300);
         transition: var(--transition);
       }
 
@@ -245,42 +302,82 @@
       .form-label {
         font-weight: 500;
         margin-bottom: 0.5rem;
+        color: var(--gray-800);
       }
 
+      .form-check-input:checked {
+        background-color: var(--primary-color);
+        border-color: var(--primary-color);
+      }
+
+      /* Alerts */
       .alert {
         border-radius: var(--border-radius);
         padding: 1rem 1.5rem;
+        border: none;
       }
 
-      .resident-picture {
-        width: 50px;
-        height: 50px;
-        object-fit: cover;
-        border: 2px solid var(--primary-color);
-        border-radius: 50%;
+      /* Tables */
+      .table {
+        background-color: white;
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        box-shadow: var(--box-shadow-sm);
       }
 
+      .table th {
+        background-color: var(--primary-color);
+        color: white;
+        font-weight: 500;
+        padding: 1rem;
+        border-bottom: none;
+      }
+
+      .table td {
+        padding: 0.75rem 1rem;
+        vertical-align: middle;
+        border-top: 1px solid var(--gray-200);
+      }
+
+      .table tr:nth-child(even) {
+        background-color: rgba(67, 97, 238, 0.05);
+      }
+
+      .table tr:hover {
+        background-color: rgba(67, 97, 238, 0.1);
+      }
+
+      /* Badges */
       .badge {
         font-weight: 500;
         padding: 0.5em 0.75em;
+        border-radius: var(--border-radius);
       }
 
-      .page-title {
-        font-weight: 600;
-        color: var(--primary-color);
-        margin-bottom: 1.5rem;
-        position: relative;
-        padding-bottom: 0.5rem;
+      /* Images */
+      .img-thumbnail {
+        border-radius: var(--border-radius);
+        transition: var(--transition);
       }
 
-      .page-title:after {
-        content: "";
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        width: 60px;
-        height: 3px;
-        background-color: var(--accent-color);
+      .img-thumbnail:hover {
+        transform: scale(1.02);
+      }
+
+      /* Animations */
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .fade-in {
+        animation: fadeIn 0.3s ease-out forwards;
       }
 
       /* Custom scrollbar */
@@ -302,20 +399,27 @@
         background: var(--secondary-color);
       }
 
-      /* Animation */
-      @keyframes fadeIn {
-        from {
-          opacity: 0;
-          transform: translateY(10px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
+      /* Footer */
+      .footer {
+        background-color: var(--dark-color);
+        color: white;
+        padding: 2rem 0;
+        margin-top: auto;
       }
 
-      .fade-in {
-        animation: fadeIn 0.3s ease-out forwards;
+      .footer-links a {
+        color: var(--gray-300);
+        text-decoration: none;
+        transition: var(--transition);
+      }
+
+      .footer-links a:hover {
+        color: white;
+      }
+
+      .footer-bottom {
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 1rem;
       }
 
       /* Responsive adjustments */
@@ -324,18 +428,16 @@
           position: fixed;
           left: -280px;
           width: 280px;
+          height: calc(100vh - 60px);
         }
 
         .sidebar.active {
           left: 0;
+          box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
         }
 
         .main-content {
           margin-left: 0;
-        }
-
-        .navbar-toggler {
-          display: block;
         }
       }
 
@@ -344,14 +446,20 @@
           font-size: 1.25rem;
         }
 
-        .table-responsive {
-          border-radius: var(--border-radius);
-          box-shadow: var(--box-shadow);
+        .main-content {
+          padding: 1.5rem;
+        }
+
+        .page-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 1rem;
         }
       }
     </style>
   </head>
   <body>
+    <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark">
       <div class="container">
         <button
@@ -359,17 +467,19 @@
           type="button"
           data-bs-toggle="collapse"
           data-bs-target="#sidebarCollapse"
+          aria-label="Toggle sidebar"
         >
           <span class="navbar-toggler-icon"></span>
         </button>
         <a class="navbar-brand" href="{{ url_for('index') }}">
-          <i class="fas fa-home"></i>PG Management
+          <i class="fas fa-home me-2"></i>PG Management
         </a>
         <button
           class="navbar-toggler"
           type="button"
           data-bs-toggle="collapse"
           data-bs-target="#navbarNav"
+          aria-label="Toggle navigation"
         >
           <span class="navbar-toggler-icon"></span>
         </button>
@@ -383,22 +493,31 @@
                 id="navbarDropdown"
                 role="button"
                 data-bs-toggle="dropdown"
+                aria-expanded="false"
               >
-                <i class="fas fa-user-circle me-1"></i>Account
+                <i class="fas fa-user-circle me-1"></i>
+                <span class="d-inline d-md-none d-lg-inline">Account</span>
               </a>
-              <ul class="dropdown-menu dropdown-menu-end">
+              <ul
+                class="dropdown-menu dropdown-menu-end"
+                aria-labelledby="navbarDropdown"
+              >
                 <li>
                   <a
-                    class="dropdown-item"
+                    class="dropdown-item d-flex align-items-center"
                     href="{{ url_for('pg_details', owner_mobile=session['owner_mobile']) }}"
-                    ><i class="fas fa-cog me-2"></i>Settings</a
                   >
+                    <i class="fas fa-cog me-2"></i>Settings
+                  </a>
                 </li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>
-                  <a class="dropdown-item" href="{{ url_for('logout') }}"
-                    ><i class="fas fa-sign-out-alt me-2"></i>Logout</a
+                  <a
+                    class="dropdown-item d-flex align-items-center"
+                    href="{{ url_for('logout') }}"
                   >
+                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                  </a>
                 </li>
               </ul>
             </li>
@@ -419,6 +538,7 @@
       </div>
     </nav>
 
+    <!-- Main Content -->
     <div class="container-fluid">
       <div class="row">
         <!-- Sidebar -->
@@ -457,6 +577,11 @@
                   href="{{ url_for('manage_rooms', owner_mobile=session['owner_mobile']) }}"
                 >
                   <i class="fas fa-door-open"></i> Manage Rooms
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#" id="sidebarAddResidentBtn">
+                  <i class="fas fa-user-plus"></i> Add Resident
                 </a>
               </li>
               <li class="nav-item">
@@ -520,19 +645,19 @@
         </div>
         {% endif %}
 
-        <!-- Main Content -->
+        <!-- Main Content Area -->
         <main
           class="{% if 'owner_mobile' in session %}col-lg-10 col-md-9{% else %}col-12{% endif %} ms-sm-auto main-content"
         >
           {% with messages = get_flashed_messages(with_categories=true) %} {% if
           messages %} {% for category, message in messages %}
           <div
-            class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show"
+            class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show"
             role="alert"
           >
             <div class="d-flex align-items-center">
               <i
-                class="fas {{ 'fa-check-circle' if category == 'success' else 'fa-exclamation-circle' }} me-2"
+                class="fas {{ 'fa-check-circle' if category == 'success' else 'fa-exclamation-circle' if category == 'danger' else 'fa-exclamation-triangle' if category == 'warning' else 'fa-info-circle' }} me-2"
               ></i>
               <span>{{ message }}</span>
             </div>
@@ -540,6 +665,7 @@
               type="button"
               class="btn-close"
               data-bs-dismiss="alert"
+              aria-label="Close"
             ></button>
           </div>
           {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock
@@ -549,71 +675,87 @@
     </div>
 
     <!-- Footer -->
-    <footer class="bg-dark text-white py-4 mt-auto">
+    <footer class="footer">
       <div class="container">
         <div class="row">
-          <div class="col-md-6">
-            <h5>PG Management System</h5>
+          <div class="col-lg-4 mb-4 mb-lg-0">
+            <h5 class="mb-3">
+              <i class="fas fa-home me-2"></i>PG Management System
+            </h5>
             <p class="text-muted">
               A comprehensive solution for managing your PG properties
-              efficiently.
+              efficiently with modern tools and analytics.
             </p>
+            <div class="social-links mt-3">
+              <a href="#" class="text-white me-2"
+                ><i class="fab fa-facebook-f"></i
+              ></a>
+              <a href="#" class="text-white me-2"
+                ><i class="fab fa-twitter"></i
+              ></a>
+              <a href="#" class="text-white me-2"
+                ><i class="fab fa-instagram"></i
+              ></a>
+              <a href="#" class="text-white"
+                ><i class="fab fa-linkedin-in"></i
+              ></a>
+            </div>
           </div>
-          <div class="col-md-3">
-            <h5>Quick Links</h5>
-            <ul class="list-unstyled">
-              <li>
-                <a
-                  href="{{ url_for('index') }}"
-                  class="text-decoration-none text-muted"
-                  >Home</a
-                >
-              </li>
-              <li>
-                <a href="#" class="text-decoration-none text-muted">About</a>
-              </li>
-              <li>
-                <a href="#" class="text-decoration-none text-muted">Contact</a>
-              </li>
+          <div class="col-lg-2 col-md-6 mb-4 mb-md-0">
+            <h5 class="mb-3">Quick Links</h5>
+            <ul class="list-unstyled footer-links">
+              <li class="mb-2"><a href="{{ url_for('index') }}">Home</a></li>
+              <li class="mb-2"><a href="#">Features</a></li>
+              <li class="mb-2"><a href="#">Pricing</a></li>
+              <li class="mb-2"><a href="#">About Us</a></li>
+              <li><a href="#">Contact</a></li>
             </ul>
           </div>
-          <div class="col-md-3">
-            <h5>Connect</h5>
-            <ul class="list-unstyled">
-              <li>
-                <a href="#" class="text-decoration-none text-muted"
-                  ><i class="fab fa-facebook me-2"></i>Facebook</a
-                >
-              </li>
-              <li>
-                <a href="#" class="text-decoration-none text-muted"
-                  ><i class="fab fa-twitter me-2"></i>Twitter</a
-                >
-              </li>
-              <li>
-                <a href="#" class="text-decoration-none text-muted"
-                  ><i class="fab fa-instagram me-2"></i>Instagram</a
-                >
-              </li>
+          <div class="col-lg-2 col-md-6 mb-4 mb-md-0">
+            <h5 class="mb-3">Resources</h5>
+            <ul class="list-unstyled footer-links">
+              <li class="mb-2"><a href="#">Documentation</a></li>
+              <li class="mb-2"><a href="#">Help Center</a></li>
+              <li class="mb-2"><a href="#">Tutorials</a></li>
+              <li><a href="#">API</a></li>
             </ul>
+          </div>
+          <div class="col-lg-4 col-md-12">
+            <h5 class="mb-3">Newsletter</h5>
+            <p class="text-muted">
+              Subscribe to get updates on new features and tips.
+            </p>
+            <form class="mt-3">
+              <div class="input-group mb-3">
+                <input
+                  type="email"
+                  class="form-control"
+                  placeholder="Your email"
+                  aria-label="Your email"
+                />
+                <button class="btn btn-primary" type="submit">Subscribe</button>
+              </div>
+            </form>
           </div>
         </div>
-        <hr class="my-4 bg-secondary" />
-        <div class="row">
-          <div class="col-md-6">
+        <div class="row footer-bottom">
+          <div class="col-md-6 text-center text-md-start">
             <p class="mb-0">
               &copy; 2023 PG Management System. All rights reserved.
             </p>
           </div>
-          <div class="col-md-6 text-md-end">
-            <p class="mb-0">Version 1.0.0</p>
+          <div class="col-md-6 text-center text-md-end">
+            <p class="mb-0">
+              <a href="#" class="text-white me-3">Privacy Policy</a>
+              <a href="#" class="text-white">Terms of Service</a>
+            </p>
           </div>
         </div>
       </div>
     </footer>
 
     <!-- Bootstrap 5 JS and dependencies -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script>
       // Toggle sidebar on mobile
@@ -636,6 +778,50 @@
         navLinks.forEach((link) => {
           if (link.getAttribute("href") === currentPath) {
             link.classList.add("active");
+          }
+        });
+
+        // Add Resident button functionality from sidebar
+        const sidebarAddResidentBtn = document.querySelector(
+          "#sidebarAddResidentBtn"
+        );
+        if (sidebarAddResidentBtn) {
+          sidebarAddResidentBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+
+            // Check if we're on the residents page
+            if (window.location.pathname.includes("manage_residents")) {
+              // If already on residents page, trigger the existing add resident button
+              const toggleFormBtn = document.querySelector("#toggleFormBtn");
+              if (toggleFormBtn) {
+                toggleFormBtn.click();
+              }
+            } else {
+              // If not on residents page, redirect to residents page with a flag
+              window.location.href =
+                "{{ url_for('manage_residents', owner_mobile=session['owner_mobile']) }}?show_form=true";
+            }
+          });
+        }
+
+        // Check for show_form parameter on page load
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("show_form") === "true") {
+          const toggleFormBtn = document.querySelector("#toggleFormBtn");
+          if (toggleFormBtn) {
+            toggleFormBtn.click();
+          }
+        }
+
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener("click", function (e) {
+          if (window.innerWidth < 992) {
+            if (
+              !sidebar.contains(e.target) &&
+              !sidebarToggler.contains(e.target)
+            ) {
+              sidebar.classList.remove("active");
+            }
           }
         });
       });

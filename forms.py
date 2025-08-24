@@ -26,8 +26,16 @@ class PGForm(FlaskForm):
     security_amount = FloatField('Security Amount', validators=[DataRequired()])
     no_of_floors = IntegerField('Number of Floors', validators=[DataRequired(), NumberRange(min=1)])
 
-    owner_pan = FileField('Owner PAN Card', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
+    document_type = SelectField('Document Type',
+        choices=[('', 'Select Document'), ('aadhar', 'Aadhaar Card'), ('pan', 'PAN Card'),
+                 ('passport', 'Passport'), ('other', 'Other')],
+        validators=[Optional()])
+
     owner_aadhar = FileField('Owner Aadhaar Card', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
+    owner_pan = FileField('Owner PAN Card', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
+    owner_passport = FileField('Owner Passport', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
+    owner_other_doc = FileField('Other Document', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg', 'pdf'])])
+
 
     pg_logo = FileField('PG Logo', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg'])])
     pg_banner = FileField('PG Banner', validators=[Optional(), FileAllowed(['jpg', 'png', 'jpeg'])])
@@ -93,3 +101,33 @@ class ResetPasswordForm(FlaskForm):
     new_password = PasswordField('New Password', validators=[DataRequired(), Length(min=6)])
     confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('new_password')])
     submit = SubmitField('Reset Password')
+    
+class MenuForm(FlaskForm):
+    menu_type = SelectField('Menu Type', choices=[
+        ('', 'Select Menu Type'),
+        ('regular', 'Regular Day'),
+        ('upcoming', 'Upcoming Day'),
+        ('special', 'Special Occasion')
+    ], validators=[DataRequired()])
+    day = SelectField('Day', choices=[
+        ('', 'Select Day'),
+        ('Monday', 'Monday'),
+        ('Tuesday', 'Tuesday'),
+        ('Wednesday', 'Wednesday'),
+        ('Thursday', 'Thursday'),
+        ('Friday', 'Friday'),
+        ('Saturday', 'Saturday'),
+        ('Sunday', 'Sunday')
+    ], validators=[Optional()])
+    specific_date = DateField('Specific Date', format='%Y-%m-%d', validators=[Optional()])
+    occasion = StringField('Occasion', validators=[Optional()])
+    meal_type = SelectField('Meal Type', choices=[
+        ('', 'Select Meal Type'),
+        ('Veg', 'Vegetarian'),
+        ('Non-Veg', 'Non-Vegetarian')
+    ], validators=[DataRequired()])
+    breakfast = StringField('Breakfast', validators=[DataRequired()])
+    lunch = StringField('Lunch', validators=[DataRequired()])
+    dinner = StringField('Dinner', validators=[DataRequired()])
+    sweets = StringField('Sweets', validators=[Optional()])
+    submit = SubmitField('Save Menu')

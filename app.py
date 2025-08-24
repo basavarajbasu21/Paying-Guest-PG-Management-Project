@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
 from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments
-from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm, ResetPasswordForm
+from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm, ResetPasswordForm, MenuForm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from io import BytesIO
@@ -17,10 +17,11 @@ from reportlab.lib import colors
 import os
 import json
 import logging
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from dateutil import parser
 from dateutil.relativedelta import relativedelta
 from sqlalchemy.sql import func
+from sqlalchemy import case
 from flask import jsonify
 from dateutil import parser
 from calendar import month_name
@@ -29,12 +30,16 @@ from dateutil.relativedelta import relativedelta
 from itsdangerous import URLSafeTimedSerializer
 import pandas as pd
 from collections import defaultdict
+from flask_wtf.csrf import CSRFProtect
+
 
 
 app = Flask(__name__)
 app.config.from_object(Config)
 db.init_app(app)
 mail = Mail(app)
+csrf = CSRFProtect(app)  # Add CSRF protection
+
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -81,16 +86,17 @@ def save_file(file, resident_name, document_type, date_of_join, contact_no):
 def save_pg_file(file, pg_name, owner_mobile, folder_type):
     try:
         if file and hasattr(file, 'filename') and file.filename:
-            base_folder = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(pg_name.replace(" ", "_")))
-            target_folder = os.path.join(base_folder, folder_type)
-            os.makedirs(target_folder, exist_ok=True)
+            base_folder = os.path.join(app.root_path, 'static', 'uploads', secure_filename(pg_name.replace(" ", "_")), folder_type)
+            os.makedirs(base_folder, exist_ok=True)
+
             filename = secure_filename(file.filename)
-            file_path = os.path.join(target_folder, filename)
+            file_path = os.path.join(base_folder, filename)
             file.save(file_path)
-            return file_path
+
+            return os.path.relpath(file_path, start=os.path.join(app.root_path, 'static')).replace("\\", "/")
         return None
     except Exception as e:
-        logger.error(f"File save error: {str(e)}")
+        app.logger.error(f"File save error: {str(e)}")
         return None
 
 
@@ -293,6 +299,101 @@ def generate_full_invoice_pdf(pg, resident, full_invoice):
     c.save()
     buffer.seek(0)
     return buffer
+
+def weekday_name_to_index(name):
+    """Monday=0 ... Sunday=6"""
+    mapping = {
+        'Monday': 0, 'Tuesday': 1, 'Wednesday': 2, 'Thursday': 3,
+        'Friday': 4, 'Saturday': 5, 'Sunday': 6
+    }
+    return mapping.get(name)
+
+def expand_regular_menus_to_dates(regular_menus, start_date=None, days=30):
+    """
+    regular_menus: list of MealMenu objects that have .day set (weekday name)
+    Returns list of dicts with date + merged menu fields for each matching date
+    """
+    start = start_date or date.today()
+    end = start + timedelta(days=days - 1)
+    # build a mapping of weekday (0-6) -> list of menu objects for that weekday
+    wk_map = {}
+    for m in regular_menus:
+        if not m.day:
+            continue
+        idx = weekday_name_to_index(m.day)
+        if idx is None:
+            continue
+        wk_map.setdefault(idx, []).append(m)
+
+    results = []
+    # loop each date in range and attach menus for that weekday
+    current = start
+    while current <= end:
+        w = current.weekday()  # 0..6
+        if w in wk_map:
+            for m in wk_map[w]:
+                results.append({
+                    'date': current,
+                    'menu_id': m.menu_id,
+                    'meal_type': m.meal_type,
+                    'breakfast_veg': m.breakfast_veg,
+                    'breakfast_nonveg': m.breakfast_nonveg,
+                    'lunch_veg': m.lunch_veg,
+                    'lunch_nonveg': m.lunch_nonveg,
+                    'dinner_veg': m.dinner_veg,
+                    'dinner_nonveg': m.dinner_nonveg,
+                    'sweets': m.sweets,
+                    'source_type': 'regular',
+                    'source_day': m.day
+                })
+        current += timedelta(days=1)
+    return results
+
+def get_upcoming_menus_for_pg(pg_id, days=30):
+    """
+    Combine special menus (specific_date) and expanded regular menus into a
+    single list sorted by date for the next `days` days.
+    """
+    # fetch special menus in date range
+    today = date.today()
+    end = today + timedelta(days=days - 1)
+
+    special = MealMenu.query.filter(
+        MealMenu.pg_id == pg_id,
+        MealMenu.menu_type == 'special',
+        MealMenu.specific_date >= today,
+        MealMenu.specific_date <= end
+    ).order_by(MealMenu.specific_date).all()
+
+    # fetch all regular menus for this pg
+    regular = MealMenu.query.filter(
+        MealMenu.pg_id == pg_id,
+        MealMenu.menu_type == 'regular'
+    ).all()
+
+    expanded_regular = expand_regular_menus_to_dates(regular, start_date=today, days=days)
+
+    # transform special into same dict shape
+    special_list = []
+    for s in special:
+        special_list.append({
+            'date': s.specific_date,
+            'menu_id': s.menu_id,
+            'meal_type': s.meal_type,
+            'breakfast_veg': s.breakfast_veg,
+            'breakfast_nonveg': s.breakfast_nonveg,
+            'lunch_veg': s.lunch_veg,
+            'lunch_nonveg': s.lunch_nonveg,
+            'dinner_veg': s.dinner_veg,
+            'dinner_nonveg': s.dinner_nonveg,
+            'sweets': s.sweets,
+            'source_type': 'special',
+            'occasion': s.occasion
+        })
+
+    combined = expanded_regular + special_list
+    combined.sort(key=lambda x: x['date'])
+    return combined
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -682,27 +783,25 @@ def index():
 def pg_details(owner_mobile):
     if 'owner_mobile' not in session:
         return redirect(url_for('login'))
-    
+
     pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
     if not pg:
         flash('PG not found.', 'danger')
         return redirect(url_for('index'))
-    
+
     form = PGForm(obj=pg)
-    
-    # Parse sharing_prices for display
-    sharing_prices = {}
+
+    # Load existing sharing prices
     try:
-        sharing_prices = json.loads(pg.sharing_prices) if pg.sharing_prices else {}
-        form.sharing_count.data = len(sharing_prices) if isinstance(sharing_prices, dict) else 0
-    except json.JSONDecodeError:
-        logger.error(f"Error decoding sharing_prices for PG {pg.pg_name}")
-        form.sharing_count.data = 0
-        flash('Error loading sharing prices.', 'danger')
+        sharing_prices = json.loads(pg.sharing_prices) if getattr(pg, 'sharing_prices', None) else {}
+        form.sharing_count.data = len(sharing_prices) if isinstance(sharing_prices, dict) else form.sharing_count.data
+    except Exception:
+        sharing_prices = {}
+        form.sharing_count.data = form.sharing_count.data
 
     if form.validate_on_submit():
         try:
-            # Update PG details
+            # ---- textual fields (explicit assignments) ----
             pg.owner_name = form.owner_name.data
             pg.pg_name = form.pg_name.data
             pg.address = form.address.data
@@ -710,78 +809,153 @@ def pg_details(owner_mobile):
             pg.pincode = form.pincode.data
             pg.district = form.district.data
             pg.state = form.state.data
-            pg.google_map_link = form.google_map_link.data
+            pg.google_map_link = form.google_map_link.data or pg.google_map_link
+
             pg.manager_mobile = form.manager_mobile.data
             pg.manager_name = form.manager_name.data
             pg.manager_email = form.manager_email.data
+
             pg.pg_for = form.pg_for.data
             pg.accommodation_type = form.accommodation_type.data
             pg.advance_amount = form.advance_amount.data
             pg.security_amount = form.security_amount.data
             pg.no_of_floors = form.no_of_floors.data
-            pg.is_active = form.is_active.data
+            pg.is_active = form.is_active.data if form.is_active.data is not None else pg.is_active
 
-            # Log form data for debugging
-            logger.info(f"Form data: {request.form}")
-
-            # Handle sharing_prices
-            sharing_count = form.sharing_count.data
+            # ---- sharing prices ----
+            sharing_count = form.sharing_count.data or 0
             new_sharing_prices = {}
             for i in range(1, sharing_count + 1):
-                price_key = f"sharing_price_{i}"
-                price = request.form.get(price_key, 0)
+                raw = request.form.get(f"sharing_price_{i}", "")
                 try:
-                    new_sharing_prices[f"{i}-sharing"] = float(price) if price else 0.0
+                    new_sharing_prices[f"{i}-sharing"] = float(raw) if raw != "" else 0.0
                 except ValueError:
-                    logger.warning(f"Invalid price for {price_key}: {price}")
                     new_sharing_prices[f"{i}-sharing"] = 0.0
             pg.sharing_prices = json.dumps(new_sharing_prices)
-            logger.info(f"Updated sharing_prices: {pg.sharing_prices}")
 
-            # Handle file uploads
-            if form.owner_pan.data:
-                pg.owner_pan_path = save_pg_file(form.owner_pan.data, pg.pg_name, owner_mobile, 'owner_documents')
-            if form.owner_aadhar.data:
-                pg.owner_aadhar_path = save_pg_file(form.owner_aadhar.data, pg.pg_name, owner_mobile, 'owner_documents')
-            if form.pg_logo.data:
-                pg.pg_logo_path = save_pg_file(form.pg_logo.data, pg.pg_name, owner_mobile, 'pg_images')
-            if form.pg_banner.data:
-                pg.pg_banner_path = save_pg_file(form.pg_banner.data, pg.pg_name, owner_mobile, 'pg_images')
-            if form.pg_images.data:
-                pg_images_folder = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(pg.pg_name.replace(" ", "_")), 'pg_images')
-                pg.pg_images_folder = pg_images_folder
-                for img in form.pg_images.data:
-                    save_pg_file(img, pg.pg_name, owner_mobile, 'pg_images')
+            # ---- DOCUMENTS: handle both explicit form fields and legacy 'document_file' upload ----
+            selected_doc_type = (form.document_type.data or "").strip() if hasattr(form, 'document_type') else None
 
-            # Update password only if provided
+            # prefer named fields if present
+            if hasattr(form, 'owner_aadhar') and form.owner_aadhar.data:
+                path = save_pg_file(form.owner_aadhar.data, pg.pg_name, owner_mobile, 'documents/aadhar')
+                setattr(pg, 'owner_aadhar_path', path)
+                selected_doc_type = 'aadhar'
+            if hasattr(form, 'owner_pan') and form.owner_pan.data:
+                path = save_pg_file(form.owner_pan.data, pg.pg_name, owner_mobile, 'documents/pan')
+                setattr(pg, 'owner_pan_path', path)
+                selected_doc_type = 'pan'
+            if hasattr(form, 'owner_passport') and form.owner_passport.data:
+                path = save_pg_file(form.owner_passport.data, pg.pg_name, owner_mobile, 'documents/passport')
+                setattr(pg, 'owner_passport_path', path)
+                selected_doc_type = 'passport'
+            if hasattr(form, 'owner_other_doc') and form.owner_other_doc.data:
+                path = save_pg_file(form.owner_other_doc.data, pg.pg_name, owner_mobile, 'documents/other')
+                setattr(pg, 'owner_other_doc_path', path)
+                selected_doc_type = 'other'
+
+            # fallback: if somebody used a single file input named 'document_file' in older templates
+            if 'document_file' in request.files:
+                f = request.files.get('document_file')
+                if f and getattr(f, 'filename', ''):
+                    dtype = selected_doc_type or 'other'
+                    folder = f"documents/{dtype}"
+                    path = save_pg_file(f, pg.pg_name, owner_mobile, folder)
+                    # write into the appropriate DB column
+                    if dtype == 'aadhar':
+                        setattr(pg, 'owner_aadhar_path', path)
+                    elif dtype == 'pan':
+                        setattr(pg, 'owner_pan_path', path)
+                    elif dtype == 'passport':
+                        setattr(pg, 'owner_passport_path', path)
+                    else:
+                        setattr(pg, 'owner_other_doc_path', path)
+                    selected_doc_type = dtype
+
+            # persist the chosen document type (if available)
+            if selected_doc_type:
+                setattr(pg, 'document_type', selected_doc_type)
+
+            # ---- Branding ----
+            if hasattr(form, 'pg_logo') and form.pg_logo.data:
+                pg.pg_logo_path = save_pg_file(form.pg_logo.data, pg.pg_name, owner_mobile, 'logo')
+            if hasattr(form, 'pg_banner') and form.pg_banner.data:
+                pg.pg_banner_path = save_pg_file(form.pg_banner.data, pg.pg_name, owner_mobile, 'banner')
+
+            # ---- Gallery images ----
+            if hasattr(form, 'pg_images') and form.pg_images.data:
+                # set images folder relative path e.g. uploads/PG_Name/photos
+                photos_rel = os.path.join('uploads', secure_filename(pg.pg_name.replace(" ", "_")), 'photos').replace("\\", "/")
+                pg.pg_images_folder = photos_rel
+
+                abs_photos_folder = os.path.join(app.root_path, 'static', photos_rel)
+                os.makedirs(abs_photos_folder, exist_ok=True)
+
+                for uploaded in form.pg_images.data:
+                    if uploaded and getattr(uploaded, 'filename', ''):
+                        save_pg_file(uploaded, pg.pg_name, owner_mobile, 'photos')
+
+            # ---- Password update (only if provided) ----
             if form.password.data:
                 pg.password = generate_password_hash(form.password.data)
 
             db.session.commit()
             flash('PG details updated successfully!', 'success')
-            logger.info(f"PG {pg.pg_name} updated successfully with sharing_prices: {pg.sharing_prices}")
-            return redirect(url_for('index'))
+            return redirect(url_for('pg_details', owner_mobile=owner_mobile))
+
         except Exception as e:
             db.session.rollback()
-            logger.error(f"Error updating PG details: {str(e)}")
+            logger.error(f"Error updating PG details: {e}", exc_info=True)
             flash(f'Error updating PG details: {str(e)}', 'danger')
-    else:
-        if form.errors:
-            logger.error(f"Form validation failed: {form.errors}")
-            flash(f"Form validation failed: {form.errors}", 'danger')
 
-    # Fetch pg_images for display
+    # --- Prepare gallery list (exclude logo/banner files) ---
     pg_images = []
-    if pg.pg_images_folder:
-        try:
-            pg_images = [
-                os.path.join(pg.pg_images_folder, f) for f in os.listdir(pg.pg_images_folder)
-                if os.path.isfile(os.path.join(pg.pg_images_folder, f))
-            ]
-        except Exception as e:
-            logger.error(f"Error loading PG images: {str(e)}")
+    try:
+        folder_rel = getattr(pg, 'pg_images_folder', None)
+        if folder_rel:
+            abs_folder = os.path.join(app.root_path, 'static', folder_rel)
+            if os.path.exists(abs_folder):
+                exclude = set()
+                if getattr(pg, 'pg_logo_path', None):
+                    exclude.add(os.path.basename(pg.pg_logo_path))
+                if getattr(pg, 'pg_banner_path', None):
+                    exclude.add(os.path.basename(pg.pg_banner_path))
 
-    return render_template('pg_details.html', form=form, pg=pg, pg_images=pg_images, sharing_prices=sharing_prices)
+                for fname in os.listdir(abs_folder):
+                    if fname.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
+                        if fname in exclude:
+                            continue
+                        pg_images.append(f"{folder_rel}/{fname}".replace("\\", "/"))
+    except Exception:
+        logger.exception("Failed to build pg_images list")
+
+    # --- Owner document to show (based on pg.document_type) ---
+    owner_document_path = None
+    doc_type_val = getattr(pg, 'document_type', None)
+    if doc_type_val:
+        doc_map = {
+            'aadhar': getattr(pg, 'owner_aadhar_path', None),
+            'pan': getattr(pg, 'owner_pan_path', None),
+            'passport': getattr(pg, 'owner_passport_path', None),
+            'other': getattr(pg, 'owner_other_doc_path', None)
+        }
+        owner_document_path = doc_map.get(doc_type_val)
+
+    # Ensure paths are safe for url_for('static', filename=...)
+    def to_rel(p):
+        return p.replace("\\", "/") if p else None
+
+    return render_template(
+        'pg_details.html',
+        form=form,
+        pg=pg,
+        sharing_prices=sharing_prices,
+        pg_images=pg_images,
+        owner_document_path=to_rel(owner_document_path),
+        pg_logo_path=to_rel(getattr(pg, 'pg_logo_path', None)),
+        pg_banner_path=to_rel(getattr(pg, 'pg_banner_path', None))
+    )
+
 
 @app.route('/pg/<owner_mobile>/edit', methods=['GET', 'POST'])
 def edit_pg(owner_mobile):
@@ -1802,22 +1976,6 @@ def announcements(owner_mobile):
         flash('Error loading announcements.', 'danger')
         return redirect(url_for('index'))
 
-@app.route('/pg/<owner_mobile>/menu')
-def menu(owner_mobile):
-    if 'owner_mobile' not in session:
-        return redirect(url_for('login'))
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            flash('PG not found.', 'danger')
-            return "PG not found", 404
-        menus = MealMenu.query.filter_by(pg_id=pg.pg_id).all()
-        return render_template('menu.html', owner_mobile=owner_mobile, menus=menus)
-    except Exception as e:
-        logger.error(f"Menu error: {str(e)}")
-        flash('Error loading menu.', 'danger')
-        return redirect(url_for('index'))
-
 @app.route('/pg/<owner_mobile>/dashboard')
 def dashboard(owner_mobile):
     if 'owner_mobile' not in session:
@@ -2326,6 +2484,168 @@ def update_leaving_date(owner_mobile, resident_id):
         db.session.rollback()
         logger.error(f"Update leaving date error: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/pg/<owner_mobile>/menu', methods=['GET'])
+def menu(owner_mobile):
+    """Show menu page for a specific PG, by owner_mobile in URL."""
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+
+    if session['owner_mobile'] != owner_mobile:
+        flash("You are not authorized to view this PG's menu.", "danger")
+        return redirect(url_for('index'))
+
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    if not pg:
+        flash('PG not found', 'danger')
+        return redirect(url_for('index'))
+
+    regular_menus = MealMenu.query.filter_by(pg_id=pg.pg_id, menu_type='regular').order_by(MealMenu.day).all()
+    special_menus = MealMenu.query.filter_by(pg_id=pg.pg_id, menu_type='special').order_by(MealMenu.specific_date).all()
+    upcoming_menus = get_upcoming_menus_for_pg(pg.pg_id, days=30)
+
+    return render_template(
+        'menu.html',
+        date=date,
+        pgs=[pg],
+        regular_menus=regular_menus,
+        special_menus=special_menus,
+        upcoming_menus=upcoming_menus
+    )
+
+@app.route('/pg/<owner_mobile>/add_menu', methods=['POST'])
+def add_menu(owner_mobile):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    if not pg:
+        flash('PG not found.', 'danger')
+        return redirect(url_for('index'))
+
+    try:
+        menu_id = request.form.get('menu_id')
+        menu_type = request.form.get('menu_type')
+        meal_type = request.form.get('meal_type')
+        sweets = request.form.get('sweets', '').strip()
+
+        # Extract breakfast, lunch, dinner depending on meal_type
+        if meal_type == 'Both':
+            breakfast_veg = request.form.get('breakfast_veg', '').strip()
+            breakfast_nonveg = request.form.get('breakfast_nonveg', '').strip()
+            lunch_veg = request.form.get('lunch_veg', '').strip()
+            lunch_nonveg = request.form.get('lunch_nonveg', '').strip()
+            dinner_veg = request.form.get('dinner_veg', '').strip()
+            dinner_nonveg = request.form.get('dinner_nonveg', '').strip()
+        else:
+            single_b = request.form.get('breakfast_single', '').strip()
+            single_l = request.form.get('lunch_single', '').strip()
+            single_d = request.form.get('dinner_single', '').strip()
+
+            breakfast_veg = single_b if meal_type == 'Veg' else None
+            breakfast_nonveg = single_b if meal_type == 'Non-Veg' else None
+            lunch_veg = single_l if meal_type == 'Veg' else None
+            lunch_nonveg = single_l if meal_type == 'Non-Veg' else None
+            dinner_veg = single_d if meal_type == 'Veg' else None
+            dinner_nonveg = single_d if meal_type == 'Non-Veg' else None
+
+        # Special handling for menu type
+        day = None
+        specific_date = None
+        occasion = None
+
+        if menu_type == 'regular':
+            weekdays = request.form.getlist('weekdays')
+            if not weekdays:
+                flash('Please select at least one weekday for regular menu.', 'danger')
+                return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+
+            for wd in weekdays:
+                new_menu = MealMenu(
+                    pg_id=pg.pg_id,
+                    menu_type='regular',
+                    day=wd,
+                    meal_type=meal_type,
+                    breakfast_veg=breakfast_veg,
+                    breakfast_nonveg=breakfast_nonveg,
+                    lunch_veg=lunch_veg,
+                    lunch_nonveg=lunch_nonveg,
+                    dinner_veg=dinner_veg,
+                    dinner_nonveg=dinner_nonveg,
+                    sweets=sweets
+                )
+                db.session.add(new_menu)
+
+        elif menu_type == 'special':
+            date_str = request.form.get('specific_date', '').strip()
+            occasion = request.form.get('occasion', '').strip()
+
+            if not date_str:
+                flash("Please select a date for the special occasion.", "danger")
+                return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+
+            try:
+                specific_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+            except ValueError:
+                flash("Invalid date format for special occasion.", "danger")
+                return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+
+            new_menu = MealMenu(
+                pg_id=pg.pg_id,
+                menu_type='special',
+                specific_date=specific_date,
+                occasion=occasion,
+                meal_type=meal_type,
+                breakfast_veg=breakfast_veg,
+                breakfast_nonveg=breakfast_nonveg,
+                lunch_veg=lunch_veg,
+                lunch_nonveg=lunch_nonveg,
+                dinner_veg=dinner_veg,
+                dinner_nonveg=dinner_nonveg,
+                sweets=sweets
+            )
+            db.session.add(new_menu)
+
+        db.session.commit()
+        flash('Menu saved successfully!', 'success')
+
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error saving menu: {str(e)}', 'danger')
+
+    return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+
+
+@app.route('/pg/<owner_mobile>/menu/delete/<int:menu_id>', methods=['POST'])
+def delete_menu(owner_mobile, menu_id):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+
+    if session['owner_mobile'] != owner_mobile:
+        flash("You are not authorized to delete menu for this PG.", "danger")
+        return redirect(url_for('index'))
+
+    try:
+        mm = MealMenu.query.get(menu_id)
+        if not mm:
+            flash('Menu not found.', 'warning')
+            return redirect(url_for('menu', owner_mobile=owner_mobile))
+
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if mm.pg_id != pg.pg_id:
+            flash('You are not authorized to delete this menu.', 'danger')
+            return redirect(url_for('menu', owner_mobile=owner_mobile))
+
+        db.session.delete(mm)
+        db.session.commit()
+        flash('Menu deleted.', 'success')
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Error deleting menu")
+        flash('Error deleting menu.', 'danger')
+
+    return redirect(url_for('menu', owner_mobile=owner_mobile))
+
 
 @app.errorhandler(Exception)
 def handle_error(error):

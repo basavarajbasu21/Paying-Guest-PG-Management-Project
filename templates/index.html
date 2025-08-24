@@ -1,58 +1,124 @@
-{% extends "base.html" %} {% block content %}
-<div class="container-fluid px-4 py-4">
-  {% if pgs %} {% set pg = pgs[0] %}
+{% extends "base.html" %} {% block title %}Dashboard - {{ pg.pg_name if pg else
+'PG Management' }}{% endblock %} {% block content %}
+<div class="container-fluid fade-in">
   <!-- Header Section -->
-  <div class="text-center mb-5">
-    <h1 class="display-5 fw-bold text-gradient-primary">
-      Welcome to {{ pg.pg_name }}!
-    </h1>
-    <p class="lead text-muted">
-      Your comprehensive dashboard for efficient PG management
-    </p>
+  <div class="page-header mb-4">
+    <h2 class="page-title">
+      <i class="fas fa-tachometer-alt me-2"></i>Dashboard - {{ pg.pg_name if pg
+      else 'Overview' }}
+    </h2>
+    <div class="btn-group">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary dropdown-toggle"
+        data-bs-toggle="dropdown"
+      >
+        <i class="fas fa-calendar-alt me-1"></i> This Month
+      </button>
+      <ul class="dropdown-menu">
+        <li><a class="dropdown-item" href="#">This Week</a></li>
+        <li><a class="dropdown-item" href="#">This Month</a></li>
+        <li><a class="dropdown-item" href="#">This Quarter</a></li>
+        <li><a class="dropdown-item" href="#">This Year</a></li>
+      </ul>
+    </div>
   </div>
+
+  {% if pgs %} {% set pg = pgs[0] %}
 
   <!-- Stats Cards -->
   <div class="row mb-4 g-4">
-    <div class="col-md-4">
-      <div class="card stat-card bg-primary bg-opacity-10 border-0">
+    <!-- Total Rooms -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card stat-card">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div>
               <h6 class="text-uppercase text-muted mb-2">Total Rooms</h6>
               <h3 class="mb-0">{{ total_rooms }}</h3>
+              <p class="text-muted mb-0">
+                <span class="text-success"
+                  ><i class="fas fa-caret-up me-1"></i>2.5%</span
+                >
+                from last month
+              </p>
             </div>
-            <div class="icon-shape bg-primary text-white rounded-circle">
+            <div class="icon-shape bg-primary-light text-primary rounded-3">
               <i class="fas fa-door-open"></i>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <div class="col-md-4">
-      <div class="card stat-card bg-success bg-opacity-10 border-0">
+
+    <!-- Available Beds -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card stat-card">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div>
               <h6 class="text-uppercase text-muted mb-2">Available Beds</h6>
               <h3 class="mb-0">{{ total_available_beds }}</h3>
+              <p class="text-muted mb-0">
+                <span class="text-success"
+                  ><i class="fas fa-caret-up me-1"></i>5.3%</span
+                >
+                availability
+              </p>
             </div>
-            <div class="icon-shape bg-success text-white rounded-circle">
+            <div class="icon-shape bg-success-light text-success rounded-3">
               <i class="fas fa-bed"></i>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <div class="col-md-4">
-      <div class="card stat-card bg-warning bg-opacity-10 border-0">
+
+    <!-- Occupied Beds -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card stat-card">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div>
               <h6 class="text-uppercase text-muted mb-2">Occupied Beds</h6>
               <h3 class="mb-0">{{ total_occupied_beds }}</h3>
+              <p class="text-muted mb-0">
+                <span class="text-success"
+                  ><i class="fas fa-caret-up me-1"></i>3.1%</span
+                >
+                occupancy
+              </p>
             </div>
-            <div class="icon-shape bg-warning text-white rounded-circle">
+            <div class="icon-shape bg-warning-light text-warning rounded-3">
               <i class="fas fa-user-friends"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Occupancy Rate -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card stat-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-uppercase text-muted mb-2">Occupancy Rate</h6>
+              <h3 class="mb-0">
+                {% if (total_occupied_beds + total_available_beds) > 0 %} {{
+                ((total_occupied_beds/(total_occupied_beds +
+                total_available_beds))*100)|round(1) }}% {% else %} 0% {% endif
+                %}
+              </h3>
+              <p class="text-muted mb-0">
+                <span class="text-success"
+                  ><i class="fas fa-caret-up me-1"></i>1.8%</span
+                >
+                from last month
+              </p>
+            </div>
+            <div class="icon-shape bg-info-light text-info rounded-3">
+              <i class="fas fa-chart-line"></i>
             </div>
           </div>
         </div>
@@ -63,9 +129,11 @@
   <div class="row g-4">
     <!-- PG Details Card -->
     <div class="col-lg-6">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pb-0">
-          <h2 class="h5 mb-0">PG Details</h2>
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-0">
+            <i class="fas fa-info-circle me-2"></i>PG Details
+          </h5>
         </div>
         <div class="card-body">
           <div class="row">
@@ -106,9 +174,11 @@
 
     <!-- Financial Summary Card -->
     <div class="col-lg-6">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pb-0">
-          <h2 class="h5 mb-0">Financial Summary</h2>
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-0">
+            <i class="fas fa-chart-pie me-2"></i>Financial Summary
+          </h5>
         </div>
         <div class="card-body">
           {% if financials %}
@@ -118,7 +188,7 @@
               <div class="mb-3">
                 <h6 class="text-muted small mb-1">Revenue</h6>
                 <h4 class="mb-0 text-success">
-                  ₹{{ financial.revenue|float }}
+                  ₹{{ "%.2f"|format(financial.revenue|float) }}
                 </h4>
               </div>
             </div>
@@ -126,7 +196,7 @@
               <div class="mb-3">
                 <h6 class="text-muted small mb-1">Expenses</h6>
                 <h4 class="mb-0 text-danger">
-                  ₹{{ financial.spent_amount|float }}
+                  ₹{{ "%.2f"|format(financial.spent_amount|float) }}
                 </h4>
               </div>
             </div>
@@ -136,35 +206,44 @@
                 <h4
                   class="mb-0 {% if financial.profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}"
                 >
-                  ₹{{ financial.profit_loss|float }}
+                  ₹{{ "%.2f"|format(financial.profit_loss|float) }}
                 </h4>
               </div>
             </div>
             {% endfor %}
           </div>
+
+          <!-- Mini Chart Placeholder -->
+          <div class="mt-3">
+            <canvas id="financeChart" height="100"></canvas>
+          </div>
           {% else %}
-          <p class="text-muted">No financial data available.</p>
+          <div class="text-center py-4">
+            <i class="fas fa-coins fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No financial data available</p>
+          </div>
           {% endif %}
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Payments Section -->
+  <!-- Second Row -->
   <div class="row mt-4 g-4">
     <!-- Monthly Payments -->
     <div class="col-lg-6">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-header bg-white border-0 pb-0">
-          <h2 class="h5 mb-0">Payments Received</h2>
-          <p class="text-muted small mb-0">Month-wise breakdown</p>
+      <div class="card h-100">
+        <div class="card-header">
+          <h5 class="mb-0">
+            <i class="fas fa-receipt me-2"></i>Payments Received
+          </h5>
         </div>
         <div class="card-body">
           {% if monthly_payments %}
           <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle">
+            <table class="table table-hover align-middle">
               <thead>
-                <tr class="text-muted small">
+                <tr>
                   <th>Month</th>
                   <th>Year</th>
                   <th class="text-end">Amount</th>
@@ -176,16 +255,26 @@
                   <td>{{ data.month_name }}</td>
                   <td>{{ data.year }}</td>
                   <td class="text-end text-success fw-bold">
-                    ₹{{ data.total|float }}
+                    ₹{{ "%.2f"|format(data.total|float) }}
                   </td>
                 </tr>
                 {% endfor %}
               </tbody>
+              <tfoot>
+                <tr class="table-light">
+                  <td colspan="2" class="fw-bold">Total</td>
+                  <td class="text-end fw-bold text-success">
+                    ₹{{
+                    "%.2f"|format(monthly_payments.values()|sum(attribute='total')|float)
+                    }}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
           {% else %}
           <div class="text-center py-4">
-            <i class="fas fa-coins fa-2x text-muted mb-3"></i>
+            <i class="fas fa-coins fa-3x text-muted mb-3"></i>
             <p class="text-muted">No payments recorded yet</p>
           </div>
           {% endif %}
@@ -195,17 +284,16 @@
 
     <!-- Pending Payments -->
     <div class="col-lg-6">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-header bg-white border-0 pb-0">
+      <div class="card h-100">
+        <div class="card-header">
           <div class="d-flex justify-content-between align-items-center">
-            <div>
-              <h2 class="h5 mb-0">Pending Payments</h2>
-              <p class="text-muted small mb-0">Unpaid rent amounts</p>
-            </div>
+            <h5 class="mb-0">
+              <i class="fas fa-exclamation-circle me-2"></i>Pending Payments
+            </h5>
             {% if pending_payments %}
-            <span class="badge bg-danger"
-              >Total: ₹{{ pending_payments.total|float }}</span
-            >
+            <span class="badge bg-danger">
+              Total: ₹{{ "%.2f"|format(pending_payments.total|float) }}
+            </span>
             {% endif %}
           </div>
         </div>
@@ -218,11 +306,13 @@
                 <div>
                   <h6 class="mb-1">{{ resident.name }}</h6>
                   <p class="small text-muted mb-0">
-                    Room {{ resident.room_no }}
+                    Room {{ resident.room_no }} • Due {{ resident.due_date }}
                   </p>
                 </div>
                 <div class="text-end">
-                  <span class="fw-bold">₹{{ resident.rent_amount|float }}</span>
+                  <span class="fw-bold"
+                    >₹{{ "%.2f"|format(resident.rent_amount|float) }}</span
+                  >
                   {% if resident.is_overdue %}
                   <span class="badge bg-danger ms-2">Overdue</span>
                   {% endif %}
@@ -233,7 +323,7 @@
           </div>
           {% else %}
           <div class="text-center py-4">
-            <i class="fas fa-check-circle fa-2x text-success mb-3"></i>
+            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
             <p class="text-muted">No pending payments</p>
           </div>
           {% endif %}
@@ -243,17 +333,19 @@
   </div>
 
   <!-- Room Availability -->
-  <div class="card border-0 shadow-sm mt-4">
-    <div class="card-header bg-white border-0">
-      <h2 class="h5 mb-0">Room Availability Overview</h2>
+  <div class="card mt-4">
+    <div class="card-header">
+      <h5 class="mb-0">
+        <i class="fas fa-door-closed me-2"></i>Room Availability Overview
+      </h5>
     </div>
     <div class="card-body">
       <div class="row g-4">
         {% for floor in rooms_by_floor.keys()|sort %}
         <div class="col-md-6">
-          <div class="card border-0 shadow-none">
-            <div class="card-header bg-light border-0">
-              <h3 class="h6 mb-0">Floor {{ floor }}</h3>
+          <div class="card border">
+            <div class="card-header bg-light">
+              <h6 class="mb-0">Floor {{ floor }}</h6>
             </div>
             <div class="card-body p-0">
               <div class="table-responsive">
@@ -273,26 +365,7 @@
                       <td>
                         <a
                           href="{{ url_for('manage_rooms', owner_mobile=pg.owner_mobile) }}"
-                          class="text-primary fw-bold room-link"
-                          data-bs-toggle="tooltip"
-                          data-bs-html="true"
-                          title="<div class='text-start'>
-                                    <strong>Room {{ room.room_no }}</strong><br>
-                                    <strong>Sharing:</strong> {{ room.sharing_type }}-Sharing<br>
-                                    <strong>Total Beds:</strong> {{ room.total_beds }}<br>
-                                    <strong>Available Beds:</strong> {{ room.available_beds }}<br>
-                                    <hr>
-                                    <strong>Residents:</strong><br>
-                                    {% if resident_details[(floor, room.room_no)] %}
-                                      <ul class='mb-0'>
-                                        {% for resident in resident_details[(floor, room.room_no)] %}
-                                          <li>{{ resident.name }} (Bed {{ resident.bed.bed_number if resident.bed else 'N/A' }}) {% if resident.contact_no %}- {{ resident.contact_no }}{% endif %}</li>
-                                        {% endfor %}
-                                      </ul>
-                                    {% else %}
-                                      No residents
-                                    {% endif %}
-                                  </div>"
+                          class="text-primary fw-bold"
                         >
                           {{ room.room_no }}
                         </a>
@@ -314,8 +387,8 @@
                   </tbody>
                 </table>
               </div>
-              <div class="p-3 bg-light border-top">
-                <div class="d-flex justify-content-between small text-muted">
+              <div class="card-footer bg-light">
+                <div class="d-flex justify-content-between small">
                   <span
                     ><strong>{{ rooms_by_floor[floor]|length }}</strong>
                     rooms</span
@@ -347,54 +420,46 @@
 
   <!-- Quick Actions -->
   <div class="text-center mt-5">
-    <h3 class="h5 mb-3">Quick Actions</h3>
+    <h5 class="mb-4">Quick Actions</h5>
     <div class="d-flex justify-content-center gap-3 flex-wrap">
       <a
         href="{{ url_for('pg_details', owner_mobile=pg.owner_mobile) }}"
-        class="btn btn-outline-primary rounded-pill px-4"
+        class="btn btn-primary px-4"
       >
         <i class="fas fa-home me-2"></i>Manage PG
       </a>
       <a
         href="{{ url_for('manage_rooms', owner_mobile=pg.owner_mobile) }}"
-        class="btn btn-outline-primary rounded-pill px-4"
+        class="btn btn-primary px-4"
       >
         <i class="fas fa-door-open me-2"></i>Manage Rooms
       </a>
       <a
         href="{{ url_for('manage_residents', owner_mobile=pg.owner_mobile) }}"
-        class="btn btn-outline-primary rounded-pill px-4"
+        class="btn btn-primary px-4"
       >
         <i class="fas fa-users me-2"></i>Manage Residents
       </a>
       <a
         href="{{ url_for('announcements', owner_mobile=pg.owner_mobile) }}"
-        class="btn btn-outline-primary rounded-pill px-4"
+        class="btn btn-primary px-4"
       >
         <i class="fas fa-bullhorn me-2"></i>Announcements
-      </a>
-      <a
-        href="{{ url_for('menu', owner_mobile=pg.owner_mobile) }}"
-        class="btn btn-outline-primary rounded-pill px-4"
-      >
-        <i class="fas fa-utensils me-2"></i>View Menu
       </a>
     </div>
   </div>
 
   {% else %}
+  <!-- Empty State -->
   <div class="text-center py-5">
     <div class="card border-0 shadow-sm py-5">
       <div class="card-body">
-        <i class="fas fa-home fa-3x text-muted mb-4"></i>
+        <i class="fas fa-home fa-4x text-muted mb-4"></i>
         <h2 class="h4 mb-3">No PGs registered yet</h2>
         <p class="text-muted mb-4">
           Get started by registering your first PG property
         </p>
-        <a
-          href="{{ url_for('register') }}"
-          class="btn btn-primary px-4 rounded-pill"
-        >
+        <a href="{{ url_for('register') }}" class="btn btn-primary px-4">
           <i class="fas fa-plus me-2"></i>Register New PG
         </a>
       </div>
@@ -402,4 +467,70 @@
   </div>
   {% endif %}
 </div>
+
+<!-- Chart.js for Financial Summary -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+
+    // Financial Chart
+    const financeCtx = document.getElementById('financeChart');
+    if (financeCtx) {
+      new Chart(financeCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Revenue', 'Expenses', 'Profit/Loss'],
+          datasets: [{
+            data: [
+              {{ financials[0].revenue|float if financials else 0 }},
+              {{ financials[0].spent_amount|float if financials else 0 }},
+              {{ financials[0].profit_loss|float if financials else 0 }}
+            ],
+            backgroundColor: [
+              'rgba(40, 167, 69, 0.7)',
+              'rgba(220, 53, 69, 0.7)',
+              '{% if financials and financials[0].profit_loss >= 0 %}rgba(40, 167, 69, 0.7){% else %}rgba(220, 53, 69, 0.7){% endif %}'
+            ],
+            borderColor: [
+              'rgba(40, 167, 69, 1)',
+              'rgba(220, 53, 69, 1)',
+              '{% if financials and financials[0].profit_loss >= 0 %}rgba(40, 167, 69, 1){% else %}rgba(220, 53, 69, 1){% endif %}'
+            ],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return '₹' + context.raw.toFixed(2);
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return '₹' + value;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+  });
+</script>
 {% endblock %}

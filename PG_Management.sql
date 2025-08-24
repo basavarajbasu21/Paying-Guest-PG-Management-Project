@@ -54,6 +54,20 @@ ALTER TABLE pg_list ADD
 UPDATE pg_list SET is_active = 1 WHERE is_active IS NULL;
 GO
 
+ALTER TABLE pg_list ADD
+    document_type VARCHAR(20) NULL;
+GO
+
+ALTER TABLE pg_list ADD
+    owner_passport_path VARCHAR(200) NULL,
+    owner_other_doc_path VARCHAR(200) NULL;
+GO
+
+ALTER TABLE pg_list
+ADD document_type VARCHAR(20) NULL;
+GO
+
+
 -- Create pg_rooms table
 CREATE TABLE pg_rooms (
     room_id INT IDENTITY(1,1) PRIMARY KEY,
@@ -258,15 +272,25 @@ CREATE TABLE complaints (
 GO
 
 
--- Create meal_menu table
+-- Create updated meal_menu table
 CREATE TABLE meal_menu (
     menu_id INT IDENTITY(1,1) PRIMARY KEY,
     pg_id INT NOT NULL,
-    day VARCHAR(20) NOT NULL,
-    breakfast VARCHAR(200) NOT NULL,
-    lunch VARCHAR(200) NOT NULL,
-    dinner VARCHAR(200) NOT NULL,
-    CONSTRAINT FK_meal_menu_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
+    menu_type VARCHAR(20) NOT NULL, -- regular, special
+    day VARCHAR(20) NULL, -- For regular menus (e.g., Monday, Tuesday)
+    specific_date DATE NULL, -- For special menus
+    occasion VARCHAR(100) NULL, -- For special menus (e.g., Diwali, Christmas)
+    meal_type VARCHAR(20) NOT NULL, -- Veg, Non-Veg, Both
+    breakfast_veg VARCHAR(200) NULL,
+    breakfast_nonveg VARCHAR(200) NULL,
+    lunch_veg VARCHAR(200) NULL,
+    lunch_nonveg VARCHAR(200) NULL,
+    dinner_veg VARCHAR(200) NULL,
+    dinner_nonveg VARCHAR(200) NULL,
+    sweets VARCHAR(200) NULL, -- For special menus
+    CONSTRAINT FK_meal_menu_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE,
+    CONSTRAINT CHK_menu_type CHECK (menu_type IN ('regular', 'special')),
+    CONSTRAINT CHK_meal_type CHECK (meal_type IN ('Veg', 'Non-Veg', 'Both'))
 );
 GO
 
@@ -284,7 +308,7 @@ GO
 
 
 
-SELECT*FROM pg_list
+SELECT*FROM pg_list WHERE pg_id = 1;
 Select * from residents
 SELECT * FROM past_residents
 SELECT * FROM pg_rooms WHERE pg_id = 3;
@@ -321,7 +345,10 @@ SELECT * FROM pg_list WHERE owner_mobile = '1234567890';
 -- Replace '9876543210' with the actual mobile number you want to query
 SELECT pg_id, owner_mobile, sharing_prices FROM pg_list WHERE owner_mobile = '1234567890';
 
-UPDATE pg_list SET sharing_prices = '{"1": 15000, "2": 12000, "3": 10000}' WHERE pg_id = 3;
+DELETE pg_list SET sharing_prices = '{"1": 15000, "2": 12000, "3": 10000}' WHERE pg_id = 3;
+UPDATE pg_list 
+SET sharing_prices = NULL 
+WHERE pg_id = 3;
 UPDATE pg_list SET sharing_prices = NULL WHERE pg_id = 3;
 SELECT * FROM pg_list WHERE owner_mobile = '1234567890';
 

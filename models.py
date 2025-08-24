@@ -1,4 +1,5 @@
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import case
 
 db = SQLAlchemy()
 
@@ -27,8 +28,11 @@ class PGList(db.Model):
     security_amount = db.Column(db.Float, nullable=False)
     no_of_floors = db.Column(db.Integer, nullable=False)
 
+    document_type = db.Column(db.String(20), nullable=True)
     owner_pan_path = db.Column(db.String(200))
     owner_aadhar_path = db.Column(db.String(200))
+    owner_passport_path = db.Column(db.String(200))
+    owner_other_doc_path = db.Column(db.String(200))
 
     pg_logo_path = db.Column(db.String(200))
     pg_banner_path = db.Column(db.String(200))
@@ -99,7 +103,7 @@ class PastResidents(db.Model):
     dob = db.Column(db.Date)
     gender = db.Column(db.String(10))
     photo_path = db.Column(db.String(200))
-    document_type = db.Column(db.String(50))
+    document_type = db.Column(db.String(20), nullable=True)
     document_path = db.Column(db.String(200))
     emergency_contact = db.Column(db.String(15))
     date_of_join = db.Column(db.Date)
@@ -173,10 +177,18 @@ class MealMenu(db.Model):
     __tablename__ = 'meal_menu'
     menu_id = db.Column(db.Integer, primary_key=True)
     pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
-    day = db.Column(db.String(20), nullable=False)
-    breakfast = db.Column(db.String(200))
-    lunch = db.Column(db.String(200))
-    dinner = db.Column(db.String(200))
+    menu_type = db.Column(db.String(20), nullable=False)  # regular, special
+    day = db.Column(db.String(20))  # For regular menus
+    specific_date = db.Column(db.Date)  # For special menus
+    occasion = db.Column(db.String(100))  # For special menus
+    meal_type = db.Column(db.String(20), nullable=False)  # Veg, Non-Veg, Both
+    breakfast_veg = db.Column(db.String(200))
+    breakfast_nonveg = db.Column(db.String(200))
+    lunch_veg = db.Column(db.String(200))
+    lunch_nonveg = db.Column(db.String(200))
+    dinner_veg = db.Column(db.String(200))
+    dinner_nonveg = db.Column(db.String(200))
+    sweets = db.Column(db.String(200))  # For special menus
 
 class OwnerFinancials(db.Model):
     __tablename__ = 'owner_financials'
