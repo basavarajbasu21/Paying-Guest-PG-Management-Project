@@ -611,7 +611,7 @@
               <li class="nav-item">
                 <a
                   class="nav-link {% if 'expenses' in request.path %}active{% endif %}"
-                  href="#"
+                  href="{{ url_for('manage_expenses', owner_mobile=session['owner_mobile']) }}"
                 >
                   <i class="fas fa-money-bill-wave"></i> Expenses
                 </a>
@@ -741,7 +741,7 @@
         <div class="row footer-bottom">
           <div class="col-md-6 text-center text-md-start">
             <p class="mb-0">
-              &copy; 2023 PG Management System. All rights reserved.
+              &copy; 2025 PG Management System. All rights reserved.
             </p>
           </div>
           <div class="col-md-6 text-center text-md-end">

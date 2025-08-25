@@ -5,7 +5,7 @@ from flask_mail import Mail, Message
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
-from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments
+from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments, ExpenseCategory, Expenses
 from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm, ResetPasswordForm, MenuForm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -67,21 +67,25 @@ def verify_reset_token(token, expiration=3600):
         return None
 
 
-def save_file(file, resident_name, document_type, date_of_join, contact_no):
+def save_expense_file(file, pg_name):
+    """Wrapper around save_file for expense receipts."""
     try:
         if file and hasattr(file, 'filename') and file.filename:
-            safe_name = secure_filename(resident_name.replace(" ", "_"))
-            safe_doc_type = secure_filename(document_type.replace(" ", "_"))
-            date_str = date_of_join.replace("-", "") if date_of_join else datetime.now().strftime("%Y%m%d")
-            filename = f"{safe_name}_{safe_doc_type}_{date_str}_{contact_no}_{secure_filename(file.filename)}"
-            file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-            os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+            safe_pg = secure_filename(pg_name.replace(" ", "_"))
+            folder = os.path.join(app.config['UPLOAD_FOLDER'], safe_pg, "expenses")
+            os.makedirs(folder, exist_ok=True)
+
+            filename = datetime.now().strftime("%Y%m%d_%H%M%S_") + secure_filename(file.filename)
+            file_path = os.path.join(folder, filename)
             file.save(file_path)
-            return os.path.join('uploads', filename)
+
+            # Return relative path so it works with url_for('static', filename=...)
+            return os.path.relpath(file_path, start=os.path.join(app.root_path, "static")).replace("\\", "/")
         return None
     except Exception as e:
-        logger.error(f"Error saving file: {str(e)}")
+        logger.error(f"Error saving expense file: {str(e)}")
         return None
+
 
 def save_pg_file(file, pg_name, owner_mobile, folder_type):
     try:
@@ -103,6 +107,15 @@ def save_pg_file(file, pg_name, owner_mobile, folder_type):
 @app.route('/favicon.ico')
 def favicon():
     return send_file(os.path.join(app.config['STATIC_FOLDER'], 'favicon.ico'), mimetype='image/x-icon')
+
+# Add this to your Flask application
+@app.template_filter('format_currency')
+def format_currency(value):
+    try:
+        value = float(value)
+        return "₹{:.2f}".format(value)
+    except (ValueError, TypeError):
+        return "₹0.00"
 
 def get_monthly_status(resident):
     payments = Payments.query.filter_by(resident_id=resident.resident_id, payment_type='Rent').order_by(Payments.payment_for_month).all()
@@ -1943,6 +1956,99 @@ def payments(owner_mobile):
         logger.error(f"Payments error: {str(e)}")
         flash('Error loading payments.', 'danger')
         return redirect(url_for('index'))
+
+@app.route('/pg/<owner_mobile>/expenses', methods=['GET', 'POST'])
+def manage_expenses(owner_mobile):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first_or_404()
+    categories = ExpenseCategory.query.filter_by(pg_id=pg.pg_id).all()
+    expenses = Expenses.query.filter_by(pg_id=pg.pg_id).order_by(Expenses.date.desc()).all()
+
+    if request.method == 'POST':
+        # ---- Add new expense ----
+        if 'add_expense' in request.form:
+            category_id = request.form.get('category_id')
+            amount = request.form.get('amount')
+            date_val = request.form.get('date') or date.today()
+            description = request.form.get('description')
+            file = request.files.get('receipt')
+
+            receipt_path = None
+            if file and file.filename:
+                receipt_path = save_expense_file(file, pg.pg_name)
+
+            new_expense = Expenses(
+                pg_id=pg.pg_id,
+                owner_mobile=owner_mobile,
+                category_id=category_id,
+                amount=amount,
+                date=date_val,
+                description=description,
+                receipt_path=receipt_path
+            )
+            db.session.add(new_expense)
+            db.session.commit()
+            flash("Expense added successfully!", "success")
+            return redirect(url_for('manage_expenses', owner_mobile=owner_mobile))
+
+    # ---- Build chart data ----
+    monthly_totals = {}
+    category_totals = {}
+    for e in expenses:
+        month_key = e.date.strftime("%Y-%m")
+        monthly_totals[month_key] = monthly_totals.get(month_key, 0) + e.amount
+        cat_name = e.category.name if e.category else "Uncategorized"
+        category_totals[cat_name] = category_totals.get(cat_name, 0) + e.amount
+
+    return render_template(
+        "expenses.html",
+        pg=pg,
+        categories=categories,
+        expenses=expenses,
+        monthly_totals=monthly_totals,
+        category_totals=category_totals
+    )
+
+@app.route('/expenses/<int:expense_id>/edit', methods=['POST'])
+def edit_expense(expense_id):
+    expense = Expenses.query.get_or_404(expense_id)
+
+    expense.category_id = request.form.get('category_id')
+    expense.amount = request.form.get('amount')
+    expense.date = request.form.get('date') or expense.date
+    expense.description = request.form.get('description')
+
+    file = request.files.get('receipt')
+    if file and file.filename:
+        pg = PGList.query.get(expense.pg_id)   # ✅ fetch PG explicitly
+        expense.receipt_path = save_expense_file(file, pg.pg_name)
+
+    db.session.commit()
+    flash("Expense updated successfully!", "success")
+    return redirect(url_for('manage_expenses', owner_mobile=expense.owner_mobile))
+
+
+@app.route('/pg/<owner_mobile>/expenses/download_excel')
+def download_expenses_excel(owner_mobile):
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    expenses = Expenses.query.filter_by(pg_id=pg.pg_id).all()
+
+    data = [{
+        "Date": e.date.strftime("%Y-%m-%d"),
+        "Category": e.category.name,
+        "Description": e.description,
+        "Amount": e.amount,
+        "Receipt Path": e.receipt_path or ""
+    } for e in expenses]
+
+    df = pd.DataFrame(data)
+    file_path = os.path.join(app.root_path, "static", "downloads", f"{pg.pg_name}_expenses.xlsx")
+    os.makedirs(os.path.dirname(file_path), exist_ok=True)
+    df.to_excel(file_path, index=False)
+
+    return send_file(file_path, as_attachment=True)
 
 @app.route('/pg/<owner_mobile>/complaints')
 def complaints(owner_mobile):

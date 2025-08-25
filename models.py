@@ -1,5 +1,6 @@
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import case
+from datetime import datetime, date
 
 db = SQLAlchemy()
 
@@ -154,6 +155,29 @@ class PastPayments(db.Model):
     payment_status = db.Column(db.String(20), nullable=False)
     transaction_id = db.Column(db.String(100))
     remarks = db.Column(db.String(255))
+
+class ExpenseCategory(db.Model):
+    __tablename__ = "expense_categories"
+    category_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    owner_mobile = db.Column(db.String(15), nullable=False)
+    name = db.Column(db.String(50), nullable=False, unique=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class Expenses(db.Model):
+    __tablename__ = "expenses"
+    expense_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    owner_mobile = db.Column(db.String(15), nullable=False)
+    category_id = db.Column(db.Integer, db.ForeignKey('expense_categories.category_id'))
+    amount = db.Column(db.Float, nullable=False)
+    date = db.Column(db.Date, default=date.today)
+    description = db.Column(db.String(255))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    receipt_path = db.Column(db.String(255), nullable=True)
+
+    category = db.relationship("ExpenseCategory", backref="expenses")
+
 
 class Announcements(db.Model):
     __tablename__ = 'announcements'

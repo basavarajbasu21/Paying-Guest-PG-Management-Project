@@ -1,0 +1,293 @@
+{% extends "base.html" %} {% block title %}Expenses - {{ pg.pg_name }}{%
+endblock %} {% block content %}
+<div class="page-header">
+  <h2 class="page-title">Expenses</h2>
+</div>
+
+<!-- Add Category -->
+<div class="card mb-4">
+  <div class="card-header">Create New Expense Category</div>
+  <div class="card-body">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="row">
+        <div class="col-md-6">
+          <input
+            type="text"
+            name="category_name"
+            class="form-control"
+            placeholder="e.g., Security, Repairs, Festival"
+            required
+          />
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-success" name="add_category">
+            Add Category
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Expense -->
+<div class="card mb-4">
+  <div class="card-header">Log Expense</div>
+  <div class="card-body">
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Category</label>
+          <select name="category_id" class="form-select" required>
+            {% for c in categories %}
+            <option value="{{ c.category_id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Amount (₹)</label>
+          <input
+            type="number"
+            name="amount"
+            step="0.01"
+            class="form-control"
+            required
+          />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Date</label>
+          <input type="date" name="date" class="form-control" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Description</label>
+          <input type="text" name="description" class="form-control" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Bill Receipt</label>
+          <input
+            type="file"
+            name="receipt"
+            class="form-control"
+            accept="image/*,.pdf"
+          />
+        </div>
+      </div>
+
+      <button class="btn btn-primary mt-3" name="add_expense">
+        Add Expense
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Expenses Table -->
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between">
+    <span>All Expenses</span>
+    <a
+      href="{{ url_for('download_expenses_excel', owner_mobile=pg.owner_mobile) }}"
+      class="btn btn-sm btn-success"
+      >Download Excel</a
+    >
+  </div>
+  <div class="card-body">
+    <table class="table table-bordered table-striped">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Amount (₹)</th>
+          <th>Receipt</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in expenses %}
+        <tr>
+          <td>{{ e.date.strftime("%Y-%m-%d") }}</td>
+          <td>{{ e.category.name if e.category else '-' }}</td>
+          <td>{{ e.description or '-' }}</td>
+          <td>₹{{ "%.2f"|format(e.amount) }}</td>
+          <td>
+            {% if e.receipt_path %}
+            <a
+              href="{{ url_for('static', filename=e.receipt_path) }}"
+              target="_blank"
+              class="btn btn-sm btn-outline-info"
+              >View</a
+            >
+            {% else %} - {% endif %}
+          </td>
+          <td>
+            <button
+              type="button"
+              class="btn btn-sm btn-primary edit-btn"
+              data-id="{{ e.expense_id }}"
+              data-category="{{ e.category_id }}"
+              data-amount="{{ e.amount }}"
+              data-date="{{ e.date.strftime('%Y-%m-%d') }}"
+              data-description="{{ e.description or '' }}"
+              data-receipt="{{ e.receipt_path or '' }}"
+              data-owner="{{ pg.owner_mobile }}"
+              data-bs-toggle="modal"
+              data-bs-target="#editExpenseModal"
+            >
+              Edit
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="text-center">No expenses found</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Edit Modal (Single, filled by JS) -->
+<div class="modal fade" id="editExpenseModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" enctype="multipart/form-data" id="editExpenseForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Expense</h5>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label">Category</label>
+              <select
+                name="category_id"
+                class="form-select"
+                id="editCategory"
+                required
+              >
+                {% for c in categories %}
+                <option value="{{ c.category_id }}">{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Amount (₹)</label>
+              <input
+                type="number"
+                name="amount"
+                step="0.01"
+                class="form-control"
+                id="editAmount"
+                required
+              />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Date</label>
+              <input
+                type="date"
+                name="date"
+                class="form-control"
+                id="editDate"
+              />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Description</label>
+              <input
+                type="text"
+                name="description"
+                class="form-control"
+                id="editDescription"
+              />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Replace Receipt</label>
+              <input
+                type="file"
+                name="receipt"
+                class="form-control"
+                accept="image/*,.pdf"
+              />
+              <small id="currentReceipt"></small>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-bs-dismiss="modal"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row mt-4">
+  <div class="col-md-6">
+    <canvas id="monthlyChart"></canvas>
+  </div>
+  <div class="col-md-6">
+    <canvas id="categoryChart"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const monthlyData = {{ monthly_totals|tojson }};
+  const categoryData = {{ category_totals|tojson }};
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'line',
+    data: {
+      labels: Object.keys(monthlyData),
+      datasets: [{ label: 'Monthly Expenses (₹)', data: Object.values(monthlyData), borderColor: '#4361ee', fill: false }]
+    }
+  });
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(categoryData),
+      datasets: [{ data: Object.values(categoryData), backgroundColor: ['#4361ee','#4cc9f0','#3f37c9','#f72585','#ffb703','#06d6a0'] }]
+    }
+  });
+
+  // JS to populate modal on Edit click
+  document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const category = btn.dataset.category;
+      const amount = btn.dataset.amount;
+      const date = btn.dataset.date;
+      const description = btn.dataset.description;
+      const receipt = btn.dataset.receipt;
+      const owner = btn.dataset.owner;
+
+      document.getElementById('editExpenseForm').action = `/expenses/${id}/edit`;
+      document.getElementById('editCategory').value = category;
+      document.getElementById('editAmount').value = amount;
+      document.getElementById('editDate').value = date;
+      document.getElementById('editDescription').value = description;
+
+      if (receipt) {
+        document.getElementById('currentReceipt').innerHTML =
+          `Current: <a href="/static/${receipt}" target="_blank">View</a>`;
+      } else {
+        document.getElementById('currentReceipt').innerHTML = "No receipt uploaded";
+      }
+    });
+  });
+</script>
+{% endblock %}
