@@ -161,6 +161,10 @@ CREATE TABLE past_residents (
     total_paid FLOAT NULL,
     CONSTRAINT FK_past_residents_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
 );
+
+ALTER TABLE past_residents ADD advance_refunded FLOAT DEFAULT 0;
+ALTER TABLE past_residents ADD refund_method NVARCHAR(50) NULL;
+
 -- Create payments table
 CREATE TABLE payments (
     payment_id INT IDENTITY(1, 1) PRIMARY KEY,
@@ -184,18 +188,8 @@ ALTER COLUMN payment_date DATE NOT NULL;
 ALTER TABLE payments
 ADD transaction_id VARCHAR(100) NULL,
     remarks VARCHAR(255) NULL;
--- CREATE TABLE past_payments (
---     payment_id INT PRIMARY KEY,
---     pg_id INT NOT NULL,
---     resident_id INT NOT NULL,
---     amount DECIMAL(10, 2) NOT NULL,
---     payment_date DATE NOT NULL,
---     payment_type VARCHAR(50) NOT NULL,
---     payment_mode VARCHAR(50),
---     payment_status VARCHAR(20) NOT NULL,
---     transaction_id VARCHAR(100),
---     remarks VARCHAR(255)
--- );
+
+
 SELECT *
 FROM information_schema.tables
 WHERE table_name = 'past_payments';
@@ -242,6 +236,10 @@ GO
 ALTER TABLE expenses
 ADD receipt_path NVARCHAR(255) NULL;
 
+ALTER TABLE expenses ADD payment_method VARCHAR(50) NULL;
+ALTER TABLE expenses ADD reference_no VARCHAR(100) NULL;
+ALTER TABLE expenses ADD owner_mobile VARCHAR(15) NOT NULL;
+ALTER TABLE expenses ADD CONSTRAINT FK_expenses_owner_mobile FOREIGN KEY (owner_mobile) REFERENCES pg_list(owner_mobile);
 
 -- Create announcements table
     CREATE TABLE announcements (
@@ -388,3 +386,5 @@ WHERE bed_id NOT IN (
         SELECT bed_id
         FROM beds
     );
+
+SELECT resident_id, name, rent_amount, security_paid, total_paid FROM past_residents;

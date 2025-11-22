@@ -1,186 +1,403 @@
 {% extends "base.html" %}
 {% block content %}
+<div class="container-fluid py-4">
+  
+<style>
+.resident-avatar img {
+  object-fit: cover;
+  border: 2px solid #e9ecef;
+}
 
-<h2>Past Residents - {{ pg.pg_name }}</h2>
+.resident-info h6 {
+  font-size: 1.1rem;
+}
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-        <div class="alert-container">
-            {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
-            {% endfor %}
-        </div>
-    {% endif %}
-{% endwith %}
+.accommodation-info, .financial-info, .status-info {
+  font-size: 0.9rem;
+}
 
-<div class="card shadow-sm mb-5">
-  <div class="card-body">
-    <h2 class="h5 mb-4 text-primary">Filter Past Residents</h2>
-    <form id="filter-form" method="GET" action="{{ url_for('past_residents', owner_mobile=owner_mobile) }}">
-      <div class="row g-3">
-        <div class="col-md-3">
-          <label for="search_name" class="form-label">Search by Name</label>
-          <input type="text" class="form-control" id="search_name" name="search_name" value="{{ search_name }}" placeholder="Enter name">
-        </div>
-        <div class="col-md-2">
-          <label for="filter_floor" class="form-label">Floor</label>
-          <select class="form-select" id="filter_floor" name="filter_floor">
-            <option value="">All Floors</option>
-            {% for i in range(1, pg.no_of_floors + 1) %}
-              <option value="{{ i }}" {% if filter_floor == i %}selected{% endif %}>Floor {{ i }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-2">
-          <label for="filter_room" class="form-label">Room</label>
-          <select class="form-select" id="filter_room" name="filter_room">
-            <option value="">All Rooms</option>
-          </select>
-        </div>
-        <div class="col-md-3 d-flex align-items-end">
-          <a href="{{ url_for('past_residents', owner_mobile=owner_mobile) }}" class="btn btn-outline-secondary w-100">Reset Filters</a>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
+.leaving-date input {
+  max-width: 120px;
+  font-size: 0.8rem;
+}
 
+.btn-group-vertical .btn {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.6rem;
+}
 
-<div class="past-residents-section">
+.table > :not(caption) > * > * {
+  padding: 0.75rem 0.5rem;
+}
+
+/* Hover effects */
+.table-hover tbody tr:hover {
+  background-color: rgba(0, 123, 255, 0.05);
+}
+
+/* Status badges */
+.badge {
+  font-size: 0.7rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .table-responsive {
+    font-size: 0.8rem;
+  }
+  
+  .btn-group-vertical .btn {
+    font-size: 0.7rem;
+    padding: 0.3rem 0.4rem;
+  }
+}
+</style>
+
+  <div class="container">
+    <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
-          <h2 class="h4 text-primary">Past Residents</h2>
+      <h1 class="page-title">Past Residents Management</h1>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="mb-4">
+      {% for category, message in messages %}
+      <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+        <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Filters -->
+    <div class="card mb-4">
+      <div class="card-header bg-primary text-white">
+        <h2 class="h5 mb-0">Filter Past Residents</h2>
+      </div>
+      <div class="card-body">
+        <form id="filter-form" method="GET" action="{{ url_for('past_residents', owner_mobile=owner_mobile) }}">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label for="search_name" class="form-label">Search by Name</label>
+              <input type="text" class="form-control" id="search_name" name="search_name" value="{{ search_name }}" placeholder="Enter name">
+            </div>
+            <div class="col-md-2">
+              <label for="filter_floor" class="form-label">Floor</label>
+              <select class="form-select" id="filter_floor" name="filter_floor">
+                <option value="">All Floors</option>
+                {% for i in range(1, pg.no_of_floors + 1) %}
+                  <option value="{{ i }}" {% if filter_floor == i %}selected{% endif %}>Floor {{ i }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="filter_room" class="form-label">Room</label>
+              <select class="form-select" id="filter_room" name="filter_room">
+                <option value="">All Rooms</option>
+              </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <a href="{{ url_for('past_residents', owner_mobile=owner_mobile) }}" class="btn btn-outline-secondary w-100">
+                <i class="fas fa-undo me-2"></i>Reset Filters
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Past Residents -->
+    <div class="card">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Past Residents</h2>
+        <div class="d-flex gap-2">
           <div class="dropdown">
             <button class="btn btn-success dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-              Export Data
+              <i class="fas fa-download me-2"></i>Export Data
             </button>
-            <ul class="dropdown-menu" aria-labelledby="exportDropdown">
-                <li><a class="dropdown-item" href="{{ url_for('export_past_residents', owner_mobile=owner_mobile, format='excel') }}">Download as Excel</a></li>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="exportDropdown">
+              <li><a class="dropdown-item" href="{{ url_for('export_past_residents', owner_mobile=owner_mobile, format='excel') }}"><i class="fas fa-file-excel me-2"></i>Download as Excel</a></li>
             </ul>
+          </div>
+          <button class="btn btn-info" id="refreshTable">
+            <i class="fas fa-sync-alt me-2"></i>Refresh
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if past_resident_details %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="past-residents-table">
+            <thead class="table-dark">
+              <tr>
+                <th width="60">Photo</th>
+                <th>Resident Details</th>
+                <th>Accommodation</th>
+                <th>Financial Info</th>
+                <th>Stay Duration</th>
+                <th width="180">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for detail in past_resident_details %}
+              <tr data-room-id="{{ detail.resident.bed.room_id if detail.resident.bed and detail.resident.bed.room else '' }}">
+                <!-- Photo Column -->
+                <td>
+                  <div class="resident-avatar">
+                    {% if detail.resident.photo_path and detail.resident.photo_path != '-' %}
+                      <img src="{{ url_for('static', filename=detail.resident.photo_path.lstrip('static/') | replace('\\', '/')) }}" 
+                           alt="Resident Photo" 
+                           class="rounded-circle"
+                           width="50" 
+                           height="50"
+                           onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
+                    {% else %}
+                      <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}" 
+                           alt="Default Photo" 
+                           class="rounded-circle"
+                           width="50" 
+                           height="50">
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Resident Details Column -->
+                <td>
+                  <div class="resident-info">
+                    <h6 class="mb-1">
+                      <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=detail.resident.resident_id) }}" 
+                         class="text-primary text-decoration-none fw-bold">
+                        {{ detail.resident.name or '-' }}
+                      </a>
+                    </h6>
+                    <div class="small text-muted">
+                      <div><i class="fas fa-phone me-1"></i> {{ detail.resident.contact_no or '-' }}</div>
+                      {% if detail.resident.email %}
+                      <div><i class="fas fa-envelope me-1"></i> {{ detail.resident.email }}</div>
+                      {% endif %}
+                      <div><i class="fas fa-calendar me-1"></i> Joined: {{ detail.resident.date_of_join.strftime('%Y-%m-%d') if detail.resident.date_of_join else '-' }}</div>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Accommodation Column -->
+                <td>
+                  <div class="accommodation-info">
+                    <div class="d-flex align-items-center mb-1">
+                      <i class="fas fa-building me-2 text-secondary"></i>
+                      <span class="fw-semibold">Floor {{ detail.floor_no if detail.floor_no is not none else '-' }}</span>
+                    </div>
+                    <div class="d-flex align-items-center mb-1">
+                      <i class="fas fa-door-open me-2 text-secondary"></i>
+                      <span>Room {{ detail.room_no if detail.room_no else '-' }}</span>
+                    </div>
+                    <div class="d-flex align-items-center">
+                      <i class="fas fa-bed me-2 text-secondary"></i>
+                      <span>Bed {{ detail.bed_number if detail.bed_number is not none else '-' }}</span>
+                    </div>
+                    {% if detail.sharing_type %}
+                    <div class="mt-1">
+                      <span class="badge bg-light text-dark border">{{ detail.sharing_type }}</span>
+                    </div>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Financial Info Column -->
+                <td>
+                  <div class="financial-info">
+                    <div class="mb-1">
+                      <strong class="text-success">₹{{ detail.resident.rent_amount|float|round(2) if detail.resident.rent_amount is not none else '0.00' }}</strong>
+                      <small class="text-muted d-block">Monthly Rent</small>
+                    </div>
+                    <div class="mb-1">
+                      <strong>Total Paid: ₹{{ detail.total_paid|float|round(2) if detail.total_paid is not none else '0.00' }}</strong>
+                    </div>
+                    {% if detail.resident.advance_paid %}
+                    <div class="small text-info">
+                      <i class="fas fa-hand-holding-usd me-1"></i>
+                      Advance: ₹{{ detail.resident.advance_paid }}
+                    </div>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Stay Duration Column -->
+                <td>
+                  <div class="status-info">
+                    <div class="mb-2">
+                      <span class="badge bg-secondary">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        Left: {{ detail.resident.leaving_date.strftime('%Y-%m-%d') if detail.resident.leaving_date else '-' }}
+                      </span>
+                    </div>
+                    {% if detail.resident.date_of_join and detail.resident.leaving_date %}
+                    <div class="small text-muted">
+                      Stayed: {{ (detail.resident.leaving_date - detail.resident.date_of_join).days }} days
+                    </div>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Actions Column -->
+                <td>
+                  <div class="btn-group-vertical w-100" role="group">
+                    <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=detail.resident.resident_id) }}" 
+                       class="btn btn-outline-info btn-sm text-start">
+                      <i class="fas fa-eye me-1"></i> View Details
+                    </a>
+                    
+                    {% if detail.resident.document_path and detail.resident.document_path != '-' %}
+                    <a href="{{ url_for('static', filename=detail.resident.document_path) }}" 
+                       target="_blank" 
+                       class="btn btn-outline-secondary btn-sm text-start mt-1">
+                      <i class="fas fa-file-alt me-1"></i> View Document
+                    </a>
+                    {% else %}
+                    <button class="btn btn-outline-secondary btn-sm text-start mt-1" disabled>
+                      <i class="fas fa-file-alt me-1"></i> No Document
+                    </button>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Table Summary -->
+        <div class="row mt-3">
+          <div class="col-md-12">
+            <div class="card bg-light">
+              <div class="card-body py-2">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong>Total Past Residents:</strong> {{ past_resident_details|length }}
+                  </div>
+                  <div>
+                    <strong>Total Rent Collected:</strong> 
+                    <span class="badge bg-success">
+                      ₹{{ past_resident_details|sum(attribute='total_paid')|float|round(2) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-    {% if past_resident_details %}
-        <table class="table table-striped" id="past-residents-table">
-            <thead>
-                <tr>
-                    <th>Photo</th>
-                    <th>Name</th>
-                    <th>Contact No</th>
-                    <th>Floor</th>
-                    <th>Room</th>
-                    <th>Bed</th>
-                    <th>Sharing Type</th>
-                    <th>Date of Join</th>
-                    <th>Leaving Date</th>
-                    <th>Rent Amount</th>
-                    <th>Total Paid</th>
-                    <th>Document</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for detail in past_resident_details %}
-                    <tr>
-                        <td>
-                            {% if detail.resident.photo_path and detail.resident.photo_path != '-' %}
-                                <img src="{{ url_for('static', filename=detail.resident.photo_path.lstrip('static/') | replace('\\', '/')) }}"
-                                     alt="Resident Photo"
-                                     class="img-thumbnail rounded-circle"
-                                     style="width: 40px; height: 40px"
-                                     onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';" />
-                            {% else %}
-                                <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}"
-                                     alt="No Photo"
-                                     class="img-thumbnail rounded-circle"
-                                     style="width: 40px; height: 40px"
-                                     onerror="this.src='https://via.placeholder.com/40';" />
-                            {% endif %}
-                        </td>
-                        <td>
-                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=detail.resident.resident_id) }}">{{ detail.resident.name or '-' }}</a>
-                        </td>
-                        <td>{{ detail.resident.contact_no or '-' }}</td>
-                        <td>{{ detail.floor_no if detail.floor_no is not none else '-' }}</td>
-                        <td>{{ detail.room_no if detail.room_no else '-' }}</td>
-                        <td>{{ detail.bed_number if detail.bed_number is not none else '-' }}</td>
-                        <td>{{ detail.sharing_type if detail.sharing_type else '-' }}</td>
-                        <td>{{ detail.resident.date_of_join.strftime('%Y-%m-%d') if detail.resident.date_of_join else '-' }}</td>
-                        <td>{{ detail.resident.leaving_date.strftime('%Y-%m-%d') if detail.resident.leaving_date else '-' }}</td>
-                        <td>{{ detail.resident.rent_amount|float|round(2) if detail.resident.rent_amount is not none else '0.00' }}</td>
-                        <td>{{ detail.total_paid|float|round(2) if detail.total_paid is not none else '0.00' }}</td>
-                        <td>
-                            {% if detail.resident.document_path and detail.resident.document_path != '-' %}
-                                <a href="{{ url_for('static', filename=detail.resident.document_path) }}" target="_blank">View Document</a>
-                            {% else %}
-                                No Document
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>No past residents added yet.</p>
-    {% endif %}
+        {% else %}
+        <div class="text-center py-5">
+          <i class="fas fa-users fa-3x text-muted mb-3"></i>
+          <h4 class="text-muted">No Past Residents Found</h4>
+          <p class="text-muted">There are no past residents in your PG.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
 $(document).ready(function() {
-    function filterTable() {
-        var searchName = $('#search_name').val().toLowerCase();
-        var filterFloor = $('#filter_floor').val();
-        var filterRoom = $('#filter_room').val();
-
-        $('#past-residents-table tbody tr').each(function() {
-            var name = $(this).find('td:nth-child(2) a').text().toLowerCase();
-            var floor = $(this).find('td:nth-child(4)').text();
-            var room = $(this).find('td:nth-child(5)').text();
-
-            var nameMatch = searchName === '' || name.includes(searchName);
-            var floorMatch = filterFloor === '' || floor === filterFloor;
-            var roomMatch = filterRoom === '' || room === filterRoom;
-
-            if (nameMatch && floorMatch && roomMatch) {
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
+    const filterFloor = document.querySelector("#filter_floor");
+    const filterRoom = document.querySelector("#filter_room");
+    const searchName = document.querySelector("#search_name");
+    const refreshTableBtn = document.querySelector("#refreshTable");
+    
+    // Populate filter rooms based on floor selection
+    function populateFilterRooms(floorNo) {
+      if (!floorNo) {
+        filterRoom.innerHTML = '<option value="">All Rooms</option>';
+        return;
+      }
+      fetch(`/pg/{{ owner_mobile }}/get_rooms/${floorNo}`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Failed to fetch rooms: ${response.status}`);
+          return response.json();
+        })
+        .then((json) => {
+          filterRoom.innerHTML = '<option value="">All Rooms</option>';
+          json.rooms.forEach((room) => {
+            let option = document.createElement("option");
+            option.value = room.room_no;
+            option.text = room.room_no;
+            filterRoom.appendChild(option);
+          });
+        })
+        .catch((error) => {
+          console.error("Error fetching rooms for filter:", error);
+          filterRoom.innerHTML = '<option value="">All Rooms</option>';
         });
     }
 
-    function populateFilterRooms(floorNo) {
-        const roomSelect = $("#filter_room");
-        roomSelect.html('<option value="">All Rooms</option>');
+    // Apply table filters
+    function applyFilters() {
+      const name = searchName.value.trim().toLowerCase();
+      const floor = filterFloor.value;
+      const room = filterRoom.value;
+      const rows = document.querySelectorAll("#past-residents-table tbody tr");
 
-        if (!floorNo) return;
+      rows.forEach((row) => {
+        const cells = row.querySelectorAll("td");
+        
+        // Get resident name from the second column (index 1)
+        const residentNameCell = cells[1].querySelector('.resident-info h6');
+        const rowName = residentNameCell ? residentNameCell.textContent.trim().toLowerCase() : '';
+        
+        // Get accommodation info from the third column (index 2)
+        const accommodationCell = cells[2];
+        const floorText = accommodationCell.querySelector('.d-flex.align-items-center.mb-1 span')?.textContent || '';
+        const rowFloor = floorText.replace('Floor ', '').trim();
+        
+        const roomText = accommodationCell.querySelector('.d-flex.align-items-center.mb-1:nth-child(2) span')?.textContent || '';
+        const rowRoom = roomText.replace('Room ', '').trim();
 
-        fetch(`/pg/{{ owner_mobile }}/get_rooms/${floorNo}`)
-            .then(response => {
-                if (!response.ok) throw new Error('Failed to fetch rooms');
-                return response.json();
-            })
-            .then(data => {
-                data.rooms.forEach(room => {
-                    const option = $('<option></option>').val(room.room_no).text(room.room_no);
-                    roomSelect.append(option);
-                });
-            })
-            .catch(error => {
-                console.error("Error loading rooms:", error);
-            });
+        let showRow = true;
+        
+        // Name filter
+        if (name && !rowName.includes(name)) {
+          showRow = false;
+        }
+        
+        // Floor filter
+        if (floor && rowFloor !== floor) {
+          showRow = false;
+        }
+        
+        // Room filter
+        if (room && rowRoom !== room) {
+          showRow = false;
+        }
+
+        row.style.display = showRow ? "" : "none";
+      });
     }
 
-    $('#filter_floor').on('change', function () {
-        const selectedFloor = $(this).val();
-        populateFilterRooms(selectedFloor);
-        filterTable();
+    // Filter floor selection handler
+    filterFloor.addEventListener("change", function () {
+      populateFilterRooms(this.value);
+      applyFilters();
     });
 
-    $('#search_name, #filter_room').on('input change', function() {
-        filterTable();
+    // Filter handlers
+    searchName.addEventListener("input", applyFilters);
+    filterRoom.addEventListener("change", applyFilters);
+
+    // Refresh table
+    refreshTableBtn.addEventListener('click', function() {
+      window.location.reload();
     });
 
-    filterTable(); // Apply filters on page load
+    // Apply filters on page load
+    applyFilters();
 });
 </script>
 

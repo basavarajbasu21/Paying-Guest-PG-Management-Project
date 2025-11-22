@@ -92,3 +92,33 @@ a {
 #residentFormContainer.show {
     display: block;
 }
+
+.chart-container {
+    min-height: 250px;
+}
+
+.chart-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 250px;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    color: #6c757d;
+}
+
+.pending-payment-row {
+    transition: background-color 0.2s;
+}
+
+.pending-payment-row:hover {
+    background-color: #fff3cd;
+}
+
+.overdue-payment {
+    background-color: #f8d7da !important;
+}
+
+.btn-group .btn {
+    border-radius: 0.375rem;
+}

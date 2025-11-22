@@ -127,6 +127,8 @@ class PastResidents(db.Model):
     bed_number = db.Column(db.Integer)
     sharing_type = db.Column(db.String(20))
     total_paid = db.Column(db.Float)
+    advance_refunded = db.Column(db.Float, default=0.0)
+    refund_method = db.Column(db.String(50))
 
 # In models.py, update Payments class
 class Payments(db.Model):
@@ -175,8 +177,11 @@ class Expenses(db.Model):
     description = db.Column(db.String(255))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     receipt_path = db.Column(db.String(255), nullable=True)
+    payment_method = db.Column(db.String(50), nullable=True)
+    reference_no = db.Column(db.String(100), nullable=True)
 
     category = db.relationship("ExpenseCategory", backref="expenses")
+    pg = db.relationship('PGList', backref='expenses')
 
 
 class Announcements(db.Model):

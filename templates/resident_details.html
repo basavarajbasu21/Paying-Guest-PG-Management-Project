@@ -16,7 +16,6 @@
           {% else %}
             <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}" alt="No Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='https://via.placeholder.com/100';">
           {% endif %}
-          <script>console.log("Photo path for {{ resident.name | tojson }}: {{ resident.photo_path | tojson }}");</script>
           <p><strong>Contact Number:</strong> {{ resident.contact_no }}</p>
           <p><strong>Email:</strong> {{ resident.email or '-' }}</p>
           <p><strong>Date of Birth:</strong> {{ resident.dob or '-' }}</p>
@@ -44,7 +43,6 @@
               -
             {% endif %}
           </p>
-          <script>console.log("Document path for {{ resident.name | tojson }}: {{ resident.document_path | tojson }}");</script>
         </div>
       </div>
     </div>
@@ -86,12 +84,12 @@
               <td>{{ status.payment_method or '-' }}</td>
               <td>
                 <form method="POST" action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}" id="payment-form-{{ month_key }}" class="payment-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="month_key" value="{{ month_key }}">
                   <select name="payment_status" class="form-select form-select-sm payment-status" data-month-key="{{ month_key }}">
                     <option value="Not Paid" {% if status.status == 'Not Paid' %}selected{% endif %}>Not Paid</option>
                     <option value="Paid" {% if status.status == 'Paid' %}selected{% endif %}>Paid</option>
                   </select>
-                  <!-- Inline Payment Details Form -->
                   <div id="payment-details-{{ month_key }}" class="payment-details collapse" style="margin-top: 10px;">
                     <div class="mb-2">
                       <label for="payment_date_{{ month_key }}" class="form-label">Payment Date</label>
@@ -115,6 +113,7 @@
               <td>
                 {% if status.status == 'Paid' %}
                 <form method="POST" action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="invoice_type" value="monthly">
                   <input type="hidden" name="month_key" value="{{ month_key }}">
                   <button type="submit" class="btn btn-sm btn-success">Download Invoice</button>
@@ -142,9 +141,11 @@
     <div class="card-body">
       {% if full_invoice.payments %}
       <p><strong>Period:</strong> {{ full_invoice.join_date.strftime('%Y-%m-%d') }} to {{ full_invoice.end_date.strftime('%Y-%m-%d') }}</p>
-      <p><strong>Total Paid:</strong> ₹{{ full_invoice.total_paid|float|round(2) }}</p>
+      <p><strong>Total Paid (Including Security):</strong> ₹{{ full_invoice.total_paid|float|round(2) }}</p>
       <p><strong>Advance Paid (Refundable):</strong> ₹{{ resident.advance_paid|float|round(2) if resident.advance_paid else 0 }}</p>
+      <p><strong>Security Paid (Non-Refundable):</strong> ₹{{ resident.security_paid|float|round(2) if resident.security_paid else 0 }}</p>
       <form method="POST" action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="invoice_type" value="full">
         <button type="submit" class="btn btn-sm btn-success">Download Full Invoice PDF</button>
       </form>
@@ -159,7 +160,6 @@
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const paymentStatusSelects = document.querySelectorAll(".payment-status");
-    const paymentDetailsForms = document.querySelectorAll(".payment-details");
 
     paymentStatusSelects.forEach(select => {
       const monthKey = select.dataset.monthKey;
@@ -167,43 +167,21 @@
       const paymentDetails = document.getElementById(`payment-details-${monthKey}`);
 
       select.addEventListener("change", function () {
-        const status = this.value;
-
-        if (status === "Paid") {
-          paymentDetails.classList.add("show"); // Show the payment details form
-          const paymentDateInput = document.getElementById(`payment_date_${monthKey}`);
-          const paymentMethodSelect = document.getElementById(`payment_method_${monthKey}`);
-          paymentDateInput.value = "";
-          paymentDateInput.disabled = false;
-          paymentMethodSelect.value = "";
-          paymentMethodSelect.disabled = false;
-          paymentDateInput.focus(); // Set focus to payment date
-        } else if (status === "Not Paid") {
-          const existingInputs = form.querySelectorAll('input[name="payment_date"], input[name="payment_method"]');
-          existingInputs.forEach(input => input.remove());
-          form.submit();
+        if (this.value === "Paid") {
+          paymentDetails.classList.add("show");
+        } else {
+          paymentDetails.classList.remove("show");
         }
       });
 
-      // Cancel button functionality
-      const cancelButton = form.querySelector(".cancel-payment");
-      if (cancelButton) {
-        cancelButton.addEventListener("click", function () {
-          paymentDetails.classList.remove("show"); // Hide the payment details form
-          select.value = "Not Paid"; // Reset to Not Paid
-          const existingInputs = form.querySelectorAll('input[name="payment_date"], input[name="payment_method"]');
-          existingInputs.forEach(input => input.remove());
+      const cancelBtn = form.querySelector(".cancel-payment");
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", function () {
+          select.value = "Not Paid";
+          paymentDetails.classList.remove("show");
         });
       }
     });
   });
 </script>
-<style>
-  .payment-details {
-    display: none;
-  }
-  .payment-details.show {
-    display: block;
-  }
-</style>
 {% endblock %}
