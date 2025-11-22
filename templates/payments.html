@@ -1,10 +1,9 @@
-<!-- templates/payments.html -->
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Payments Management - {{ pgs[0].pg_name if pgs else 'PG' }}</title>
+    <title>Payments Management - PG Management System</title>
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css"
       rel="stylesheet"
@@ -13,434 +12,666 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
       rel="stylesheet"
     />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/css/bootstrap-datepicker.min.css"
+      rel="stylesheet"
+    />
     <style>
-      .card {
-        margin-bottom: 1.5rem;
-        border: none;
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-      }
-      .card-header {
+      .sidebar {
         background-color: #f8f9fa;
-        border-bottom: 1px solid #dee2e6;
-        font-weight: 600;
+        min-height: calc(100vh - 56px);
+        padding: 20px 0;
       }
-      .stat-card {
-        text-align: center;
-        padding: 1.5rem;
+      .sidebar .nav-link {
+        color: #333;
+        padding: 10px 20px;
+        margin: 5px 0;
+        border-radius: 5px;
       }
-      .stat-number {
-        font-size: 2rem;
-        font-weight: bold;
-        color: #2c3e50;
+      .sidebar .nav-link:hover,
+      .sidebar .nav-link.active {
+        background-color: #007bff;
+        color: white;
       }
-      .stat-label {
-        font-size: 0.9rem;
-        color: #6c757d;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+      .main-content {
+        padding: 20px;
       }
-      .revenue-breakdown {
-        font-size: 0.85rem;
-      }
-      .chart-container {
-        height: 250px;
-        position: relative;
+      .card {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        border: 1px solid rgba(0, 0, 0, 0.125);
+        margin-bottom: 20px;
       }
       .table-responsive {
-        max-height: 400px;
+        max-height: 600px;
       }
-      .badge-paid {
-        background-color: #28a745;
+      .status-paid {
+        color: #28a745;
+        font-weight: bold;
       }
-      .badge-unpaid {
+      .status-pending {
+        color: #dc3545;
+        font-weight: bold;
+      }
+      .payment-method {
+        background-color: #e9ecef;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.875rem;
+      }
+      .filter-section {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+      }
+      .stats-card {
+        text-align: center;
+        padding: 15px;
+        transition: transform 0.2s ease-in-out;
+      }
+      .stats-card:hover {
+        transform: translateY(-2px);
+      }
+      .stats-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+      }
+      .stats-label {
+        font-size: 0.875rem;
+        color: #6c757d;
+      }
+      .stats-card small {
+        font-size: 0.75rem;
+        opacity: 0.9;
+      }
+      .action-buttons .btn {
+        margin-right: 5px;
+        margin-bottom: 5px;
+      }
+      .security-summary .badge,
+      .advance-summary .badge {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.75rem;
+      }
+      .badge {
+        font-size: 0.75rem;
+      }
+      .overdue-badge {
         background-color: #dc3545;
       }
-      .badge-refunded {
+      .current-badge {
+        background-color: #28a745;
+      }
+      .past-badge {
+        background-color: #6c757d;
+      }
+      .refunded-badge {
         background-color: #17a2b8;
       }
-      .month-filter {
-        max-width: 200px;
-      }
-      .financial-overview {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 10px;
-      }
-      .nav-tabs .nav-link.active {
-        font-weight: 600;
-        border-bottom: 3px solid #0d6efd;
+      .not-refunded-badge {
+        background-color: #ffc107;
+        color: #000;
       }
     </style>
   </head>
   <body>
-    <div class="container-fluid py-4">
-      <!-- Header -->
-      <div class="row mb-4">
-        <div class="col-12">
-          <div class="d-flex justify-content-between align-items-center">
-            <h2 class="h4 mb-0">
-              <i class="fas fa-money-bill-wave me-2"></i>Payments Management
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="#">
+          <i class="fas fa-home"></i> PG Management System
+        </a>
+        <div class="navbar-nav ms-auto">
+          <a class="nav-link" href="{{ url_for('logout') }}">
+            <i class="fas fa-sign-out-alt"></i> Logout
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid">
+      <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2 sidebar">
+          <nav class="nav flex-column">
+            <a class="nav-link" href="{{ url_for('index') }}">
+              <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <a
+              class="nav-link"
+              href="{{ url_for('pg_details', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-building"></i> PG Details
+            </a>
+            <a
+              class="nav-link"
+              href="{{ url_for('manage_rooms', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-door-closed"></i> Rooms
+            </a>
+            <a
+              class="nav-link"
+              href="{{ url_for('manage_residents', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-users"></i> Residents
+            </a>
+            <a
+              class="nav-link active"
+              href="{{ url_for('payments', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-money-bill-wave"></i> Payments
+            </a>
+            <a
+              class="nav-link"
+              href="{{ url_for('manage_expenses', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-receipt"></i> Expenses
+            </a>
+            <a
+              class="nav-link"
+              href="{{ url_for('menu', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-utensils"></i> Food Menu
+            </a>
+            <a
+              class="nav-link"
+              href="{{ url_for('complaints', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-exclamation-circle"></i> Complaints
+            </a>
+            <a
+              class="nav-link"
+              href="{{ url_for('announcements', owner_mobile=owner_mobile) }}"
+            >
+              <i class="fas fa-bullhorn"></i> Announcements
+            </a>
+          </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-md-9 col-lg-10 main-content">
+          <!-- Page Header -->
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+              <i class="fas fa-money-bill-wave text-primary"></i> Payments
+              Management
             </h2>
-            <div class="d-flex gap-2">
-              <select class="form-select month-filter" id="monthFilter">
-                <option value="all">All Time</option>
-                <option value="2024-01">January 2024</option>
-                <option value="2024-02">February 2024</option>
-                <option value="2024-03">March 2024</option>
-                <option value="2024-04">April 2024</option>
-                <option value="2024-05">May 2024</option>
-                <option value="2024-06">June 2024</option>
-                <option value="2024-07">July 2024</option>
-                <option value="2024-08">August 2024</option>
-                <option value="2024-09">September 2024</option>
-                <option value="2024-10">October 2024</option>
-                <option value="2024-11">November 2024</option>
-                <option value="2024-12">December 2024</option>
-              </select>
-              <button class="btn btn-outline-primary" onclick="refreshData()">
-                <i class="fas fa-sync-alt"></i>
+            <div class="action-buttons">
+              <button
+                class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#recordPaymentModal"
+              >
+                <i class="fas fa-plus"></i> Record Payment
+              </button>
+              <button class="btn btn-success" id="exportBtn">
+                <i class="fas fa-download"></i> Export
               </button>
             </div>
           </div>
-          <p class="text-muted mb-0">
-            Manage payments, deposits, and financial overview
-          </p>
-        </div>
-      </div>
 
-      <!-- Financial Overview -->
-      <div class="row mb-4">
-        <div class="col-12">
-          <div class="card financial-overview">
-            <div class="card-body">
-              <h5 class="card-title text-white">
-                <i class="fas fa-chart-line me-2"></i>Financial Overview - All
-                Time
-              </h5>
-              <div class="row text-center">
-                <div class="col-md-3 mb-3">
-                  <div class="stat-number">
-                    ₹<span id="totalRevenue">0</span>
+          <!-- Statistics Cards -->
+          <div class="row mb-4">
+            <div class="col-md-2">
+              <div class="card stats-card">
+                <div class="stats-number text-primary" id="totalRevenue">
+                  ₹0
+                </div>
+                <div class="stats-label">Total Revenue</div>
+                <small class="text-muted" id="revenuePeriod"></small>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="card stats-card">
+                <div class="stats-number text-warning" id="pendingAmount">
+                  ₹0
+                </div>
+                <div class="stats-label">Pending Payments</div>
+                <small class="text-muted" id="pendingCount">0 residents</small>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="card stats-card bg-info text-white">
+                <div class="stats-number" id="securityDeposits">₹0</div>
+                <div class="stats-label">Total Security Deposit</div>
+                <small id="securityBreakdown">Current: ₹0</small>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="card stats-card bg-warning">
+                <div class="stats-number" id="advanceDeposited">₹0</div>
+                <div class="stats-label">Advance Deposited</div>
+                <small class="text-muted" id="advanceBreakdown"
+                  >Current: ₹0</small
+                >
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="card stats-card bg-success text-white">
+                <div class="stats-number" id="rentTotal">₹0</div>
+                <div class="stats-label">Rent Collected</div>
+                <small id="rentPeriod"></small>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <div class="card stats-card bg-light">
+                <div class="stats-label">Period Filter</div>
+                <select class="form-select form-select-sm" id="periodFilter">
+                  <option value="all">All Time</option>
+                  <option value="month">Month</option>
+                  <option value="year">Year</option>
+                </select>
+                <div id="monthYearSelector" class="mt-2" style="display: none">
+                  <select
+                    class="form-select form-select-sm mb-1"
+                    id="monthSelect"
+                  >
+                    <option value="">Select Month</option>
+                  </select>
+                  <select class="form-select form-select-sm" id="yearSelect">
+                    <option value="">Select Year</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Section -->
+          <div class="filter-section">
+            <div class="row g-2">
+              <div class="col-md-2">
+                <label class="form-label">Payment Type</label>
+                <select class="form-select" id="paymentTypeFilter">
+                  <option value="">All Types</option>
+                  <option value="Rent">Rent</option>
+                  <option value="Security">Security Deposit</option>
+                  <option value="Advance">Advance</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Payment Method</label>
+                <select class="form-select" id="paymentMethodFilter">
+                  <option value="">All Methods</option>
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Debit/Credit Card">Debit/Credit Card</option>
+                  <option value="Netbanking">Netbanking</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Date From</label>
+                <input type="date" class="form-control" id="dateFromFilter" />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Date To</label>
+                <input type="date" class="form-control" id="dateToFilter" />
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Sort By</label>
+                <select class="form-select" id="sortByFilter">
+                  <option value="date">Date</option>
+                  <option value="amount">Amount</option>
+                  <option value="resident">Resident</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Order</label>
+                <select class="form-select" id="sortOrderFilter">
+                  <option value="desc">Descending</option>
+                  <option value="asc">Ascending</option>
+                </select>
+              </div>
+              <div class="col-md-12 mt-3">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="searchPayments"
+                      placeholder="Search payments..."
+                      style="width: 300px"
+                    />
                   </div>
-                  <div class="stat-label">Total Revenue</div>
-                  <div class="revenue-breakdown">
-                    <small>Rent: ₹<span id="rentRevenue">0</span></small
-                    ><br />
-                    <small
-                      >Security: ₹<span id="securityRevenue">0</span></small
+                  <div>
+                    <button class="btn btn-primary" id="applyFilters">
+                      <i class="fas fa-filter"></i> Apply Filters
+                    </button>
+                    <button class="btn btn-secondary" id="clearFilters">
+                      <i class="fas fa-times"></i> Clear Filters
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabs Navigation -->
+          <ul class="nav nav-tabs" id="paymentsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link active"
+                id="all-payments-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#all-payments"
+                type="button"
+                role="tab"
+              >
+                All Payments
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link"
+                id="pending-payments-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#pending-payments"
+                type="button"
+                role="tab"
+              >
+                Pending Payments
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link"
+                id="security-deposits-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#security-deposits"
+                type="button"
+                role="tab"
+              >
+                Security Deposits
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button
+                class="nav-link"
+                id="advanced-deposits-tab"
+                data-bs-toggle="tab"
+                data-bs-target="#advanced-deposits"
+                type="button"
+                role="tab"
+              >
+                Advanced Deposits
+              </button>
+            </li>
+          </ul>
+
+          <!-- Tab Content -->
+          <div class="tab-content" id="paymentsTabContent">
+            <!-- All Payments Tab -->
+            <div
+              class="tab-pane fade show active"
+              id="all-payments"
+              role="tabpanel"
+            >
+              <div class="card">
+                <div
+                  class="card-header d-flex justify-content-between align-items-center"
+                >
+                  <h5 class="mb-0">All Payments</h5>
+                  <div class="text-muted">
+                    Showing <span id="paymentsCount">0</span> payments
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="table-responsive">
+                    <table
+                      class="table table-striped table-hover"
+                      id="paymentsTable"
+                    >
+                      <thead class="table-dark">
+                        <tr>
+                          <th>Date</th>
+                          <th>Resident</th>
+                          <th>Room</th>
+                          <th>Type</th>
+                          <th>Amount</th>
+                          <th>Method</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="paymentsTableBody">
+                        <!-- Payments will be loaded dynamically -->
+                      </tbody>
+                    </table>
+                  </div>
+                  <div
+                    id="paymentsPagination"
+                    class="d-flex justify-content-between align-items-center mt-3"
+                  >
+                    <!-- Pagination will be loaded here -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pending Payments Tab -->
+            <div class="tab-pane fade" id="pending-payments" role="tabpanel">
+              <div class="card">
+                <div
+                  class="card-header d-flex justify-content-between align-items-center"
+                >
+                  <h5 class="mb-0">Pending Rent Payments</h5>
+                  <div class="text-muted">
+                    <span id="pendingTotalDisplay">Total: ₹0</span>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                      <thead class="table-warning">
+                        <tr>
+                          <th>Resident</th>
+                          <th>Room</th>
+                          <th>Contact</th>
+                          <th>Amount</th>
+                          <th>Due Date</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="pendingPaymentsTableBody">
+                        <!-- Pending payments will be loaded dynamically -->
+                      </tbody>
+                    </table>
+                  </div>
+                  <div
+                    id="pendingPagination"
+                    class="d-flex justify-content-between align-items-center mt-3"
+                  >
+                    <!-- Pagination will be loaded here -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Security Deposits Tab -->
+            <div class="tab-pane fade" id="security-deposits" role="tabpanel">
+              <div class="card">
+                <div
+                  class="card-header d-flex justify-content-between align-items-center"
+                >
+                  <h5 class="mb-0">
+                    <i class="fas fa-shield-alt text-info"></i> Security
+                    Deposits Overview
+                  </h5>
+                  <div class="security-summary">
+                    <span class="badge bg-info"
+                      >Total: <span id="totalSecurityDisplay">₹0</span></span
+                    >
+                    <span class="badge bg-success ms-2"
+                      >Current:
+                      <span id="currentSecurityDisplay">₹0</span></span
+                    >
+                    <span class="badge bg-secondary ms-2"
+                      >Past: <span id="pastSecurityDisplay">₹0</span></span
                     >
                   </div>
                 </div>
-                <div class="col-md-3 mb-3">
-                  <div class="stat-number">
-                    ₹<span id="totalRentCollected">0</span>
+                <div class="card-body">
+                  <!-- Security Deposit Statistics -->
+                  <div class="row mb-4">
+                    <div class="col-md-4">
+                      <div class="card text-center">
+                        <div class="card-body">
+                          <h3 class="text-info" id="totalSecurityAmount">₹0</h3>
+                          <p class="mb-0">Total Security Deposit</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="card text-center">
+                        <div class="card-body">
+                          <h3 class="text-success" id="currentSecurityAmount">
+                            ₹0
+                          </h3>
+                          <p class="mb-0">Current Residents</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="card text-center">
+                        <div class="card-body">
+                          <h3 class="text-secondary" id="pastSecurityAmount">
+                            ₹0
+                          </h3>
+                          <p class="mb-0">Past Residents</p>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div class="stat-label">Rent Collected</div>
-                  <div class="revenue-breakdown">
-                    <small>Current: ₹<span id="currentRent">0</span></small
-                    ><br />
-                    <small>Past: ₹<span id="pastRent">0</span></small>
+
+                  <!-- Security Deposits Table -->
+                  <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                      <thead class="table-info">
+                        <tr>
+                          <th>Resident Name</th>
+                          <th>Room No</th>
+                          <th>Contact No</th>
+                          <th>Amount</th>
+                          <th>Date</th>
+                          <th>Status</th>
+                          <th>Type</th>
+                        </tr>
+                      </thead>
+                      <tbody id="securityDepositsTableBody">
+                        <!-- Security deposits will be loaded dynamically -->
+                      </tbody>
+                    </table>
+                  </div>
+                  <div
+                    id="securityPagination"
+                    class="d-flex justify-content-between align-items-center mt-3"
+                  >
+                    <!-- Pagination will be loaded here -->
                   </div>
                 </div>
-                <div class="col-md-3 mb-3">
-                  <div class="stat-number">
-                    ₹<span id="totalAdvancedDeposits">0</span>
-                  </div>
-                  <div class="stat-label">Advanced Deposits</div>
-                  <div class="revenue-breakdown">
-                    <small
-                      >Refunded: ₹<span id="refundedAdvanced">0</span></small
-                    ><br />
-                    <small>Active: ₹<span id="activeAdvanced">0</span></small>
+              </div>
+            </div>
+
+            <!-- Advanced Deposits Tab -->
+            <div class="tab-pane fade" id="advanced-deposits" role="tabpanel">
+              <div class="card">
+                <div
+                  class="card-header d-flex justify-content-between align-items-center"
+                >
+                  <h5 class="mb-0">
+                    <i class="fas fa-hand-holding-usd text-warning"></i>
+                    Advanced Deposits Overview
+                  </h5>
+                  <div class="advance-summary">
+                    <span class="badge bg-warning"
+                      >Total: <span id="totalAdvanceDisplay">₹0</span></span
+                    >
+                    <span class="badge bg-success ms-2"
+                      >Current: <span id="currentAdvanceDisplay">₹0</span></span
+                    >
+                    <span class="badge bg-secondary ms-2"
+                      >Past: <span id="pastAdvanceDisplay">₹0</span></span
+                    >
+                    <span class="badge bg-info ms-2"
+                      >Refunded:
+                      <span id="refundedAdvanceDisplay">₹0</span></span
+                    >
                   </div>
                 </div>
-                <div class="col-md-3 mb-3">
-                  <div class="stat-number">
-                    ₹<span id="totalSecurityDeposits">0</span>
+                <div class="card-body">
+                  <!-- Advanced Deposit Statistics -->
+                  <div class="row mb-4">
+                    <div class="col-md-3">
+                      <div class="card text-center">
+                        <div class="card-body">
+                          <h3 class="text-warning" id="totalAdvanceAmount">
+                            ₹0
+                          </h3>
+                          <p class="mb-0">Total Advance</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="card text-center">
+                        <div class="card-body">
+                          <h3 class="text-success" id="currentAdvanceAmount">
+                            ₹0
+                          </h3>
+                          <p class="mb-0">Current Residents</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="card text-center">
+                        <div class="card-body">
+                          <h3 class="text-secondary" id="pastAdvanceAmount">
+                            ₹0
+                          </h3>
+                          <p class="mb-0">Past Residents</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="card text-center">
+                        <div class="card-body">
+                          <h3 class="text-info" id="refundedAdvanceAmount">
+                            ₹0
+                          </h3>
+                          <p class="mb-0">Refunded</p>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div class="stat-label">Security Deposits</div>
-                  <div class="revenue-breakdown">
-                    <small>Current: ₹<span id="currentSecurity">0</span></small
-                    ><br />
-                    <small>Past: ₹<span id="pastSecurity">0</span></small>
+
+                  <!-- Advanced Deposits Table -->
+                  <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                      <thead class="table-warning">
+                        <tr>
+                          <th>Resident Name</th>
+                          <th>Room No</th>
+                          <th>Contact No</th>
+                          <th>Amount</th>
+                          <th>Date Paid</th>
+                          <th>Status</th>
+                          <th>Refund Status</th>
+                          <th>Refund Date</th>
+                          <th>Refund Method</th>
+                        </tr>
+                      </thead>
+                      <tbody id="advancedDepositsTableBody">
+                        <!-- Advanced deposits will be loaded dynamically -->
+                      </tbody>
+                    </table>
+                  </div>
+                  <div
+                    id="advancePagination"
+                    class="d-flex justify-content-between align-items-center mt-3"
+                  >
+                    <!-- Pagination will be loaded here -->
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Charts Row -->
-      <div class="row mb-4">
-        <!-- Payment Methods Chart -->
-        <div class="col-md-6">
-          <div class="card">
-            <div
-              class="card-header d-flex justify-content-between align-items-center"
-            >
-              <span>Payment Methods Distribution</span>
-              <small class="text-muted">All Time</small>
-            </div>
-            <div class="card-body">
-              <div class="chart-container">
-                <canvas id="paymentMethodsChart"></canvas>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Revenue Trend Chart -->
-        <div class="col-md-6">
-          <div class="card">
-            <div
-              class="card-header d-flex justify-content-between align-items-center"
-            >
-              <span>Revenue Trend</span>
-              <small class="text-muted">All Time</small>
-            </div>
-            <div class="card-body">
-              <div class="chart-container">
-                <canvas id="revenueTrendChart"></canvas>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tabs Navigation -->
-      <ul class="nav nav-tabs mb-4" id="paymentsTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link active"
-            id="monthly-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#monthly"
-            type="button"
-            role="tab"
-          >
-            Monthly Rent Payments
-          </button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link"
-            id="advanced-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#advanced"
-            type="button"
-            role="tab"
-          >
-            Advanced Deposits
-          </button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link"
-            id="security-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#security"
-            type="button"
-            role="tab"
-          >
-            Security Deposits
-          </button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link"
-            id="pending-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#pending"
-            type="button"
-            role="tab"
-          >
-            Pending Rent Payments
-          </button>
-        </li>
-      </ul>
-
-      <!-- Tab Content -->
-      <div class="tab-content" id="paymentsTabsContent">
-        <!-- Monthly Rent Payments Tab -->
-        <div class="tab-pane fade show active" id="monthly" role="tabpanel">
-          <div class="card">
-            <div
-              class="card-header d-flex justify-content-between align-items-center"
-            >
-              <span>Monthly Rent Payments</span>
-              <div class="d-flex gap-2">
-                <input
-                  type="text"
-                  class="form-control form-control-sm"
-                  placeholder="Search..."
-                  id="monthlySearch"
-                />
-                <button
-                  class="btn btn-sm btn-outline-primary"
-                  onclick="exportMonthlyRent()"
-                >
-                  <i class="fas fa-download"></i> Export
-                </button>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="table-responsive">
-                <table class="table table-sm table-hover" id="monthlyRentTable">
-                  <thead>
-                    <tr>
-                      <th>Month</th>
-                      <th>Total Rent Collected</th>
-                      <th>Payment Methods</th>
-                      <th>Residents Paid</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="monthlyRentBody">
-                    <!-- Data will be loaded dynamically -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Advanced Deposits Tab -->
-        <div class="tab-pane fade" id="advanced" role="tabpanel">
-          <div class="card">
-            <div
-              class="card-header d-flex justify-content-between align-items-center"
-            >
-              <span>Advanced Deposits (Refundable)</span>
-              <div class="d-flex gap-2">
-                <input
-                  type="text"
-                  class="form-control form-control-sm"
-                  placeholder="Search..."
-                  id="advancedSearch"
-                />
-                <button
-                  class="btn btn-sm btn-outline-primary"
-                  onclick="exportAdvancedDeposits()"
-                >
-                  <i class="fas fa-download"></i> Export
-                </button>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="table-responsive">
-                <table
-                  class="table table-sm table-hover"
-                  id="advancedDepositsTable"
-                >
-                  <thead>
-                    <tr>
-                      <th>Resident Name</th>
-                      <th>Room No</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                      <th>Date</th>
-                      <th>Refund Date</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="advancedDepositsBody">
-                    <!-- Data will be loaded dynamically -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Security Deposits Tab -->
-        <div class="tab-pane fade" id="security" role="tabpanel">
-          <div class="card">
-            <div
-              class="card-header d-flex justify-content-between align-items-center"
-            >
-              <span>Security Deposits</span>
-              <div class="d-flex gap-2">
-                <input
-                  type="text"
-                  class="form-control form-control-sm"
-                  placeholder="Search..."
-                  id="securitySearch"
-                />
-                <button
-                  class="btn btn-sm btn-outline-primary"
-                  onclick="exportSecurityDeposits()"
-                >
-                  <i class="fas fa-download"></i> Export
-                </button>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="table-responsive">
-                <table
-                  class="table table-sm table-hover"
-                  id="securityDepositsTable"
-                >
-                  <thead>
-                    <tr>
-                      <th>Resident Name</th>
-                      <th>Room No</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                      <th>Date</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="securityDepositsBody">
-                    <!-- Data will be loaded dynamically -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Pending Rent Payments Tab -->
-        <div class="tab-pane fade" id="pending" role="tabpanel">
-          <div class="card">
-            <div
-              class="card-header d-flex justify-content-between align-items-center"
-            >
-              <span>Pending Rent Payments</span>
-              <div class="d-flex gap-2">
-                <input
-                  type="text"
-                  class="form-control form-control-sm"
-                  placeholder="Search..."
-                  id="pendingSearch"
-                />
-                <button
-                  class="btn btn-sm btn-outline-primary"
-                  onclick="exportPendingRent()"
-                >
-                  <i class="fas fa-download"></i> Export
-                </button>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="table-responsive">
-                <table class="table table-sm table-hover" id="pendingRentTable">
-                  <thead>
-                    <tr>
-                      <th>Resident Name</th>
-                      <th>Room No</th>
-                      <th>Amount</th>
-                      <th>Due Date</th>
-                      <th>Status</th>
-                      <th>Contact</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="pendingRentBody">
-                    <!-- Data will be loaded dynamically -->
-                  </tbody>
-                </table>
               </div>
             </div>
           </div>
@@ -449,68 +680,144 @@
     </div>
 
     <!-- Record Payment Modal -->
-    <div class="modal fade" id="recordPaymentModal" tabindex="-1">
-      <div class="modal-dialog">
+    <div
+      class="modal fade"
+      id="recordPaymentModal"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-lg">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title">Record Payment</h5>
+            <h5 class="modal-title">Record New Payment</h5>
             <button
               type="button"
               class="btn-close"
               data-bs-dismiss="modal"
+              aria-label="Close"
             ></button>
           </div>
-          <div class="modal-body">
-            <form id="recordPaymentForm">
-              <input type="hidden" id="paymentResidentId" />
-              <div class="mb-3">
-                <label class="form-label">Resident</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  id="paymentResidentName"
-                  readonly
-                />
+          <form
+            id="recordPaymentForm"
+            action="{{ url_for('record_payment', owner_mobile=owner_mobile) }}"
+            method="POST"
+          >
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Resident *</label>
+                  <select
+                    class="form-select"
+                    name="resident_id"
+                    id="residentSelect"
+                    required
+                  >
+                    <option value="">Select Resident</option>
+                    <!-- Residents will be populated dynamically -->
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Payment Type *</label>
+                  <select
+                    class="form-select"
+                    name="payment_type"
+                    id="paymentTypeSelect"
+                    required
+                  >
+                    <option value="Rent">Rent</option>
+                    <option value="Security">Security Deposit</option>
+                    <option value="Advance">Advance</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Amount (₹) *</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    name="amount"
+                    step="0.01"
+                    min="0"
+                    required
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Payment Date *</label>
+                  <input
+                    type="date"
+                    class="form-control"
+                    name="payment_date"
+                    value="{{ date.today().strftime('%Y-%m-%d') }}"
+                    required
+                  />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Payment Method *</label>
+                  <select class="form-select" name="payment_method" required>
+                    <option value="">Select Method</option>
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Debit/Credit Card">Debit/Credit Card</option>
+                    <option value="Netbanking">Netbanking</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Reference Number</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    name="reference_no"
+                    placeholder="Optional"
+                  />
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Notes</label>
+                  <textarea
+                    class="form-control"
+                    name="notes"
+                    rows="3"
+                    placeholder="Additional notes..."
+                  ></textarea>
+                </div>
               </div>
-              <div class="mb-3">
-                <label class="form-label">Amount *</label>
-                <input
-                  type="number"
-                  class="form-control"
-                  id="paymentAmount"
-                  required
-                  step="0.01"
-                />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Payment Date *</label>
-                <input
-                  type="date"
-                  class="form-control"
-                  id="paymentDate"
-                  required
-                />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Payment Method *</label>
-                <select class="form-select" id="paymentMethod" required>
-                  <option value="">Select Method</option>
-                  <option value="Cash">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="Debit/Credit Card">Debit/Credit Card</option>
-                  <option value="Netbanking">Netbanking</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Notes</label>
-                <textarea
-                  class="form-control"
-                  id="paymentNotes"
-                  rows="2"
-                ></textarea>
-              </div>
-            </form>
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary">
+                Record Payment
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- View Payment Details Modal -->
+    <div
+      class="modal fade"
+      id="viewPaymentModal"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Payment Details</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <div class="modal-body" id="paymentDetailsContent">
+            <!-- Payment details will be loaded here -->
           </div>
           <div class="modal-footer">
             <button
@@ -518,592 +825,998 @@
               class="btn btn-secondary"
               data-bs-dismiss="modal"
             >
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="btn btn-primary"
-              onclick="submitPayment()"
-            >
-              Record Payment
+              Close
             </button>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Refund Advance Modal -->
+    <div
+      class="modal fade"
+      id="refundAdvanceModal"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Refund Advance Deposit</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+          <form id="refundAdvanceForm">
+            <div class="modal-body">
+              <input type="hidden" id="refundResidentId" />
+              <div class="mb-3">
+                <label class="form-label">Resident</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="refundResidentName"
+                  readonly
+                />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Advance Amount</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="refundAdvanceAmount"
+                  readonly
+                />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Refund Amount *</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="refundAmount"
+                  step="0.01"
+                  min="0"
+                  required
+                />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Refund Method *</label>
+                <select class="form-select" id="refundMethod" required>
+                  <option value="">Select Method</option>
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Refund Date *</label>
+                <input
+                  type="date"
+                  class="form-control"
+                  id="refundDate"
+                  value="{{ date.today().strftime('%Y-%m-%d') }}"
+                  required
+                />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Notes</label>
+                <textarea
+                  class="form-control"
+                  id="refundNotes"
+                  rows="3"
+                  placeholder="Additional notes about the refund..."
+                ></textarea>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary">
+                Process Refund
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/js/bootstrap-datepicker.min.js"></script>
+
     <script>
-      let paymentMethodsChart = null;
-      let revenueTrendChart = null;
+      $(document).ready(function () {
+        // State management
+        const state = {
+          currentTab: "all-payments",
+          currentPage: 1,
+          pendingPage: 1,
+          securityPage: 1,
+          advancePage: 1,
+          perPage: 10,
+          filters: {
+            search: "",
+            type: "",
+            method: "",
+            date_from: "",
+            date_to: "",
+            sort_by: "date",
+            sort_order: "desc",
+          },
+          period: "all",
+          month: "",
+          year: "",
+        };
 
-      // Initialize page
-      document.addEventListener("DOMContentLoaded", function () {
-        loadFinancialOverview();
-        loadCharts();
-        loadMonthlyRentPayments();
-        loadAdvancedDeposits();
-        loadSecurityDeposits();
-        loadPendingRentPayments();
+        // Month names mapping
+        const monthName = {
+          1: "January",
+          2: "February",
+          3: "March",
+          4: "April",
+          5: "May",
+          6: "June",
+          7: "July",
+          8: "August",
+          9: "September",
+          10: "October",
+          11: "November",
+          12: "December",
+        };
 
-        // Set current date for payment form
-        document.getElementById("paymentDate").valueAsDate = new Date();
-      });
+        // Initialize
+        initializePage();
 
-      // Load Financial Overview
-      async function loadFinancialOverview() {
-        try {
-          const response = await fetch(`/pg/{{ owner_mobile }}/payment_stats`);
-          const data = await response.json();
+        function initializePage() {
+          loadAvailableMonths();
+          loadPaymentOverview();
+          loadResidentsForDropdown();
+          loadAllPayments();
 
-          if (data.success) {
-            // Update financial overview
-            document.getElementById("totalRevenue").textContent =
-              data.total_revenue.toLocaleString("en-IN");
-            document.getElementById("rentRevenue").textContent =
-              data.rent_total.toLocaleString("en-IN");
-            document.getElementById("securityRevenue").textContent =
-              data.security_total.toLocaleString("en-IN");
-            document.getElementById("totalRentCollected").textContent =
-              data.rent_total.toLocaleString("en-IN");
-            document.getElementById("totalAdvancedDeposits").textContent =
-              data.advanced_total.toLocaleString("en-IN");
-            document.getElementById("totalSecurityDeposits").textContent =
-              data.security_total.toLocaleString("en-IN");
-
-            // Calculate breakdowns (these would come from your backend)
-            const currentRent = data.rent_total * 0.7; // Example calculation
-            const pastRent = data.rent_total * 0.3;
-            const refundedAdvanced = data.advanced_total * 0.2;
-            const activeAdvanced = data.advanced_total * 0.8;
-            const currentSecurity = data.security_total * 0.6;
-            const pastSecurity = data.security_total * 0.4;
-
-            document.getElementById("currentRent").textContent =
-              currentRent.toLocaleString("en-IN");
-            document.getElementById("pastRent").textContent =
-              pastRent.toLocaleString("en-IN");
-            document.getElementById("refundedAdvanced").textContent =
-              refundedAdvanced.toLocaleString("en-IN");
-            document.getElementById("activeAdvanced").textContent =
-              activeAdvanced.toLocaleString("en-IN");
-            document.getElementById("currentSecurity").textContent =
-              currentSecurity.toLocaleString("en-IN");
-            document.getElementById("pastSecurity").textContent =
-              pastSecurity.toLocaleString("en-IN");
-          }
-        } catch (error) {
-          console.error("Error loading financial overview:", error);
+          // Event listeners
+          setupEventListeners();
         }
-      }
 
-      // Load Charts
-      async function loadCharts() {
-        await loadPaymentMethodsChart();
-        await loadRevenueTrendChart();
-      }
+        function setupEventListeners() {
+          // Period filter change
+          $("#periodFilter").on("change", function () {
+            state.period = $(this).val();
+            $("#monthYearSelector").toggle(state.period !== "all");
+            loadPaymentOverview();
+            loadAllPayments();
+          });
 
-      // Payment Methods Chart
-      async function loadPaymentMethodsChart() {
-        try {
-          const response = await fetch(
-            `/pg/{{ owner_mobile }}/payment_methods_stats`
-          );
-          const data = await response.json();
+          $("#monthSelect, #yearSelect").on("change", function () {
+            state.month = $("#monthSelect").val();
+            state.year = $("#yearSelect").val();
+            loadPaymentOverview();
+            loadAllPayments();
+          });
 
-          if (data.success) {
-            const ctx = document
-              .getElementById("paymentMethodsChart")
-              .getContext("2d");
+          // Tab changes
+          $("#paymentsTabs button").on("click", function () {
+            const target = $(this).data("bsTarget");
+            state.currentTab = target.replace("#", "");
 
-            if (paymentMethodsChart) {
-              paymentMethodsChart.destroy();
+            switch (state.currentTab) {
+              case "pending-payments":
+                loadPendingPayments();
+                break;
+              case "security-deposits":
+                loadSecurityDepositDetails();
+                break;
+              case "advanced-deposits":
+                loadAdvancedDepositDetails();
+                break;
+              default:
+                loadAllPayments();
             }
+          });
 
-            paymentMethodsChart = new Chart(ctx, {
-              type: "doughnut",
-              data: {
-                labels: data.labels,
-                datasets: [
-                  {
-                    data: data.values,
-                    backgroundColor: [
-                      "#FF6384",
-                      "#36A2EB",
-                      "#FFCE56",
-                      "#4BC0C0",
-                      "#9966FF",
-                      "#FF9F40",
-                    ],
-                  },
-                ],
-              },
-              options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: {
-                    position: "bottom",
-                    labels: {
-                      boxWidth: 12,
-                      font: {
-                        size: 11,
-                      },
-                    },
-                  },
-                  tooltip: {
-                    callbacks: {
-                      label: function (context) {
-                        const label = context.label || "";
-                        const value = context.raw || 0;
-                        const total = context.dataset.data.reduce(
-                          (a, b) => a + b,
-                          0
-                        );
-                        const percentage = Math.round((value / total) * 100);
-                        return `${label}: ₹${value.toLocaleString(
-                          "en-IN"
-                        )} (${percentage}%)`;
-                      },
-                    },
-                  },
-                },
-              },
-            });
-          }
-        } catch (error) {
-          console.error("Error loading payment methods chart:", error);
+          // Filter functionality
+          $("#applyFilters").on("click", applyFilters);
+          $("#clearFilters").on("click", clearFilters);
+          $("#searchPayments").on("input", debounce(handleSearch, 300));
+
+          // Sort functionality
+          $("#sortByFilter, #sortOrderFilter").on("change", function () {
+            state.filters.sort_by = $("#sortByFilter").val();
+            state.filters.sort_order = $("#sortOrderFilter").val();
+            state.currentPage = 1;
+            loadAllPayments();
+          });
+
+          // Export functionality
+          $("#exportBtn").on("click", exportData);
+
+          // Refund form submission
+          $("#refundAdvanceForm").on("submit", function (e) {
+            e.preventDefault();
+            processAdvanceRefund();
+          });
         }
-      }
 
-      // Revenue Trend Chart
-      async function loadRevenueTrendChart() {
-        try {
-          const response = await fetch(`/pg/{{ owner_mobile }}/revenue_trend`);
-          const data = await response.json();
-
-          if (data.success) {
-            const ctx = document
-              .getElementById("revenueTrendChart")
-              .getContext("2d");
-
-            if (revenueTrendChart) {
-              revenueTrendChart.destroy();
-            }
-
-            revenueTrendChart = new Chart(ctx, {
-              type: "line",
-              data: {
-                labels: data.labels,
-                datasets: [
-                  {
-                    label: "Monthly Revenue",
-                    data: data.values,
-                    borderColor: "#36A2EB",
-                    backgroundColor: "rgba(54, 162, 235, 0.1)",
-                    tension: 0.4,
-                    fill: true,
-                  },
-                ],
-              },
-              options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: {
-                    display: false,
-                  },
-                  tooltip: {
-                    callbacks: {
-                      label: function (context) {
-                        return `Revenue: ₹${context.raw.toLocaleString(
-                          "en-IN"
-                        )}`;
-                      },
-                    },
-                  },
-                },
-                scales: {
-                  y: {
-                    beginAtZero: true,
-                    ticks: {
-                      callback: function (value) {
-                        return "₹" + value.toLocaleString("en-IN");
-                      },
-                    },
-                  },
-                },
-              },
-            });
-          }
-        } catch (error) {
-          console.error("Error loading revenue trend chart:", error);
+        function applyFilters() {
+          state.filters = {
+            search: $("#searchPayments").val(),
+            type: $("#paymentTypeFilter").val(),
+            method: $("#paymentMethodFilter").val(),
+            date_from: $("#dateFromFilter").val(),
+            date_to: $("#dateToFilter").val(),
+            sort_by: $("#sortByFilter").val(),
+            sort_order: $("#sortOrderFilter").val(),
+          };
+          state.currentPage = 1;
+          loadAllPayments();
         }
-      }
 
-      // Load Monthly Rent Payments
-      async function loadMonthlyRentPayments() {
-        try {
-          const response = await fetch(
-            `/pg/{{ owner_mobile }}/payment_history?type=Rent&per_page=50`
-          );
-          const data = await response.json();
+        function clearFilters() {
+          $("#paymentTypeFilter").val("");
+          $("#paymentMethodFilter").val("");
+          $("#dateFromFilter").val("");
+          $("#dateToFilter").val("");
+          $("#searchPayments").val("");
+          $("#sortByFilter").val("date");
+          $("#sortOrderFilter").val("desc");
 
-          if (data.success) {
-            const monthlyData = {};
+          state.filters = {
+            search: "",
+            type: "",
+            method: "",
+            date_from: "",
+            date_to: "",
+            sort_by: "date",
+            sort_order: "desc",
+          };
+          state.currentPage = 1;
+          loadAllPayments();
+        }
 
-            // Group payments by month
-            data.payments.forEach((payment) => {
-              const paymentDate = new Date(payment.date);
-              const monthKey = `${paymentDate.getFullYear()}-${(
-                paymentDate.getMonth() + 1
-              )
-                .toString()
-                .padStart(2, "0")}`;
-              const monthName = paymentDate.toLocaleString("default", {
-                month: "long",
-                year: "numeric",
-              });
+        function handleSearch() {
+          state.filters.search = $("#searchPayments").val();
+          state.currentPage = 1;
+          loadAllPayments();
+        }
 
-              if (!monthlyData[monthKey]) {
-                monthlyData[monthKey] = {
-                  month: monthName,
-                  total: 0,
-                  methods: {},
-                  residents: new Set(),
-                };
+        function debounce(func, wait) {
+          let timeout;
+          return function executedFunction(...args) {
+            const later = () => {
+              clearTimeout(timeout);
+              func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+          };
+        }
+
+        // Load available months and years
+        function loadAvailableMonths() {
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/available_months`,
+            type: "GET",
+            success: function (response) {
+              if (response.success) {
+                const monthSelect = $("#monthSelect");
+                const yearSelect = $("#yearSelect");
+
+                monthSelect
+                  .empty()
+                  .append('<option value="">Select Month</option>');
+                yearSelect
+                  .empty()
+                  .append('<option value="">Select Year</option>');
+
+                // Populate months
+                for (let i = 1; i <= 12; i++) {
+                  monthSelect.append(
+                    `<option value="${i}">${monthName[i]}</option>`
+                  );
+                }
+
+                // Populate years
+                response.years.forEach((year) => {
+                  yearSelect.append(`<option value="${year}">${year}</option>`);
+                });
               }
-
-              monthlyData[monthKey].total += payment.amount;
-              monthlyData[monthKey].methods[payment.method] =
-                (monthlyData[monthKey].methods[payment.method] || 0) +
-                payment.amount;
-              monthlyData[monthKey].residents.add(payment.resident_id);
-            });
-
-            // Display data
-            const tbody = document.getElementById("monthlyRentBody");
-            tbody.innerHTML = "";
-
-            Object.entries(monthlyData)
-              .sort((a, b) => b[0].localeCompare(a[0]))
-              .forEach(([monthKey, data]) => {
-                const methodsText = Object.entries(data.methods)
-                  .map(
-                    ([method, amount]) =>
-                      `${method}: ₹${amount.toLocaleString("en-IN")}`
-                  )
-                  .join(", ");
-
-                const row = `
-                                <tr>
-                                    <td>${data.month}</td>
-                                    <td>₹${data.total.toLocaleString(
-                                      "en-IN"
-                                    )}</td>
-                                    <td><small>${methodsText}</small></td>
-                                    <td>${data.residents.size} residents</td>
-                                    <td>
-                                        <button class="btn btn-sm btn-outline-primary" onclick="viewMonthDetails('${monthKey}')">
-                                            <i class="fas fa-eye"></i> Details
-                                        </button>
-                                    </td>
-                                </tr>
-                            `;
-                tbody.innerHTML += row;
-              });
-          }
-        } catch (error) {
-          console.error("Error loading monthly rent payments:", error);
+            },
+          });
         }
-      }
 
-      // Load Advanced Deposits
-      async function loadAdvancedDeposits() {
-        try {
-          const response = await fetch(
-            `/pg/{{ owner_mobile }}/advanced_deposits?per_page=50`
+        // Load payment overview with period filter
+        function loadPaymentOverview() {
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/payment_overview`,
+            type: "GET",
+            data: {
+              period: state.period,
+              month: state.month,
+              year: state.year,
+            },
+            success: function (response) {
+              if (response.success) {
+                $("#totalRevenue").text(
+                  "₹" + formatCurrency(response.total_revenue)
+                );
+                $("#pendingAmount").text(
+                  "₹" + formatCurrency(response.pending_total)
+                );
+                $("#securityDeposits").text(
+                  "₹" + formatCurrency(response.security_total)
+                );
+                $("#advanceDeposited").text(
+                  "₹" + formatCurrency(response.advance_deposited)
+                );
+                $("#rentTotal").text("₹" + formatCurrency(response.rent_total));
+
+                // Update security breakdown
+                const securityBreakdown = `Current: ₹${formatCurrency(
+                  response.current_security
+                )} | Past: ₹${formatCurrency(response.past_security)}`;
+                $("#securityBreakdown").text(securityBreakdown);
+
+                // Update advance breakdown
+                const advanceBreakdown = `Current: ₹${formatCurrency(
+                  response.current_advance
+                )} | Refunded: ₹${formatCurrency(
+                  response.past_advance_refunded
+                )}`;
+                $("#advanceBreakdown").text(advanceBreakdown);
+
+                // Update period labels
+                const periodLabel = getPeriodLabel();
+                $("#revenuePeriod").text(periodLabel);
+                $("#rentPeriod").text(periodLabel);
+              }
+            },
+          });
+        }
+
+        // Load all payments with filters and pagination
+        function loadAllPayments() {
+          const queryParams = {
+            page: state.currentPage,
+            per_page: state.perPage,
+            ...state.filters,
+          };
+
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/filtered_payments`,
+            type: "GET",
+            data: queryParams,
+            success: function (response) {
+              if (response.success) {
+                $("#paymentsCount").text(response.pagination.total);
+                renderPaymentsTable(response.payments);
+                renderPagination(response.pagination, "all");
+              }
+            },
+          });
+        }
+
+        // Load pending payments with pagination
+        function loadPendingPayments() {
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/pending_payments_paginated`,
+            type: "GET",
+            data: {
+              page: state.pendingPage,
+              per_page: state.perPage,
+            },
+            success: function (response) {
+              if (response.success) {
+                $("#pendingTotalDisplay").text(
+                  "Total: ₹" + formatCurrency(response.total)
+                );
+                $("#pendingCount").text(response.count + " residents");
+                renderPendingPaymentsTable(response.pending_payments);
+                renderPagination(response.pagination, "pending");
+              }
+            },
+          });
+        }
+
+        // Load security deposit details
+        function loadSecurityDepositDetails() {
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/security_deposit_details`,
+            type: "GET",
+            data: {
+              page: state.securityPage,
+              per_page: state.perPage,
+            },
+            success: function (response) {
+              if (response.success) {
+                updateSecurityOverview(response);
+                renderSecurityDepositsTable(response.deposits);
+                renderPagination(response.pagination, "security");
+              }
+            },
+          });
+        }
+
+        // Load advanced deposit details
+        function loadAdvancedDepositDetails() {
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/advanced_deposit_details`,
+            type: "GET",
+            data: {
+              page: state.advancePage,
+              per_page: state.perPage,
+            },
+            success: function (response) {
+              if (response.success) {
+                updateAdvanceOverview(response);
+                renderAdvancedDepositsTable(response.deposits);
+                renderPagination(response.pagination, "advance");
+              }
+            },
+          });
+        }
+
+        // Render payments table
+        function renderPaymentsTable(payments) {
+          const tbody = $("#paymentsTableBody");
+          tbody.empty();
+
+          if (payments.length === 0) {
+            tbody.append(`
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                <i class="fas fa-receipt fa-2x mb-3"></i><br>
+                                No payments found
+                            </td>
+                        </tr>
+                    `);
+            return;
+          }
+
+          payments.forEach((payment) => {
+            const statusClass =
+              payment.status === "Completed" ? "status-paid" : "status-pending";
+            const statusText =
+              payment.status === "Completed" ? "Paid" : "Pending";
+
+            tbody.append(`
+                        <tr>
+                            <td>${payment.date}</td>
+                            <td>${payment.resident_name}</td>
+                            <td>${payment.room_no}</td>
+                            <td>${payment.type}</td>
+                            <td>₹${formatCurrency(payment.amount)}</td>
+                            <td><span class="payment-method">${
+                              payment.method
+                            }</span></td>
+                            <td><span class="${statusClass}">${statusText}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary view-payment" data-id="${
+                                  payment.id
+                                }">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-warning edit-payment" data-id="${
+                                  payment.id
+                                }">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger delete-payment" data-id="${
+                                  payment.id
+                                }">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+          });
+
+          // Add event listeners for action buttons
+          $(".view-payment").on("click", function () {
+            const paymentId = $(this).data("id");
+            viewPaymentDetails(paymentId);
+          });
+        }
+
+        // Render pending payments table
+        function renderPendingPaymentsTable(payments) {
+          const tbody = $("#pendingPaymentsTableBody");
+          tbody.empty();
+
+          if (payments.length === 0) {
+            tbody.append(`
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="fas fa-check-circle fa-2x mb-3 text-success"></i><br>
+                                No pending payments
+                            </td>
+                        </tr>
+                    `);
+            return;
+          }
+
+          payments.forEach((payment) => {
+            const overdueClass = payment.is_overdue
+              ? "overdue-badge"
+              : "badge bg-warning";
+            const overdueText = payment.is_overdue ? "Overdue" : "Pending";
+
+            tbody.append(`
+                        <tr>
+                            <td><strong>${payment.name}</strong></td>
+                            <td>${payment.room_no}</td>
+                            <td>${payment.contact_no}</td>
+                            <td class="fw-bold text-danger">₹${formatCurrency(
+                              payment.rent_amount
+                            )}</td>
+                            <td>${payment.due_date}</td>
+                            <td><span class="badge ${overdueClass}">${overdueText}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-success record-rent-payment" data-resident-id="${
+                                  payment.id
+                                }" data-amount="${payment.rent_amount}">
+                                    <i class="fas fa-money-bill-wave"></i> Pay
+                                </button>
+                                <button class="btn btn-sm btn-outline-primary send-reminder" data-resident-id="${
+                                  payment.id
+                                }">
+                                    <i class="fas fa-bell"></i> Remind
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+          });
+
+          // Add event listeners for action buttons
+          $(".record-rent-payment").on("click", function () {
+            const residentId = $(this).data("resident-id");
+            const amount = $(this).data("amount");
+            recordRentPayment(residentId, amount);
+          });
+        }
+
+        // Update security overview with detailed information
+        function updateSecurityOverview(data) {
+          $("#totalSecurityAmount").text(
+            "₹" + formatCurrency(data.total_security)
           );
-          const data = await response.json();
-
-          if (data.success) {
-            const tbody = document.getElementById("advancedDepositsBody");
-            tbody.innerHTML = "";
-
-            data.deposits.forEach((deposit) => {
-              const statusBadge =
-                deposit.status === "Refunded"
-                  ? '<span class="badge badge-refunded">Refunded</span>'
-                  : '<span class="badge badge-paid">Active</span>';
-
-              const row = `
-                            <tr>
-                                <td>${deposit.name}</td>
-                                <td>${deposit.room_no}</td>
-                                <td>₹${deposit.amount.toLocaleString(
-                                  "en-IN"
-                                )}</td>
-                                <td>${statusBadge}</td>
-                                <td>${deposit.date}</td>
-                                <td>${deposit.refund_date || "-"}</td>
-                                <td>
-                                    ${
-                                      deposit.status !== "Refunded"
-                                        ? `
-                                    <button class="btn btn-sm btn-outline-warning" onclick="processRefund(${deposit.id}, '${deposit.name}', ${deposit.amount})">
-                                        <i class="fas fa-money-bill-wave"></i> Refund
-                                    </button>
-                                    `
-                                        : ""
-                                    }
-                                </td>
-                            </tr>
-                        `;
-              tbody.innerHTML += row;
-            });
-          }
-        } catch (error) {
-          console.error("Error loading advanced deposits:", error);
-        }
-      }
-
-      // Load Security Deposits
-      async function loadSecurityDeposits() {
-        try {
-          const response = await fetch(
-            `/pg/{{ owner_mobile }}/security_deposits?per_page=50`
+          $("#currentSecurityAmount").text(
+            "₹" + formatCurrency(data.current_security)
           );
-          const data = await response.json();
-
-          if (data.success) {
-            const tbody = document.getElementById("securityDepositsBody");
-            tbody.innerHTML = "";
-
-            data.deposits.forEach((deposit) => {
-              const statusBadge =
-                deposit.type === "past"
-                  ? '<span class="badge badge-refunded">Completed</span>'
-                  : '<span class="badge badge-paid">Active</span>';
-
-              const row = `
-                            <tr>
-                                <td>${deposit.name}</td>
-                                <td>${deposit.room_no}</td>
-                                <td>₹${deposit.amount.toLocaleString(
-                                  "en-IN"
-                                )}</td>
-                                <td>${statusBadge}</td>
-                                <td>${deposit.date}</td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info" onclick="viewResidentDetails(${
-                                      deposit.id
-                                    }, '${deposit.type}')">
-                                        <i class="fas fa-user"></i> View
-                                    </button>
-                                </td>
-                            </tr>
-                        `;
-              tbody.innerHTML += row;
-            });
-          }
-        } catch (error) {
-          console.error("Error loading security deposits:", error);
-        }
-      }
-
-      // Load Pending Rent Payments
-      async function loadPendingRentPayments() {
-        try {
-          const response = await fetch(
-            `/pg/{{ owner_mobile }}/pending_payments`
+          $("#pastSecurityAmount").text(
+            "₹" + formatCurrency(data.past_security)
           );
-          const data = await response.json();
 
-          if (data.success) {
-            const tbody = document.getElementById("pendingRentBody");
-            tbody.innerHTML = "";
+          $("#totalSecurityDisplay").text(
+            "₹" + formatCurrency(data.total_security)
+          );
+          $("#currentSecurityDisplay").text(
+            "₹" + formatCurrency(data.current_security)
+          );
+          $("#pastSecurityDisplay").text(
+            "₹" + formatCurrency(data.past_security)
+          );
+        }
 
-            data.pending_payments.forEach((payment) => {
-              const statusBadge = payment.is_overdue
-                ? '<span class="badge badge-unpaid">Overdue</span>'
-                : '<span class="badge badge-warning">Pending</span>';
+        // Update advance overview with detailed information
+        function updateAdvanceOverview(data) {
+          $("#totalAdvanceAmount").text(
+            "₹" + formatCurrency(data.total_advance)
+          );
+          $("#currentAdvanceAmount").text(
+            "₹" + formatCurrency(data.current_advance)
+          );
+          $("#pastAdvanceAmount").text("₹" + formatCurrency(data.past_advance));
+          $("#refundedAdvanceAmount").text(
+            "₹" + formatCurrency(data.refunded_advance)
+          );
 
-              const row = `
-                            <tr>
-                                <td>${payment.name}</td>
-                                <td>${payment.room_no}</td>
-                                <td>₹${payment.rent_amount.toLocaleString(
-                                  "en-IN"
-                                )}</td>
-                                <td>${payment.due_date}</td>
-                                <td>${statusBadge}</td>
-                                <td>${payment.contact_no}</td>
-                                <td>
-                                    <button class="btn btn-sm btn-success" onclick="recordPayment(${
-                                      payment.id
-                                    }, '${payment.name}', ${
-                payment.rent_amount
-              })">
-                                        <i class="fas fa-check"></i> Mark Paid
-                                    </button>
-                                </td>
-                            </tr>
-                        `;
-              tbody.innerHTML += row;
-            });
+          $("#totalAdvanceDisplay").text(
+            "₹" + formatCurrency(data.total_advance)
+          );
+          $("#currentAdvanceDisplay").text(
+            "₹" + formatCurrency(data.current_advance)
+          );
+          $("#pastAdvanceDisplay").text(
+            "₹" + formatCurrency(data.past_advance)
+          );
+          $("#refundedAdvanceDisplay").text(
+            "₹" + formatCurrency(data.refunded_advance)
+          );
+        }
+
+        // Render security deposits table with all data
+        function renderSecurityDepositsTable(deposits) {
+          const tbody = $("#securityDepositsTableBody");
+          tbody.empty();
+
+          if (deposits.length === 0) {
+            tbody.append(`
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="fas fa-shield-alt fa-2x mb-3"></i><br>
+                                No security deposits found
+                            </td>
+                        </tr>
+                    `);
+            return;
           }
-        } catch (error) {
-          console.error("Error loading pending rent payments:", error);
+
+          deposits.forEach((deposit) => {
+            const statusClass =
+              deposit.status === "Current Resident"
+                ? "badge bg-success"
+                : "badge bg-secondary";
+            const typeClass =
+              deposit.type === "current"
+                ? "badge bg-primary"
+                : "badge bg-warning";
+
+            tbody.append(`
+                        <tr>
+                            <td>
+                                <strong>${deposit.name}</strong>
+                            </td>
+                            <td>${deposit.room_no}</td>
+                            <td>${deposit.contact_no}</td>
+                            <td>
+                                <span class="fw-bold text-success">₹${formatCurrency(
+                                  deposit.amount
+                                )}</span>
+                            </td>
+                            <td>${deposit.date}</td>
+                            <td>
+                                <span class="${statusClass}">${
+              deposit.status
+            }</span>
+                            </td>
+                            <td>
+                                <span class="${typeClass}">${
+              deposit.type
+            }</span>
+                            </td>
+                        </tr>
+                    `);
+          });
         }
-      }
 
-      // Record Payment Function
-      function recordPayment(residentId, residentName, amount) {
-        document.getElementById("paymentResidentId").value = residentId;
-        document.getElementById("paymentResidentName").value = residentName;
-        document.getElementById("paymentAmount").value = amount;
+        // Render advanced deposits table
+        function renderAdvancedDepositsTable(deposits) {
+          const tbody = $("#advancedDepositsTableBody");
+          tbody.empty();
 
-        const modal = new bootstrap.Modal(
-          document.getElementById("recordPaymentModal")
-        );
-        modal.show();
-      }
+          if (deposits.length === 0) {
+            tbody.append(`
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                <i class="fas fa-hand-holding-usd fa-2x mb-3"></i><br>
+                                No advanced deposits found
+                            </td>
+                        </tr>
+                    `);
+            return;
+          }
 
-      // Submit Payment
-      async function submitPayment() {
-        const form = document.getElementById("recordPaymentForm");
-        if (!form.checkValidity()) {
-          form.reportValidity();
-          return;
+          deposits.forEach((deposit) => {
+            const statusClass =
+              deposit.status === "Current Resident"
+                ? "badge bg-success"
+                : "badge bg-secondary";
+            const refundStatus = deposit.refunded ? "Refunded" : "Not Refunded";
+            const refundClass = deposit.refunded
+              ? "refunded-badge"
+              : "not-refunded-badge";
+            const refundDate = deposit.refund_date || "-";
+            const refundMethod = deposit.refund_method || "-";
+
+            tbody.append(`
+                        <tr>
+                            <td><strong>${deposit.name}</strong></td>
+                            <td>${deposit.room_no}</td>
+                            <td>${deposit.contact_no}</td>
+                            <td class="fw-bold text-warning">₹${formatCurrency(
+                              deposit.amount
+                            )}</td>
+                            <td>${deposit.date_paid}</td>
+                            <td><span class="badge ${statusClass}">${
+              deposit.status
+            }</span></td>
+                            <td><span class="badge ${refundClass}">${refundStatus}</span></td>
+                            <td>${refundDate}</td>
+                            <td>${refundMethod}</td>
+                        </tr>
+                    `);
+          });
         }
 
-        const formData = new FormData();
-        formData.append(
-          "resident_id",
-          document.getElementById("paymentResidentId").value
-        );
-        formData.append(
-          "amount",
-          document.getElementById("paymentAmount").value
-        );
-        formData.append(
-          "payment_date",
-          document.getElementById("paymentDate").value
-        );
-        formData.append(
-          "payment_method",
-          document.getElementById("paymentMethod").value
-        );
-        formData.append("notes", document.getElementById("paymentNotes").value);
+        // Render pagination for all sections
+        function renderPagination(paginationData, type) {
+          const containerId = `${type}Pagination`;
+          const container = $(`#${containerId}`);
+          container.empty();
 
-        try {
-          const response = await fetch(
-            `/pg/{{ owner_mobile }}/record_payment`,
-            {
-              method: "POST",
-              body: formData,
+          if (!paginationData || paginationData.pages <= 1) return;
+
+          let paginationHTML = `
+                    <div class="d-flex justify-content-between align-items-center w-100">
+                        <div>
+                            Showing ${
+                              (paginationData.page - 1) *
+                                paginationData.per_page +
+                              1
+                            } 
+                            to ${Math.min(
+                              paginationData.page * paginationData.per_page,
+                              paginationData.total
+                            )} 
+                            of ${paginationData.total} entries
+                        </div>
+                        <nav>
+                            <ul class="pagination mb-0">
+                `;
+
+          // Previous button
+          if (paginationData.has_prev) {
+            paginationHTML += `
+                        <li class="page-item">
+                            <a class="page-link" href="#" data-page="${
+                              paginationData.page - 1
+                            }">Previous</a>
+                        </li>
+                    `;
+          }
+
+          // Page numbers
+          const startPage = Math.max(1, paginationData.page - 2);
+          const endPage = Math.min(
+            paginationData.pages,
+            paginationData.page + 2
+          );
+
+          for (let i = startPage; i <= endPage; i++) {
+            const active = i === paginationData.page ? "active" : "";
+            paginationHTML += `
+                        <li class="page-item ${active}">
+                            <a class="page-link" href="#" data-page="${i}">${i}</a>
+                        </li>
+                    `;
+          }
+
+          // Next button
+          if (paginationData.has_next) {
+            paginationHTML += `
+                        <li class="page-item">
+                            <a class="page-link" href="#" data-page="${
+                              paginationData.page + 1
+                            }">Next</a>
+                        </li>
+                    `;
+          }
+
+          paginationHTML += `</ul></nav></div>`;
+          container.html(paginationHTML);
+
+          // Pagination click event
+          container.find(".page-link").on("click", function (e) {
+            e.preventDefault();
+            const page = $(this).data("page");
+            if (page) {
+              switch (type) {
+                case "all":
+                  state.currentPage = page;
+                  loadAllPayments();
+                  break;
+                case "pending":
+                  state.pendingPage = page;
+                  loadPendingPayments();
+                  break;
+                case "security":
+                  state.securityPage = page;
+                  loadSecurityDepositDetails();
+                  break;
+                case "advance":
+                  state.advancePage = page;
+                  loadAdvancedDepositDetails();
+                  break;
+              }
             }
-          );
+          });
+        }
 
-          if (response.ok) {
-            const modal = bootstrap.Modal.getInstance(
-              document.getElementById("recordPaymentModal")
-            );
-            modal.hide();
+        // Utility functions
+        function formatCurrency(amount) {
+          return parseFloat(amount).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+        }
 
-            // Refresh all data
-            refreshData();
-
-            // Show success message
-            alert("Payment recorded successfully!");
-          } else {
-            alert("Error recording payment. Please try again.");
+        function getPeriodLabel() {
+          if (state.period === "all") return "All Time";
+          if (state.period === "year" && state.year) return state.year;
+          if (state.period === "month" && state.month && state.year) {
+            return `${monthName[parseInt(state.month)]} ${state.year}`;
           }
-        } catch (error) {
-          console.error("Error submitting payment:", error);
-          alert("Error recording payment. Please try again.");
+          return "All Time";
         }
-      }
 
-      // View Month Details
-      function viewMonthDetails(monthKey) {
-        const [year, month] = monthKey.split("-");
-        window.location.href = `/pg/{{ owner_mobile }}/month_details/${month}/${year}`;
-      }
-
-      // Process Refund
-      function processRefund(depositId, residentName, amount) {
-        if (
-          confirm(
-            `Process refund of ₹${amount.toLocaleString(
-              "en-IN"
-            )} to ${residentName}?`
-          )
-        ) {
-          // Implement refund logic here
-          alert("Refund functionality to be implemented");
+        // Load residents for dropdown
+        function loadResidentsForDropdown() {
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/residents`,
+            type: "GET",
+            success: function (response) {
+              if (response.success) {
+                const select = $("#residentSelect");
+                select.empty();
+                select.append('<option value="">Select Resident</option>');
+                response.residents.forEach((resident) => {
+                  select.append(
+                    `<option value="${resident.id}">${resident.name} - Room ${resident.room_no}</option>`
+                  );
+                });
+              }
+            },
+          });
         }
-      }
 
-      // View Resident Details
-      function viewResidentDetails(residentId, type) {
-        window.location.href = `/pg/{{ owner_mobile }}/resident/${residentId}`;
-      }
+        // Record rent payment function
+        function recordRentPayment(residentId, amount) {
+          const today = new Date().toISOString().split("T")[0];
 
-      // Export Functions
-      function exportMonthlyRent() {
-        alert("Export monthly rent functionality to be implemented");
-      }
-
-      function exportAdvancedDeposits() {
-        alert("Export advanced deposits functionality to be implemented");
-      }
-
-      function exportSecurityDeposits() {
-        alert("Export security deposits functionality to be implemented");
-      }
-
-      function exportPendingRent() {
-        alert("Export pending rent functionality to be implemented");
-      }
-
-      // Refresh All Data
-      function refreshData() {
-        loadFinancialOverview();
-        loadCharts();
-        loadMonthlyRentPayments();
-        loadAdvancedDeposits();
-        loadSecurityDeposits();
-        loadPendingRentPayments();
-      }
-
-      // Search functionality for tables
-      document
-        .getElementById("monthlySearch")
-        ?.addEventListener("input", filterTable);
-      document
-        .getElementById("advancedSearch")
-        ?.addEventListener("input", filterTable);
-      document
-        .getElementById("securitySearch")
-        ?.addEventListener("input", filterTable);
-      document
-        .getElementById("pendingSearch")
-        ?.addEventListener("input", filterTable);
-
-      function filterTable(e) {
-        const searchTerm = e.target.value.toLowerCase();
-        const tableId = e.target.id.replace("Search", "Table");
-        const table = document.getElementById(tableId);
-        const rows = table
-          .getElementsByTagName("tbody")[0]
-          .getElementsByTagName("tr");
-
-        for (let row of rows) {
-          const text = row.textContent.toLowerCase();
-          row.style.display = text.includes(searchTerm) ? "" : "none";
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/record_payment`,
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({
+              resident_id: residentId,
+              amount: amount,
+              payment_date: today,
+              payment_method: "Cash",
+              payment_type: "Rent",
+              notes: "Rent payment recorded from payments page",
+            }),
+            success: function (response) {
+              if (response.success) {
+                alert("Payment recorded successfully!");
+                loadPaymentOverview();
+                loadAllPayments();
+                loadPendingPayments();
+              } else {
+                alert("Error: " + response.error);
+              }
+            },
+            error: function (xhr) {
+              alert("Error recording payment: " + xhr.responseText);
+            },
+          });
         }
-      }
+
+        // View payment details
+        function viewPaymentDetails(paymentId) {
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/get_payment/${paymentId}`,
+            type: "GET",
+            success: function (response) {
+              if (response.success) {
+                $("#paymentDetailsContent").html(`
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Resident:</strong> ${
+                                          response.resident_name
+                                        }<br>
+                                        <strong>Room:</strong> ${
+                                          response.room_no
+                                        }<br>
+                                        <strong>Amount:</strong> ₹${formatCurrency(
+                                          response.amount
+                                        )}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Date:</strong> ${
+                                          response.date
+                                        }<br>
+                                        <strong>Method:</strong> ${
+                                          response.method
+                                        }<br>
+                                        <strong>Type:</strong> ${response.type}
+                                    </div>
+                                </div>
+                                ${
+                                  response.notes
+                                    ? `<div class="mt-3"><strong>Notes:</strong><br>${response.notes}</div>`
+                                    : ""
+                                }
+                            `);
+                $("#viewPaymentModal").modal("show");
+              }
+            },
+          });
+        }
+
+        // Process advance refund
+        function processAdvanceRefund() {
+          const residentId = $("#refundResidentId").val();
+          const amount = $("#refundAmount").val();
+          const method = $("#refundMethod").val();
+          const date = $("#refundDate").val();
+          const notes = $("#refundNotes").val();
+
+          $.ajax({
+            url: `/pg/{{ owner_mobile }}/process_advance_refund`,
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({
+              resident_id: residentId,
+              amount: amount,
+              method: method,
+              date: date,
+              notes: notes,
+            }),
+            success: function (response) {
+              if (response.success) {
+                $("#refundAdvanceModal").modal("hide");
+                alert("Advance refund processed successfully!");
+                loadPaymentOverview();
+                loadAdvancedDepositDetails();
+              } else {
+                alert("Error: " + response.error);
+              }
+            },
+            error: function (xhr) {
+              alert("Error processing refund: " + xhr.responseText);
+            },
+          });
+        }
+
+        // Export functionality
+        function exportData() {
+          const queryParams = {
+            ...state.filters,
+            period: state.period,
+            month: state.month,
+            year: state.year,
+            export: true,
+          };
+
+          const queryString = new URLSearchParams(queryParams).toString();
+          window.open(
+            `/pg/{{ owner_mobile }}/export_payments?${queryString}`,
+            "_blank"
+          );
+        }
+
+        // Form submission handling
+        $("#recordPaymentForm").on("submit", function (e) {
+          e.preventDefault();
+          const formData = new FormData(this);
+
+          $.ajax({
+            url: $(this).attr("action"),
+            type: "POST",
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+              $("#recordPaymentModal").modal("hide");
+              loadPaymentOverview();
+              loadAllPayments();
+              // Show success message
+              alert("Payment recorded successfully!");
+            },
+            error: function (xhr) {
+              alert("Error recording payment: " + xhr.responseText);
+            },
+          });
+        });
+      });
     </script>
   </body>
 </html>

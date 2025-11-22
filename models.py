@@ -92,6 +92,8 @@ class Residents(db.Model):
     state = db.Column(db.String(100))  # New field for state
     bed = db.relationship('Beds', backref='resident', uselist=False, foreign_keys=[bed_id])
     leaving_date = db.Column(db.Date, nullable=True)
+    payments = db.relationship('Payments', backref='resident', lazy='dynamic')
+
     
 class PastResidents(db.Model):
     __tablename__ = 'past_residents'
