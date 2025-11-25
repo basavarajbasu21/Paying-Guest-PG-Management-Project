@@ -1,1822 +1,640 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Payments Management - PG Management System</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/css/bootstrap-datepicker.min.css"
-      rel="stylesheet"
-    />
-    <style>
-      .sidebar {
-        background-color: #f8f9fa;
-        min-height: calc(100vh - 56px);
-        padding: 20px 0;
-      }
-      .sidebar .nav-link {
-        color: #333;
-        padding: 10px 20px;
-        margin: 5px 0;
-        border-radius: 5px;
-      }
-      .sidebar .nav-link:hover,
-      .sidebar .nav-link.active {
-        background-color: #007bff;
-        color: white;
-      }
-      .main-content {
-        padding: 20px;
-      }
-      .card {
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-        border: 1px solid rgba(0, 0, 0, 0.125);
-        margin-bottom: 20px;
-      }
-      .table-responsive {
-        max-height: 600px;
-      }
-      .status-paid {
-        color: #28a745;
-        font-weight: bold;
-      }
-      .status-pending {
-        color: #dc3545;
-        font-weight: bold;
-      }
-      .payment-method {
-        background-color: #e9ecef;
-        padding: 2px 8px;
-        border-radius: 4px;
-        font-size: 0.875rem;
-      }
-      .filter-section {
-        background-color: #f8f9fa;
-        padding: 15px;
-        border-radius: 5px;
-        margin-bottom: 20px;
-      }
-      .stats-card {
-        text-align: center;
-        padding: 15px;
-        transition: transform 0.2s ease-in-out;
-      }
-      .stats-card:hover {
-        transform: translateY(-2px);
-      }
-      .stats-number {
-        font-size: 1.8rem;
-        font-weight: bold;
-      }
-      .stats-label {
-        font-size: 0.875rem;
-        color: #6c757d;
-      }
-      .stats-card small {
-        font-size: 0.75rem;
-        opacity: 0.9;
-      }
-      .action-buttons .btn {
-        margin-right: 5px;
-        margin-bottom: 5px;
-      }
-      .security-summary .badge,
-      .advance-summary .badge {
-        font-size: 0.8rem;
-        padding: 0.5rem 0.75rem;
-      }
-      .badge {
-        font-size: 0.75rem;
-      }
-      .overdue-badge {
-        background-color: #dc3545;
-      }
-      .current-badge {
-        background-color: #28a745;
-      }
-      .past-badge {
-        background-color: #6c757d;
-      }
-      .refunded-badge {
-        background-color: #17a2b8;
-      }
-      .not-refunded-badge {
-        background-color: #ffc107;
-        color: #000;
-      }
-    </style>
-  </head>
-  <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-      <div class="container-fluid">
-        <a class="navbar-brand" href="#">
-          <i class="fas fa-home"></i> PG Management System
-        </a>
-        <div class="navbar-nav ms-auto">
-          <a class="nav-link" href="{{ url_for('logout') }}">
-            <i class="fas fa-sign-out-alt"></i> Logout
-          </a>
-        </div>
-      </div>
-    </nav>
+{% extends "base.html" %}
 
-    <div class="container-fluid">
-      <div class="row">
-        <!-- Sidebar -->
-        <div class="col-md-3 col-lg-2 sidebar">
-          <nav class="nav flex-column">
-            <a class="nav-link" href="{{ url_for('index') }}">
-              <i class="fas fa-tachometer-alt"></i> Dashboard
-            </a>
-            <a
-              class="nav-link"
-              href="{{ url_for('pg_details', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-building"></i> PG Details
-            </a>
-            <a
-              class="nav-link"
-              href="{{ url_for('manage_rooms', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-door-closed"></i> Rooms
-            </a>
-            <a
-              class="nav-link"
-              href="{{ url_for('manage_residents', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-users"></i> Residents
-            </a>
-            <a
-              class="nav-link active"
-              href="{{ url_for('payments', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-money-bill-wave"></i> Payments
-            </a>
-            <a
-              class="nav-link"
-              href="{{ url_for('manage_expenses', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-receipt"></i> Expenses
-            </a>
-            <a
-              class="nav-link"
-              href="{{ url_for('menu', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-utensils"></i> Food Menu
-            </a>
-            <a
-              class="nav-link"
-              href="{{ url_for('complaints', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-exclamation-circle"></i> Complaints
-            </a>
-            <a
-              class="nav-link"
-              href="{{ url_for('announcements', owner_mobile=owner_mobile) }}"
-            >
-              <i class="fas fa-bullhorn"></i> Announcements
-            </a>
-          </nav>
-        </div>
+{% block title %}Payments Management - {{ pg.pg_name }}{% endblock %}
 
-        <!-- Main Content -->
-        <div class="col-md-9 col-lg-10 main-content">
-          <!-- Page Header -->
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>
-              <i class="fas fa-money-bill-wave text-primary"></i> Payments
-              Management
-            </h2>
-            <div class="action-buttons">
-              <button
-                class="btn btn-primary"
-                data-bs-toggle="modal"
-                data-bs-target="#recordPaymentModal"
-              >
-                <i class="fas fa-plus"></i> Record Payment
-              </button>
-              <button class="btn btn-success" id="exportBtn">
-                <i class="fas fa-download"></i> Export
-              </button>
-            </div>
-          </div>
-
-          <!-- Statistics Cards -->
-          <div class="row mb-4">
-            <div class="col-md-2">
-              <div class="card stats-card">
-                <div class="stats-number text-primary" id="totalRevenue">
-                  ₹0
-                </div>
-                <div class="stats-label">Total Revenue</div>
-                <small class="text-muted" id="revenuePeriod"></small>
-              </div>
-            </div>
-            <div class="col-md-2">
-              <div class="card stats-card">
-                <div class="stats-number text-warning" id="pendingAmount">
-                  ₹0
-                </div>
-                <div class="stats-label">Pending Payments</div>
-                <small class="text-muted" id="pendingCount">0 residents</small>
-              </div>
-            </div>
-            <div class="col-md-2">
-              <div class="card stats-card bg-info text-white">
-                <div class="stats-number" id="securityDeposits">₹0</div>
-                <div class="stats-label">Total Security Deposit</div>
-                <small id="securityBreakdown">Current: ₹0</small>
-              </div>
-            </div>
-            <div class="col-md-2">
-              <div class="card stats-card bg-warning">
-                <div class="stats-number" id="advanceDeposited">₹0</div>
-                <div class="stats-label">Advance Deposited</div>
-                <small class="text-muted" id="advanceBreakdown"
-                  >Current: ₹0</small
-                >
-              </div>
-            </div>
-            <div class="col-md-2">
-              <div class="card stats-card bg-success text-white">
-                <div class="stats-number" id="rentTotal">₹0</div>
-                <div class="stats-label">Rent Collected</div>
-                <small id="rentPeriod"></small>
-              </div>
-            </div>
-            <div class="col-md-2">
-              <div class="card stats-card bg-light">
-                <div class="stats-label">Period Filter</div>
-                <select class="form-select form-select-sm" id="periodFilter">
-                  <option value="all">All Time</option>
-                  <option value="month">Month</option>
-                  <option value="year">Year</option>
-                </select>
-                <div id="monthYearSelector" class="mt-2" style="display: none">
-                  <select
-                    class="form-select form-select-sm mb-1"
-                    id="monthSelect"
-                  >
-                    <option value="">Select Month</option>
-                  </select>
-                  <select class="form-select form-select-sm" id="yearSelect">
-                    <option value="">Select Year</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Filter Section -->
-          <div class="filter-section">
-            <div class="row g-2">
-              <div class="col-md-2">
-                <label class="form-label">Payment Type</label>
-                <select class="form-select" id="paymentTypeFilter">
-                  <option value="">All Types</option>
-                  <option value="Rent">Rent</option>
-                  <option value="Security">Security Deposit</option>
-                  <option value="Advance">Advance</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-              <div class="col-md-2">
-                <label class="form-label">Payment Method</label>
-                <select class="form-select" id="paymentMethodFilter">
-                  <option value="">All Methods</option>
-                  <option value="Cash">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="Debit/Credit Card">Debit/Credit Card</option>
-                  <option value="Netbanking">Netbanking</option>
-                </select>
-              </div>
-              <div class="col-md-2">
-                <label class="form-label">Date From</label>
-                <input type="date" class="form-control" id="dateFromFilter" />
-              </div>
-              <div class="col-md-2">
-                <label class="form-label">Date To</label>
-                <input type="date" class="form-control" id="dateToFilter" />
-              </div>
-              <div class="col-md-2">
-                <label class="form-label">Sort By</label>
-                <select class="form-select" id="sortByFilter">
-                  <option value="date">Date</option>
-                  <option value="amount">Amount</option>
-                  <option value="resident">Resident</option>
-                </select>
-              </div>
-              <div class="col-md-2">
-                <label class="form-label">Order</label>
-                <select class="form-select" id="sortOrderFilter">
-                  <option value="desc">Descending</option>
-                  <option value="asc">Ascending</option>
-                </select>
-              </div>
-              <div class="col-md-12 mt-3">
-                <div class="d-flex justify-content-between align-items-center">
-                  <div>
-                    <input
-                      type="text"
-                      class="form-control"
-                      id="searchPayments"
-                      placeholder="Search payments..."
-                      style="width: 300px"
-                    />
-                  </div>
-                  <div>
-                    <button class="btn btn-primary" id="applyFilters">
-                      <i class="fas fa-filter"></i> Apply Filters
-                    </button>
-                    <button class="btn btn-secondary" id="clearFilters">
-                      <i class="fas fa-times"></i> Clear Filters
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tabs Navigation -->
-          <ul class="nav nav-tabs" id="paymentsTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-              <button
-                class="nav-link active"
-                id="all-payments-tab"
-                data-bs-toggle="tab"
-                data-bs-target="#all-payments"
-                type="button"
-                role="tab"
-              >
-                All Payments
-              </button>
-            </li>
-            <li class="nav-item" role="presentation">
-              <button
-                class="nav-link"
-                id="pending-payments-tab"
-                data-bs-toggle="tab"
-                data-bs-target="#pending-payments"
-                type="button"
-                role="tab"
-              >
-                Pending Payments
-              </button>
-            </li>
-            <li class="nav-item" role="presentation">
-              <button
-                class="nav-link"
-                id="security-deposits-tab"
-                data-bs-toggle="tab"
-                data-bs-target="#security-deposits"
-                type="button"
-                role="tab"
-              >
-                Security Deposits
-              </button>
-            </li>
-            <li class="nav-item" role="presentation">
-              <button
-                class="nav-link"
-                id="advanced-deposits-tab"
-                data-bs-toggle="tab"
-                data-bs-target="#advanced-deposits"
-                type="button"
-                role="tab"
-              >
-                Advanced Deposits
-              </button>
-            </li>
-          </ul>
-
-          <!-- Tab Content -->
-          <div class="tab-content" id="paymentsTabContent">
-            <!-- All Payments Tab -->
-            <div
-              class="tab-pane fade show active"
-              id="all-payments"
-              role="tabpanel"
-            >
-              <div class="card">
-                <div
-                  class="card-header d-flex justify-content-between align-items-center"
-                >
-                  <h5 class="mb-0">All Payments</h5>
-                  <div class="text-muted">
-                    Showing <span id="paymentsCount">0</span> payments
-                  </div>
-                </div>
-                <div class="card-body">
-                  <div class="table-responsive">
-                    <table
-                      class="table table-striped table-hover"
-                      id="paymentsTable"
-                    >
-                      <thead class="table-dark">
-                        <tr>
-                          <th>Date</th>
-                          <th>Resident</th>
-                          <th>Room</th>
-                          <th>Type</th>
-                          <th>Amount</th>
-                          <th>Method</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody id="paymentsTableBody">
-                        <!-- Payments will be loaded dynamically -->
-                      </tbody>
-                    </table>
-                  </div>
-                  <div
-                    id="paymentsPagination"
-                    class="d-flex justify-content-between align-items-center mt-3"
-                  >
-                    <!-- Pagination will be loaded here -->
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Pending Payments Tab -->
-            <div class="tab-pane fade" id="pending-payments" role="tabpanel">
-              <div class="card">
-                <div
-                  class="card-header d-flex justify-content-between align-items-center"
-                >
-                  <h5 class="mb-0">Pending Rent Payments</h5>
-                  <div class="text-muted">
-                    <span id="pendingTotalDisplay">Total: ₹0</span>
-                  </div>
-                </div>
-                <div class="card-body">
-                  <div class="table-responsive">
-                    <table class="table table-striped table-hover">
-                      <thead class="table-warning">
-                        <tr>
-                          <th>Resident</th>
-                          <th>Room</th>
-                          <th>Contact</th>
-                          <th>Amount</th>
-                          <th>Due Date</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody id="pendingPaymentsTableBody">
-                        <!-- Pending payments will be loaded dynamically -->
-                      </tbody>
-                    </table>
-                  </div>
-                  <div
-                    id="pendingPagination"
-                    class="d-flex justify-content-between align-items-center mt-3"
-                  >
-                    <!-- Pagination will be loaded here -->
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Security Deposits Tab -->
-            <div class="tab-pane fade" id="security-deposits" role="tabpanel">
-              <div class="card">
-                <div
-                  class="card-header d-flex justify-content-between align-items-center"
-                >
-                  <h5 class="mb-0">
-                    <i class="fas fa-shield-alt text-info"></i> Security
-                    Deposits Overview
-                  </h5>
-                  <div class="security-summary">
-                    <span class="badge bg-info"
-                      >Total: <span id="totalSecurityDisplay">₹0</span></span
-                    >
-                    <span class="badge bg-success ms-2"
-                      >Current:
-                      <span id="currentSecurityDisplay">₹0</span></span
-                    >
-                    <span class="badge bg-secondary ms-2"
-                      >Past: <span id="pastSecurityDisplay">₹0</span></span
-                    >
-                  </div>
-                </div>
-                <div class="card-body">
-                  <!-- Security Deposit Statistics -->
-                  <div class="row mb-4">
-                    <div class="col-md-4">
-                      <div class="card text-center">
-                        <div class="card-body">
-                          <h3 class="text-info" id="totalSecurityAmount">₹0</h3>
-                          <p class="mb-0">Total Security Deposit</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-md-4">
-                      <div class="card text-center">
-                        <div class="card-body">
-                          <h3 class="text-success" id="currentSecurityAmount">
-                            ₹0
-                          </h3>
-                          <p class="mb-0">Current Residents</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-md-4">
-                      <div class="card text-center">
-                        <div class="card-body">
-                          <h3 class="text-secondary" id="pastSecurityAmount">
-                            ₹0
-                          </h3>
-                          <p class="mb-0">Past Residents</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Security Deposits Table -->
-                  <div class="table-responsive">
-                    <table class="table table-striped table-hover">
-                      <thead class="table-info">
-                        <tr>
-                          <th>Resident Name</th>
-                          <th>Room No</th>
-                          <th>Contact No</th>
-                          <th>Amount</th>
-                          <th>Date</th>
-                          <th>Status</th>
-                          <th>Type</th>
-                        </tr>
-                      </thead>
-                      <tbody id="securityDepositsTableBody">
-                        <!-- Security deposits will be loaded dynamically -->
-                      </tbody>
-                    </table>
-                  </div>
-                  <div
-                    id="securityPagination"
-                    class="d-flex justify-content-between align-items-center mt-3"
-                  >
-                    <!-- Pagination will be loaded here -->
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Advanced Deposits Tab -->
-            <div class="tab-pane fade" id="advanced-deposits" role="tabpanel">
-              <div class="card">
-                <div
-                  class="card-header d-flex justify-content-between align-items-center"
-                >
-                  <h5 class="mb-0">
-                    <i class="fas fa-hand-holding-usd text-warning"></i>
-                    Advanced Deposits Overview
-                  </h5>
-                  <div class="advance-summary">
-                    <span class="badge bg-warning"
-                      >Total: <span id="totalAdvanceDisplay">₹0</span></span
-                    >
-                    <span class="badge bg-success ms-2"
-                      >Current: <span id="currentAdvanceDisplay">₹0</span></span
-                    >
-                    <span class="badge bg-secondary ms-2"
-                      >Past: <span id="pastAdvanceDisplay">₹0</span></span
-                    >
-                    <span class="badge bg-info ms-2"
-                      >Refunded:
-                      <span id="refundedAdvanceDisplay">₹0</span></span
-                    >
-                  </div>
-                </div>
-                <div class="card-body">
-                  <!-- Advanced Deposit Statistics -->
-                  <div class="row mb-4">
-                    <div class="col-md-3">
-                      <div class="card text-center">
-                        <div class="card-body">
-                          <h3 class="text-warning" id="totalAdvanceAmount">
-                            ₹0
-                          </h3>
-                          <p class="mb-0">Total Advance</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-md-3">
-                      <div class="card text-center">
-                        <div class="card-body">
-                          <h3 class="text-success" id="currentAdvanceAmount">
-                            ₹0
-                          </h3>
-                          <p class="mb-0">Current Residents</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-md-3">
-                      <div class="card text-center">
-                        <div class="card-body">
-                          <h3 class="text-secondary" id="pastAdvanceAmount">
-                            ₹0
-                          </h3>
-                          <p class="mb-0">Past Residents</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-md-3">
-                      <div class="card text-center">
-                        <div class="card-body">
-                          <h3 class="text-info" id="refundedAdvanceAmount">
-                            ₹0
-                          </h3>
-                          <p class="mb-0">Refunded</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Advanced Deposits Table -->
-                  <div class="table-responsive">
-                    <table class="table table-striped table-hover">
-                      <thead class="table-warning">
-                        <tr>
-                          <th>Resident Name</th>
-                          <th>Room No</th>
-                          <th>Contact No</th>
-                          <th>Amount</th>
-                          <th>Date Paid</th>
-                          <th>Status</th>
-                          <th>Refund Status</th>
-                          <th>Refund Date</th>
-                          <th>Refund Method</th>
-                        </tr>
-                      </thead>
-                      <tbody id="advancedDepositsTableBody">
-                        <!-- Advanced deposits will be loaded dynamically -->
-                      </tbody>
-                    </table>
-                  </div>
-                  <div
-                    id="advancePagination"
-                    class="d-flex justify-content-between align-items-center mt-3"
-                  >
-                    <!-- Pagination will be loaded here -->
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+{% block content %}
+<div class="container-fluid">
+    <!-- Debug Info (remove in production) -->
+    <div class="alert alert-info d-none">
+        <strong>Debug Info:</strong><br>
+        Period: {{ period }}, Year: {{ year }}, Month: {{ month }}<br>
+        All Payments: {{ payments_data.all_payments|length }}<br>
+        Pending Payments: {{ payments_data.pending_payments|length }}<br>
+        Security Deposits: {{ payments_data.security_deposits|length }}<br>
+        Advance Deposits: {{ payments_data.advance_deposits|length }}
     </div>
 
-    <!-- Record Payment Modal -->
-    <div
-      class="modal fade"
-      id="recordPaymentModal"
-      tabindex="-1"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Record New Payment</h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <form
-            id="recordPaymentForm"
-            action="{{ url_for('record_payment', owner_mobile=owner_mobile) }}"
-            method="POST"
-          >
-            <div class="modal-body">
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <label class="form-label">Resident *</label>
-                  <select
-                    class="form-select"
-                    name="resident_id"
-                    id="residentSelect"
-                    required
-                  >
-                    <option value="">Select Resident</option>
-                    <!-- Residents will be populated dynamically -->
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Payment Type *</label>
-                  <select
-                    class="form-select"
-                    name="payment_type"
-                    id="paymentTypeSelect"
-                    required
-                  >
-                    <option value="Rent">Rent</option>
-                    <option value="Security">Security Deposit</option>
-                    <option value="Advance">Advance</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Amount (₹) *</label>
-                  <input
-                    type="number"
-                    class="form-control"
-                    name="amount"
-                    step="0.01"
-                    min="0"
-                    required
-                  />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Payment Date *</label>
-                  <input
-                    type="date"
-                    class="form-control"
-                    name="payment_date"
-                    value="{{ date.today().strftime('%Y-%m-%d') }}"
-                    required
-                  />
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Payment Method *</label>
-                  <select class="form-select" name="payment_method" required>
-                    <option value="">Select Method</option>
-                    <option value="Cash">Cash</option>
-                    <option value="UPI">UPI</option>
-                    <option value="Debit/Credit Card">Debit/Credit Card</option>
-                    <option value="Netbanking">Netbanking</option>
-                  </select>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Reference Number</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    name="reference_no"
-                    placeholder="Optional"
-                  />
-                </div>
-                <div class="col-12">
-                  <label class="form-label">Notes</label>
-                  <textarea
-                    class="form-control"
-                    name="notes"
-                    rows="3"
-                    placeholder="Additional notes..."
-                  ></textarea>
-                </div>
-              </div>
-            </div>
-            <div class="modal-footer">
-              <button
-                type="button"
-                class="btn btn-secondary"
-                data-bs-dismiss="modal"
-              >
-                Cancel
-              </button>
-              <button type="submit" class="btn btn-primary">
-                Record Payment
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- View Payment Details Modal -->
-    <div
-      class="modal fade"
-      id="viewPaymentModal"
-      tabindex="-1"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Payment Details</h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <div class="modal-body" id="paymentDetailsContent">
-            <!-- Payment details will be loaded here -->
-          </div>
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn btn-secondary"
-              data-bs-dismiss="modal"
-            >
-              Close
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="fas fa-rupee-sign me-2"></i>Payments Management
+        </h1>
+        <div class="header-actions">
+            <button class="btn btn-primary" id="exportBtn">
+                <i class="fas fa-file-export me-2"></i>Export to Excel
             </button>
-          </div>
         </div>
-      </div>
     </div>
 
-    <!-- Refund Advance Modal -->
-    <div
-      class="modal fade"
-      id="refundAdvanceModal"
-      tabindex="-1"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Refund Advance Deposit</h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Close"
-            ></button>
-          </div>
-          <form id="refundAdvanceForm">
-            <div class="modal-body">
-              <input type="hidden" id="refundResidentId" />
-              <div class="mb-3">
-                <label class="form-label">Resident</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  id="refundResidentName"
-                  readonly
-                />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Advance Amount</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  id="refundAdvanceAmount"
-                  readonly
-                />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Refund Amount *</label>
-                <input
-                  type="number"
-                  class="form-control"
-                  id="refundAmount"
-                  step="0.01"
-                  min="0"
-                  required
-                />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Refund Method *</label>
-                <select class="form-select" id="refundMethod" required>
-                  <option value="">Select Method</option>
-                  <option value="Cash">Cash</option>
-                  <option value="UPI">UPI</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Cheque">Cheque</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Refund Date *</label>
-                <input
-                  type="date"
-                  class="form-control"
-                  id="refundDate"
-                  value="{{ date.today().strftime('%Y-%m-%d') }}"
-                  required
-                />
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Notes</label>
-                <textarea
-                  class="form-control"
-                  id="refundNotes"
-                  rows="3"
-                  placeholder="Additional notes about the refund..."
-                ></textarea>
-              </div>
-            </div>
-            <div class="modal-footer">
-              <button
-                type="button"
-                class="btn btn-secondary"
-                data-bs-dismiss="modal"
-              >
-                Cancel
-              </button>
-              <button type="submit" class="btn btn-primary">
-                Process Refund
-              </button>
-            </div>
-          </form>
+    <!-- Period Filter -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filter Payments</h5>
         </div>
-      </div>
+        <div class="card-body">
+            <form id="filterForm" method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <label for="period" class="form-label">Period</label>
+                    <select class="form-select" id="period" name="period">
+                        <option value="all" {% if period == 'all' %}selected{% endif %}>All Time</option>
+                        <option value="year" {% if period == 'year' %}selected{% endif %}>Yearly</option>
+                        <option value="month" {% if period == 'month' %}selected{% endif %}>Monthly</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="year" class="form-label">Year</label>
+                    <select class="form-select" id="year" name="year">
+                        {% for available_year in available_years %}
+                        <option value="{{ available_year }}" {% if year == available_year %}selected{% endif %}>{{ available_year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3" id="monthField" {% if period != 'month' %}style="display: none;"{% endif %}>
+                    <label for="month" class="form-label">Month</label>
+                    <select class="form-select" id="month" name="month">
+                        {% for i in range(1, 13) %}
+                        <option value="{{ i }}" {% if month == i %}selected{% endif %}>{{ month_name[i] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-2"></i>Apply Filters
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/js/bootstrap-datepicker.min.js"></script>
+    <!-- Payment Statistics -->
+    <div class="row mb-4">
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-value text-primary">₹{{ "%.2f"|format(stats.total_rent_collected) }}</div>
+                    <div class="stat-label">Total Rent Collected</div>
+                    <small class="text-muted">Includes past & present residents</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-value text-success">₹{{ "%.2f"|format(stats.current_month_rent) }}</div>
+                    <div class="stat-label">Current Month Rent</div>
+                    <small class="text-muted">Paid this month</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-value text-warning">₹{{ "%.2f"|format(stats.pending_rent) }}</div>
+                    <div class="stat-label">Pending Rent</div>
+                    <small class="text-muted">Due for current month</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-value text-info">₹{{ "%.2f"|format(stats.total_security_deposit) }}</div>
+                    <div class="stat-label">Security Deposit</div>
+                    <small class="text-muted">Non-refundable</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-value text-secondary">₹{{ "%.2f"|format(stats.total_advance_deposit) }}</div>
+                    <div class="stat-label">Advance Deposit</div>
+                    <small class="text-muted">Refundable</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center">
+                    <div class="stat-value text-dark">
+                        ₹{{ "%.2f"|format(stats.total_rent_collected + stats.total_security_deposit + stats.total_advance_deposit) }}
+                    </div>
+                    <div class="stat-label">Total Collection</div>
+                    <small class="text-muted">All payments</small>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <script>
-      $(document).ready(function () {
-        // State management
-        const state = {
-          currentTab: "all-payments",
-          currentPage: 1,
-          pendingPage: 1,
-          securityPage: 1,
-          advancePage: 1,
-          perPage: 10,
-          filters: {
-            search: "",
-            type: "",
-            method: "",
-            date_from: "",
-            date_to: "",
-            sort_by: "date",
-            sort_order: "desc",
-          },
-          period: "all",
-          month: "",
-          year: "",
-        };
-
-        // Month names mapping
-        const monthName = {
-          1: "January",
-          2: "February",
-          3: "March",
-          4: "April",
-          5: "May",
-          6: "June",
-          7: "July",
-          8: "August",
-          9: "September",
-          10: "October",
-          11: "November",
-          12: "December",
-        };
-
-        // Initialize
-        initializePage();
-
-        function initializePage() {
-          loadAvailableMonths();
-          loadPaymentOverview();
-          loadResidentsForDropdown();
-          loadAllPayments();
-
-          // Event listeners
-          setupEventListeners();
-        }
-
-        function setupEventListeners() {
-          // Period filter change
-          $("#periodFilter").on("change", function () {
-            state.period = $(this).val();
-            $("#monthYearSelector").toggle(state.period !== "all");
-            loadPaymentOverview();
-            loadAllPayments();
-          });
-
-          $("#monthSelect, #yearSelect").on("change", function () {
-            state.month = $("#monthSelect").val();
-            state.year = $("#yearSelect").val();
-            loadPaymentOverview();
-            loadAllPayments();
-          });
-
-          // Tab changes
-          $("#paymentsTabs button").on("click", function () {
-            const target = $(this).data("bsTarget");
-            state.currentTab = target.replace("#", "");
-
-            switch (state.currentTab) {
-              case "pending-payments":
-                loadPendingPayments();
-                break;
-              case "security-deposits":
-                loadSecurityDepositDetails();
-                break;
-              case "advanced-deposits":
-                loadAdvancedDepositDetails();
-                break;
-              default:
-                loadAllPayments();
-            }
-          });
-
-          // Filter functionality
-          $("#applyFilters").on("click", applyFilters);
-          $("#clearFilters").on("click", clearFilters);
-          $("#searchPayments").on("input", debounce(handleSearch, 300));
-
-          // Sort functionality
-          $("#sortByFilter, #sortOrderFilter").on("change", function () {
-            state.filters.sort_by = $("#sortByFilter").val();
-            state.filters.sort_order = $("#sortOrderFilter").val();
-            state.currentPage = 1;
-            loadAllPayments();
-          });
-
-          // Export functionality
-          $("#exportBtn").on("click", exportData);
-
-          // Refund form submission
-          $("#refundAdvanceForm").on("submit", function (e) {
-            e.preventDefault();
-            processAdvanceRefund();
-          });
-        }
-
-        function applyFilters() {
-          state.filters = {
-            search: $("#searchPayments").val(),
-            type: $("#paymentTypeFilter").val(),
-            method: $("#paymentMethodFilter").val(),
-            date_from: $("#dateFromFilter").val(),
-            date_to: $("#dateToFilter").val(),
-            sort_by: $("#sortByFilter").val(),
-            sort_order: $("#sortOrderFilter").val(),
-          };
-          state.currentPage = 1;
-          loadAllPayments();
-        }
-
-        function clearFilters() {
-          $("#paymentTypeFilter").val("");
-          $("#paymentMethodFilter").val("");
-          $("#dateFromFilter").val("");
-          $("#dateToFilter").val("");
-          $("#searchPayments").val("");
-          $("#sortByFilter").val("date");
-          $("#sortOrderFilter").val("desc");
-
-          state.filters = {
-            search: "",
-            type: "",
-            method: "",
-            date_from: "",
-            date_to: "",
-            sort_by: "date",
-            sort_order: "desc",
-          };
-          state.currentPage = 1;
-          loadAllPayments();
-        }
-
-        function handleSearch() {
-          state.filters.search = $("#searchPayments").val();
-          state.currentPage = 1;
-          loadAllPayments();
-        }
-
-        function debounce(func, wait) {
-          let timeout;
-          return function executedFunction(...args) {
-            const later = () => {
-              clearTimeout(timeout);
-              func(...args);
-            };
-            clearTimeout(timeout);
-            timeout = setTimeout(later, wait);
-          };
-        }
-
-        // Load available months and years
-        function loadAvailableMonths() {
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/available_months`,
-            type: "GET",
-            success: function (response) {
-              if (response.success) {
-                const monthSelect = $("#monthSelect");
-                const yearSelect = $("#yearSelect");
-
-                monthSelect
-                  .empty()
-                  .append('<option value="">Select Month</option>');
-                yearSelect
-                  .empty()
-                  .append('<option value="">Select Year</option>');
-
-                // Populate months
-                for (let i = 1; i <= 12; i++) {
-                  monthSelect.append(
-                    `<option value="${i}">${monthName[i]}</option>`
-                  );
-                }
-
-                // Populate years
-                response.years.forEach((year) => {
-                  yearSelect.append(`<option value="${year}">${year}</option>`);
-                });
-              }
-            },
-          });
-        }
-
-        // Load payment overview with period filter
-        function loadPaymentOverview() {
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/payment_overview`,
-            type: "GET",
-            data: {
-              period: state.period,
-              month: state.month,
-              year: state.year,
-            },
-            success: function (response) {
-              if (response.success) {
-                $("#totalRevenue").text(
-                  "₹" + formatCurrency(response.total_revenue)
-                );
-                $("#pendingAmount").text(
-                  "₹" + formatCurrency(response.pending_total)
-                );
-                $("#securityDeposits").text(
-                  "₹" + formatCurrency(response.security_total)
-                );
-                $("#advanceDeposited").text(
-                  "₹" + formatCurrency(response.advance_deposited)
-                );
-                $("#rentTotal").text("₹" + formatCurrency(response.rent_total));
-
-                // Update security breakdown
-                const securityBreakdown = `Current: ₹${formatCurrency(
-                  response.current_security
-                )} | Past: ₹${formatCurrency(response.past_security)}`;
-                $("#securityBreakdown").text(securityBreakdown);
-
-                // Update advance breakdown
-                const advanceBreakdown = `Current: ₹${formatCurrency(
-                  response.current_advance
-                )} | Refunded: ₹${formatCurrency(
-                  response.past_advance_refunded
-                )}`;
-                $("#advanceBreakdown").text(advanceBreakdown);
-
-                // Update period labels
-                const periodLabel = getPeriodLabel();
-                $("#revenuePeriod").text(periodLabel);
-                $("#rentPeriod").text(periodLabel);
-              }
-            },
-          });
-        }
-
-        // Load all payments with filters and pagination
-        function loadAllPayments() {
-          const queryParams = {
-            page: state.currentPage,
-            per_page: state.perPage,
-            ...state.filters,
-          };
-
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/filtered_payments`,
-            type: "GET",
-            data: queryParams,
-            success: function (response) {
-              if (response.success) {
-                $("#paymentsCount").text(response.pagination.total);
-                renderPaymentsTable(response.payments);
-                renderPagination(response.pagination, "all");
-              }
-            },
-          });
-        }
-
-        // Load pending payments with pagination
-        function loadPendingPayments() {
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/pending_payments_paginated`,
-            type: "GET",
-            data: {
-              page: state.pendingPage,
-              per_page: state.perPage,
-            },
-            success: function (response) {
-              if (response.success) {
-                $("#pendingTotalDisplay").text(
-                  "Total: ₹" + formatCurrency(response.total)
-                );
-                $("#pendingCount").text(response.count + " residents");
-                renderPendingPaymentsTable(response.pending_payments);
-                renderPagination(response.pagination, "pending");
-              }
-            },
-          });
-        }
-
-        // Load security deposit details
-        function loadSecurityDepositDetails() {
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/security_deposit_details`,
-            type: "GET",
-            data: {
-              page: state.securityPage,
-              per_page: state.perPage,
-            },
-            success: function (response) {
-              if (response.success) {
-                updateSecurityOverview(response);
-                renderSecurityDepositsTable(response.deposits);
-                renderPagination(response.pagination, "security");
-              }
-            },
-          });
-        }
-
-        // Load advanced deposit details
-        function loadAdvancedDepositDetails() {
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/advanced_deposit_details`,
-            type: "GET",
-            data: {
-              page: state.advancePage,
-              per_page: state.perPage,
-            },
-            success: function (response) {
-              if (response.success) {
-                updateAdvanceOverview(response);
-                renderAdvancedDepositsTable(response.deposits);
-                renderPagination(response.pagination, "advance");
-              }
-            },
-          });
-        }
-
-        // Render payments table
-        function renderPaymentsTable(payments) {
-          const tbody = $("#paymentsTableBody");
-          tbody.empty();
-
-          if (payments.length === 0) {
-            tbody.append(`
-                        <tr>
-                            <td colspan="8" class="text-center text-muted py-4">
-                                <i class="fas fa-receipt fa-2x mb-3"></i><br>
-                                No payments found
-                            </td>
-                        </tr>
-                    `);
-            return;
-          }
-
-          payments.forEach((payment) => {
-            const statusClass =
-              payment.status === "Completed" ? "status-paid" : "status-pending";
-            const statusText =
-              payment.status === "Completed" ? "Paid" : "Pending";
-
-            tbody.append(`
-                        <tr>
-                            <td>${payment.date}</td>
-                            <td>${payment.resident_name}</td>
-                            <td>${payment.room_no}</td>
-                            <td>${payment.type}</td>
-                            <td>₹${formatCurrency(payment.amount)}</td>
-                            <td><span class="payment-method">${
-                              payment.method
-                            }</span></td>
-                            <td><span class="${statusClass}">${statusText}</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-outline-primary view-payment" data-id="${
-                                  payment.id
-                                }">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-warning edit-payment" data-id="${
-                                  payment.id
-                                }">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-sm btn-outline-danger delete-payment" data-id="${
-                                  payment.id
-                                }">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `);
-          });
-
-          // Add event listeners for action buttons
-          $(".view-payment").on("click", function () {
-            const paymentId = $(this).data("id");
-            viewPaymentDetails(paymentId);
-          });
-        }
-
-        // Render pending payments table
-        function renderPendingPaymentsTable(payments) {
-          const tbody = $("#pendingPaymentsTableBody");
-          tbody.empty();
-
-          if (payments.length === 0) {
-            tbody.append(`
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">
-                                <i class="fas fa-check-circle fa-2x mb-3 text-success"></i><br>
-                                No pending payments
-                            </td>
-                        </tr>
-                    `);
-            return;
-          }
-
-          payments.forEach((payment) => {
-            const overdueClass = payment.is_overdue
-              ? "overdue-badge"
-              : "badge bg-warning";
-            const overdueText = payment.is_overdue ? "Overdue" : "Pending";
-
-            tbody.append(`
-                        <tr>
-                            <td><strong>${payment.name}</strong></td>
-                            <td>${payment.room_no}</td>
-                            <td>${payment.contact_no}</td>
-                            <td class="fw-bold text-danger">₹${formatCurrency(
-                              payment.rent_amount
-                            )}</td>
-                            <td>${payment.due_date}</td>
-                            <td><span class="badge ${overdueClass}">${overdueText}</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-success record-rent-payment" data-resident-id="${
-                                  payment.id
-                                }" data-amount="${payment.rent_amount}">
-                                    <i class="fas fa-money-bill-wave"></i> Pay
-                                </button>
-                                <button class="btn btn-sm btn-outline-primary send-reminder" data-resident-id="${
-                                  payment.id
-                                }">
-                                    <i class="fas fa-bell"></i> Remind
-                                </button>
-                            </td>
-                        </tr>
-                    `);
-          });
-
-          // Add event listeners for action buttons
-          $(".record-rent-payment").on("click", function () {
-            const residentId = $(this).data("resident-id");
-            const amount = $(this).data("amount");
-            recordRentPayment(residentId, amount);
-          });
-        }
-
-        // Update security overview with detailed information
-        function updateSecurityOverview(data) {
-          $("#totalSecurityAmount").text(
-            "₹" + formatCurrency(data.total_security)
-          );
-          $("#currentSecurityAmount").text(
-            "₹" + formatCurrency(data.current_security)
-          );
-          $("#pastSecurityAmount").text(
-            "₹" + formatCurrency(data.past_security)
-          );
-
-          $("#totalSecurityDisplay").text(
-            "₹" + formatCurrency(data.total_security)
-          );
-          $("#currentSecurityDisplay").text(
-            "₹" + formatCurrency(data.current_security)
-          );
-          $("#pastSecurityDisplay").text(
-            "₹" + formatCurrency(data.past_security)
-          );
-        }
-
-        // Update advance overview with detailed information
-        function updateAdvanceOverview(data) {
-          $("#totalAdvanceAmount").text(
-            "₹" + formatCurrency(data.total_advance)
-          );
-          $("#currentAdvanceAmount").text(
-            "₹" + formatCurrency(data.current_advance)
-          );
-          $("#pastAdvanceAmount").text("₹" + formatCurrency(data.past_advance));
-          $("#refundedAdvanceAmount").text(
-            "₹" + formatCurrency(data.refunded_advance)
-          );
-
-          $("#totalAdvanceDisplay").text(
-            "₹" + formatCurrency(data.total_advance)
-          );
-          $("#currentAdvanceDisplay").text(
-            "₹" + formatCurrency(data.current_advance)
-          );
-          $("#pastAdvanceDisplay").text(
-            "₹" + formatCurrency(data.past_advance)
-          );
-          $("#refundedAdvanceDisplay").text(
-            "₹" + formatCurrency(data.refunded_advance)
-          );
-        }
-
-        // Render security deposits table with all data
-        function renderSecurityDepositsTable(deposits) {
-          const tbody = $("#securityDepositsTableBody");
-          tbody.empty();
-
-          if (deposits.length === 0) {
-            tbody.append(`
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">
-                                <i class="fas fa-shield-alt fa-2x mb-3"></i><br>
-                                No security deposits found
-                            </td>
-                        </tr>
-                    `);
-            return;
-          }
-
-          deposits.forEach((deposit) => {
-            const statusClass =
-              deposit.status === "Current Resident"
-                ? "badge bg-success"
-                : "badge bg-secondary";
-            const typeClass =
-              deposit.type === "current"
-                ? "badge bg-primary"
-                : "badge bg-warning";
-
-            tbody.append(`
-                        <tr>
-                            <td>
-                                <strong>${deposit.name}</strong>
-                            </td>
-                            <td>${deposit.room_no}</td>
-                            <td>${deposit.contact_no}</td>
-                            <td>
-                                <span class="fw-bold text-success">₹${formatCurrency(
-                                  deposit.amount
-                                )}</span>
-                            </td>
-                            <td>${deposit.date}</td>
-                            <td>
-                                <span class="${statusClass}">${
-              deposit.status
-            }</span>
-                            </td>
-                            <td>
-                                <span class="${typeClass}">${
-              deposit.type
-            }</span>
-                            </td>
-                        </tr>
-                    `);
-          });
-        }
-
-        // Render advanced deposits table
-        function renderAdvancedDepositsTable(deposits) {
-          const tbody = $("#advancedDepositsTableBody");
-          tbody.empty();
-
-          if (deposits.length === 0) {
-            tbody.append(`
-                        <tr>
-                            <td colspan="9" class="text-center text-muted py-4">
-                                <i class="fas fa-hand-holding-usd fa-2x mb-3"></i><br>
-                                No advanced deposits found
-                            </td>
-                        </tr>
-                    `);
-            return;
-          }
-
-          deposits.forEach((deposit) => {
-            const statusClass =
-              deposit.status === "Current Resident"
-                ? "badge bg-success"
-                : "badge bg-secondary";
-            const refundStatus = deposit.refunded ? "Refunded" : "Not Refunded";
-            const refundClass = deposit.refunded
-              ? "refunded-badge"
-              : "not-refunded-badge";
-            const refundDate = deposit.refund_date || "-";
-            const refundMethod = deposit.refund_method || "-";
-
-            tbody.append(`
-                        <tr>
-                            <td><strong>${deposit.name}</strong></td>
-                            <td>${deposit.room_no}</td>
-                            <td>${deposit.contact_no}</td>
-                            <td class="fw-bold text-warning">₹${formatCurrency(
-                              deposit.amount
-                            )}</td>
-                            <td>${deposit.date_paid}</td>
-                            <td><span class="badge ${statusClass}">${
-              deposit.status
-            }</span></td>
-                            <td><span class="badge ${refundClass}">${refundStatus}</span></td>
-                            <td>${refundDate}</td>
-                            <td>${refundMethod}</td>
-                        </tr>
-                    `);
-          });
-        }
-
-        // Render pagination for all sections
-        function renderPagination(paginationData, type) {
-          const containerId = `${type}Pagination`;
-          const container = $(`#${containerId}`);
-          container.empty();
-
-          if (!paginationData || paginationData.pages <= 1) return;
-
-          let paginationHTML = `
-                    <div class="d-flex justify-content-between align-items-center w-100">
-                        <div>
-                            Showing ${
-                              (paginationData.page - 1) *
-                                paginationData.per_page +
-                              1
-                            } 
-                            to ${Math.min(
-                              paginationData.page * paginationData.per_page,
-                              paginationData.total
-                            )} 
-                            of ${paginationData.total} entries
+    <!-- Tabs for Different Payment Types -->
+    <div class="card">
+        <div class="card-header">
+            <ul class="nav nav-tabs card-header-tabs" id="paymentsTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab">
+                        <i class="fas fa-list me-2"></i>All Payments
+                        <span class="badge bg-primary ms-2">{{ payments_data.all_payments|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending" type="button" role="tab">
+                        <i class="fas fa-clock me-2"></i>Pending Payments
+                        <span class="badge bg-warning ms-2">{{ payments_data.pending_payments|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab">
+                        <i class="fas fa-shield-alt me-2"></i>Security Deposits
+                        <span class="badge bg-info ms-2">{{ payments_data.security_deposits|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="advance-tab" data-bs-toggle="tab" data-bs-target="#advance" type="button" role="tab">
+                        <i class="fas fa-hand-holding-usd me-2"></i>Advance Deposits
+                        <span class="badge bg-secondary ms-2">{{ payments_data.advance_deposits|length }}</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body">
+            <div class="tab-content" id="paymentsTabsContent">
+                
+                <!-- All Payments Tab -->
+                <div class="tab-pane fade show active" id="all" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">All Rent Payments</h5>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="allSearch" class="form-control" placeholder="Search payments..." style="width: 250px;">
+                            <select id="allSort" class="form-select" style="width: 150px;">
+                                <option value="date_desc">Date: Newest</option>
+                                <option value="date_asc">Date: Oldest</option>
+                                <option value="amount_desc">Amount: High to Low</option>
+                                <option value="amount_asc">Amount: Low to High</option>
+                            </select>
                         </div>
-                        <nav>
-                            <ul class="pagination mb-0">
-                `;
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="allPaymentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Resident</th>
+                                    <th>Room/Bed</th>
+                                    <th>Amount</th>
+                                    <th>Payment Date</th>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allPaymentsBody">
+                                {% if payments_data.all_payments %}
+                                    {% for payment in payments_data.all_payments %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div>
+                                                    <strong>{{ payment.resident_name }}</strong>
+                                                    <br>
+                                                    <small class="text-muted">{{ payment.contact_no }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            Room {{ payment.room_no }}<br>
+                                            <small class="text-muted">Bed {{ payment.bed_number }}</small>
+                                        </td>
+                                        <td>
+                                            <strong class="text-success">₹{{ "%.2f"|format(payment.amount) }}</strong>
+                                        </td>
+                                        <td>{{ payment.payment_date }}</td>
+                                        <td>
+                                            <span class="badge bg-info">{{ payment.payment_method }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success">Paid</span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=payment.resident_id) }}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="text-muted">
+                                                <i class="fas fa-receipt fa-2x mb-3"></i>
+                                                <p>No rent payments found for the selected period.</p>
+                                                <small class="text-info">Payments will appear here once residents make rent payments.</small>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if payments_data.all_payments %}
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted" id="allPaginationInfo">
+                            Showing {{ payments_data.all_payments|length }} payments
+                        </div>
+                        <nav id="allPagination"></nav>
+                    </div>
+                    {% endif %}
+                </div>
 
-          // Previous button
-          if (paginationData.has_prev) {
-            paginationHTML += `
-                        <li class="page-item">
-                            <a class="page-link" href="#" data-page="${
-                              paginationData.page - 1
-                            }">Previous</a>
-                        </li>
-                    `;
-          }
+                <!-- Pending Payments Tab -->
+                <div class="tab-pane fade" id="pending" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Pending Rent Payments</h5>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="pendingSearch" class="form-control" placeholder="Search pending payments..." style="width: 250px;">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="pendingPaymentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Resident</th>
+                                    <th>Room/Bed</th>
+                                    <th>Amount Due</th>
+                                    <th>Due Date</th>
+                                    <th>Contact</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingPaymentsBody">
+                                {% if payments_data.pending_payments %}
+                                    {% for payment in payments_data.pending_payments %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div>
+                                                    <strong>{{ payment.resident_name }}</strong>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            Room {{ payment.room_no }}<br>
+                                            <small class="text-muted">Bed {{ payment.bed_number }}</small>
+                                        </td>
+                                        <td>
+                                            <strong class="text-warning">₹{{ "%.2f"|format(payment.amount) }}</strong>
+                                        </td>
+                                        <td>
+                                            {% if payment.due_date and payment.due_date != 'Not set' %}
+                                                {{ payment.due_date }}
+                                                {% if payment.is_overdue %}
+                                                <br><small class="text-danger">Overdue</small>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="text-muted">Not set</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ payment.contact_no }}</td>
+                                        <td>
+                                            <span class="badge bg-warning">Pending</span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=payment.resident_id) }}" 
+                                               class="btn btn-sm btn-success">
+                                                <i class="fas fa-credit-card"></i> Mark Paid
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="text-muted">
+                                                <i class="fas fa-check-circle fa-2x mb-3 text-success"></i>
+                                                <p>No pending payments! All rents are paid for current month.</p>
+                                                <small class="text-info">Pending payments will appear here when residents haven't paid rent.</small>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if payments_data.pending_payments %}
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted" id="pendingPaginationInfo">
+                            {{ payments_data.pending_payments|length }} pending payments
+                        </div>
+                        <nav id="pendingPagination"></nav>
+                    </div>
+                    {% endif %}
+                </div>
 
-          // Page numbers
-          const startPage = Math.max(1, paginationData.page - 2);
-          const endPage = Math.min(
-            paginationData.pages,
-            paginationData.page + 2
-          );
+                <!-- Security Deposits Tab -->
+                <div class="tab-pane fade" id="security" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Security Deposits</h5>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="securitySearch" class="form-control" placeholder="Search security deposits..." style="width: 250px;">
+                            <select id="securityStatusFilter" class="form-select" style="width: 150px;">
+                                <option value="all">All Status</option>
+                                <option value="active">Active Only</option>
+                                <option value="past">Past Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="securityDepositsTable">
+                            <thead>
+                                <tr>
+                                    <th>Resident</th>
+                                    <th>Room/Bed</th>
+                                    <th>Amount</th>
+                                    <th>Deposit Date</th>
+                                    <th>Status</th>
+                                    <th>Contact</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="securityDepositsBody">
+                                {% if payments_data.security_deposits %}
+                                    {% for deposit in payments_data.security_deposits %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div>
+                                                    <strong>{{ deposit.resident_name }}</strong>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            Room {{ deposit.room_no }}<br>
+                                            <small class="text-muted">Bed {{ deposit.bed_number }}</small>
+                                        </td>
+                                        <td>
+                                            <strong class="text-info">₹{{ "%.2f"|format(deposit.amount) }}</strong>
+                                        </td>
+                                        <td>{{ deposit.payment_date }}</td>
+                                        <td>
+                                            <span class="badge {% if deposit.status == 'Active' %}bg-success{% else %}bg-secondary{% endif %}">
+                                                {{ deposit.status }}
+                                            </span>
+                                        </td>
+                                        <td>{{ deposit.contact_no }}</td>
+                                        <td>
+                                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=deposit.resident_id) }}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="text-muted">
+                                                <i class="fas fa-shield-alt fa-2x mb-3"></i>
+                                                <p>No security deposits found.</p>
+                                                <small class="text-info">Security deposits will appear here when residents pay security amounts.</small>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if payments_data.security_deposits %}
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted" id="securityPaginationInfo">
+                            {{ payments_data.security_deposits|length }} security deposits
+                        </div>
+                        <nav id="securityPagination"></nav>
+                    </div>
+                    {% endif %}
+                </div>
 
-          for (let i = startPage; i <= endPage; i++) {
-            const active = i === paginationData.page ? "active" : "";
-            paginationHTML += `
-                        <li class="page-item ${active}">
-                            <a class="page-link" href="#" data-page="${i}">${i}</a>
-                        </li>
-                    `;
-          }
+                <!-- Advance Deposits Tab -->
+                <div class="tab-pane fade" id="advance" role="tabpanel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Advance Deposits</h5>
+                        <div class="d-flex gap-2">
+                            <input type="text" id="advanceSearch" class="form-control" placeholder="Search advance deposits..." style="width: 250px;">
+                            <select id="advanceStatusFilter" class="form-select" style="width: 150px;">
+                                <option value="all">All Status</option>
+                                <option value="active">Active Only</option>
+                                <option value="past">Past Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="advanceDepositsTable">
+                            <thead>
+                                <tr>
+                                    <th>Resident</th>
+                                    <th>Room/Bed</th>
+                                    <th>Amount</th>
+                                    <th>Deposit Date</th>
+                                    <th>Status</th>
+                                    <th>Refundable</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="advanceDepositsBody">
+                                {% if payments_data.advance_deposits %}
+                                    {% for deposit in payments_data.advance_deposits %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div>
+                                                    <strong>{{ deposit.resident_name }}</strong>
+                                                    {% if deposit.refunded_amount %}
+                                                    <br><small class="text-muted">Refunded: ₹{{ "%.2f"|format(deposit.refunded_amount) }}</small>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            Room {{ deposit.room_no }}<br>
+                                            <small class="text-muted">Bed {{ deposit.bed_number }}</small>
+                                        </td>
+                                        <td>
+                                            <strong class="text-secondary">₹{{ "%.2f"|format(deposit.amount) }}</strong>
+                                        </td>
+                                        <td>{{ deposit.payment_date }}</td>
+                                        <td>
+                                            <span class="badge {% if deposit.status == 'Active' %}bg-success{% else %}bg-secondary{% endif %}">
+                                                {{ deposit.status }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if deposit.refundable %}
+                                            <span class="badge bg-success">Yes</span>
+                                            {% else %}
+                                            <span class="badge bg-secondary">No</span>
+                                            {% if deposit.refund_method %}
+                                            <br><small class="text-muted">Via {{ deposit.refund_method }}</small>
+                                            {% endif %}
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=deposit.resident_id) }}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="text-muted">
+                                                <i class="fas fa-hand-holding-usd fa-2x mb-3"></i>
+                                                <p>No advance deposits found.</p>
+                                                <small class="text-info">Advance deposits will appear here when residents pay advance amounts.</small>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if payments_data.advance_deposits %}
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted" id="advancePaginationInfo">
+                            {{ payments_data.advance_deposits|length }} advance deposits
+                        </div>
+                        <nav id="advancePagination"></nav>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-          // Next button
-          if (paginationData.has_next) {
-            paginationHTML += `
-                        <li class="page-item">
-                            <a class="page-link" href="#" data-page="${
-                              paginationData.page + 1
-                            }">Next</a>
-                        </li>
-                    `;
-          }
+<!-- Loading Spinner -->
+<div class="modal fade" id="loadingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mb-0">Processing...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
 
-          paginationHTML += `</ul></nav></div>`;
-          container.html(paginationHTML);
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Period filter toggle
+    $('#period').change(function() {
+        if ($(this).val() === 'month') {
+            $('#monthField').show();
+        } else {
+            $('#monthField').hide();
+        }
+    });
 
-          // Pagination click event
-          container.find(".page-link").on("click", function (e) {
-            e.preventDefault();
-            const page = $(this).data("page");
-            if (page) {
-              switch (type) {
-                case "all":
-                  state.currentPage = page;
-                  loadAllPayments();
-                  break;
-                case "pending":
-                  state.pendingPage = page;
-                  loadPendingPayments();
-                  break;
-                case "security":
-                  state.securityPage = page;
-                  loadSecurityDepositDetails();
-                  break;
-                case "advance":
-                  state.advancePage = page;
-                  loadAdvancedDepositDetails();
-                  break;
-              }
+    // Export functionality
+    $('#exportBtn').click(function() {
+        const period = $('#period').val();
+        const year = $('#year').val();
+        const month = $('#month').val();
+        
+        $('#loadingModal').modal('show');
+        
+        const url = `{{ url_for('export_payments', owner_mobile=owner_mobile) }}?period=${period}&year=${year}&month=${month}`;
+        window.location.href = url;
+        
+        setTimeout(() => {
+            $('#loadingModal').modal('hide');
+        }, 2000);
+    });
+
+    // Initialize pagination for tables with data
+    function initializePagination(tableBodyId, itemsPerPage = 10) {
+        const $rows = $(`#${tableBodyId} tr`).not('.text-center');
+        const totalItems = $rows.length;
+        
+        if (totalItems === 0 || totalItems <= itemsPerPage) return;
+        
+        let currentPage = 1;
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        
+        function showPage(page) {
+            $rows.hide();
+            const start = (page - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            $rows.slice(start, end).show();
+        }
+        
+        // Show first page initially
+        showPage(1);
+        
+        // Simple pagination for small datasets
+        if (totalPages > 1) {
+            let paginationHTML = '<ul class="pagination pagination-sm mb-0">';
+            
+            for (let i = 1; i <= totalPages; i++) {
+                paginationHTML += `<li class="page-item ${i === 1 ? 'active' : ''}">`;
+                paginationHTML += `<a class="page-link" href="#" data-page="${i}">${i}</a>`;
+                paginationHTML += '</li>';
             }
-          });
+            
+            paginationHTML += '</ul>';
+            
+            // Add pagination to the table
+            $(`#${tableBodyId}`).closest('.table-responsive').after(
+                `<div class="d-flex justify-content-center mt-3">${paginationHTML}</div>`
+            );
+            
+            // Handle pagination clicks
+            $(document).on('click', '.page-link', function(e) {
+                e.preventDefault();
+                const newPage = parseInt($(this).data('page'));
+                if (newPage >= 1 && newPage <= totalPages) {
+                    currentPage = newPage;
+                    showPage(currentPage);
+                    $('.page-item').removeClass('active');
+                    $(this).closest('.page-item').addClass('active');
+                }
+            });
         }
+    }
+    
+    // Initialize pagination for all tables that have data
+    initializePagination('allPaymentsBody');
+    initializePagination('pendingPaymentsBody');
+    initializePagination('securityDepositsBody');
+    initializePagination('advanceDepositsBody');
 
-        // Utility functions
-        function formatCurrency(amount) {
-          return parseFloat(amount).toLocaleString("en-IN", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          });
-        }
-
-        function getPeriodLabel() {
-          if (state.period === "all") return "All Time";
-          if (state.period === "year" && state.year) return state.year;
-          if (state.period === "month" && state.month && state.year) {
-            return `${monthName[parseInt(state.month)]} ${state.year}`;
-          }
-          return "All Time";
-        }
-
-        // Load residents for dropdown
-        function loadResidentsForDropdown() {
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/residents`,
-            type: "GET",
-            success: function (response) {
-              if (response.success) {
-                const select = $("#residentSelect");
-                select.empty();
-                select.append('<option value="">Select Resident</option>');
-                response.residents.forEach((resident) => {
-                  select.append(
-                    `<option value="${resident.id}">${resident.name} - Room ${resident.room_no}</option>`
-                  );
-                });
-              }
-            },
-          });
-        }
-
-        // Record rent payment function
-        function recordRentPayment(residentId, amount) {
-          const today = new Date().toISOString().split("T")[0];
-
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/record_payment`,
-            type: "POST",
-            contentType: "application/json",
-            data: JSON.stringify({
-              resident_id: residentId,
-              amount: amount,
-              payment_date: today,
-              payment_method: "Cash",
-              payment_type: "Rent",
-              notes: "Rent payment recorded from payments page",
-            }),
-            success: function (response) {
-              if (response.success) {
-                alert("Payment recorded successfully!");
-                loadPaymentOverview();
-                loadAllPayments();
-                loadPendingPayments();
-              } else {
-                alert("Error: " + response.error);
-              }
-            },
-            error: function (xhr) {
-              alert("Error recording payment: " + xhr.responseText);
-            },
-          });
-        }
-
-        // View payment details
-        function viewPaymentDetails(paymentId) {
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/get_payment/${paymentId}`,
-            type: "GET",
-            success: function (response) {
-              if (response.success) {
-                $("#paymentDetailsContent").html(`
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <strong>Resident:</strong> ${
-                                          response.resident_name
-                                        }<br>
-                                        <strong>Room:</strong> ${
-                                          response.room_no
-                                        }<br>
-                                        <strong>Amount:</strong> ₹${formatCurrency(
-                                          response.amount
-                                        )}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>Date:</strong> ${
-                                          response.date
-                                        }<br>
-                                        <strong>Method:</strong> ${
-                                          response.method
-                                        }<br>
-                                        <strong>Type:</strong> ${response.type}
-                                    </div>
-                                </div>
-                                ${
-                                  response.notes
-                                    ? `<div class="mt-3"><strong>Notes:</strong><br>${response.notes}</div>`
-                                    : ""
-                                }
-                            `);
-                $("#viewPaymentModal").modal("show");
-              }
-            },
-          });
-        }
-
-        // Process advance refund
-        function processAdvanceRefund() {
-          const residentId = $("#refundResidentId").val();
-          const amount = $("#refundAmount").val();
-          const method = $("#refundMethod").val();
-          const date = $("#refundDate").val();
-          const notes = $("#refundNotes").val();
-
-          $.ajax({
-            url: `/pg/{{ owner_mobile }}/process_advance_refund`,
-            type: "POST",
-            contentType: "application/json",
-            data: JSON.stringify({
-              resident_id: residentId,
-              amount: amount,
-              method: method,
-              date: date,
-              notes: notes,
-            }),
-            success: function (response) {
-              if (response.success) {
-                $("#refundAdvanceModal").modal("hide");
-                alert("Advance refund processed successfully!");
-                loadPaymentOverview();
-                loadAdvancedDepositDetails();
-              } else {
-                alert("Error: " + response.error);
-              }
-            },
-            error: function (xhr) {
-              alert("Error processing refund: " + xhr.responseText);
-            },
-          });
-        }
-
-        // Export functionality
-        function exportData() {
-          const queryParams = {
-            ...state.filters,
-            period: state.period,
-            month: state.month,
-            year: state.year,
-            export: true,
-          };
-
-          const queryString = new URLSearchParams(queryParams).toString();
-          window.open(
-            `/pg/{{ owner_mobile }}/export_payments?${queryString}`,
-            "_blank"
-          );
-        }
-
-        // Form submission handling
-        $("#recordPaymentForm").on("submit", function (e) {
-          e.preventDefault();
-          const formData = new FormData(this);
-
-          $.ajax({
-            url: $(this).attr("action"),
-            type: "POST",
-            data: formData,
-            processData: false,
-            contentType: false,
-            success: function (response) {
-              $("#recordPaymentModal").modal("hide");
-              loadPaymentOverview();
-              loadAllPayments();
-              // Show success message
-              alert("Payment recorded successfully!");
-            },
-            error: function (xhr) {
-              alert("Error recording payment: " + xhr.responseText);
-            },
-          });
+    // Search functionality
+    $('input[type="text"]').on('keyup', function() {
+        const value = $(this).val().toLowerCase();
+        const tableBody = $(this).closest('.tab-pane').find('tbody');
+        tableBody.find('tr').filter(function() {
+            $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
         });
-      });
-    </script>
-  </body>
-</html>
+    });
+
+    // Status filter functionality
+    $('select').on('change', function() {
+        const value = $(this).val().toLowerCase();
+        const tableBody = $(this).closest('.tab-pane').find('tbody');
+        
+        if (value === 'all') {
+            tableBody.find('tr').show();
+        } else {
+            tableBody.find('tr').each(function() {
+                const status = $(this).find('td:eq(4) .badge').text().toLowerCase();
+                $(this).toggle(status.includes(value));
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

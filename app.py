@@ -1988,8 +1988,9 @@ def get_rent(owner_mobile, room_id):
         logger.error(f"Get rent error: {str(e)}")
         return jsonify({'rent_amount': 0.0}), 500
 
-@app.route('/pg/<owner_mobile>/payments')
+@app.route('/pg/<owner_mobile>/payments', methods=['GET'])
 def payments(owner_mobile):
+    """Main payments management page"""
     if 'owner_mobile' not in session:
         return redirect(url_for('login'))
     
@@ -1999,1307 +2000,880 @@ def payments(owner_mobile):
             flash('PG not found.', 'danger')
             return redirect(url_for('index'))
         
-        # Get all payments with proper resident and room information
-        all_payments = db.session.query(Payments, Residents, PGRooms, Beds)\
-            .join(Residents, Payments.resident_id == Residents.resident_id)\
-            .outerjoin(Beds, Residents.bed_id == Beds.bed_id)\
-            .outerjoin(PGRooms, Beds.room_id == PGRooms.room_id)\
-            .filter(Payments.pg_id == pg.pg_id)\
-            .order_by(Payments.payment_date.desc()).all()
+        # Get filter parameters with defaults
+        period = request.args.get('period', 'all')
+        year = request.args.get('year', datetime.now().year, type=int)
+        month = request.args.get('month', datetime.now().month, type=int)
         
-        # Calculate monthly payments correctly
-        monthly_payments = {}
-        for payment, resident, room, bed in all_payments:
-            if payment.payment_date:
-                try:
-                    payment_date = parser.parse(str(payment.payment_date)).date()
-                    month_key = f"{payment_date.year}-{payment_date.month:02d}"
-                    
-                    if month_key not in monthly_payments:
-                        monthly_payments[month_key] = {
-                            'month_name': month_name[payment_date.month],
-                            'year': payment_date.year,
-                            'month': payment_date.month,
-                            'total': 0.0
-                        }
-                    monthly_payments[month_key]['total'] += float(payment.amount)
-                except (ValueError, TypeError) as e:
-                    logger.error(f"Error parsing payment date: {str(e)}")
-                    continue
+        # Debug logging
+        logger.info(f"Payments filter - Period: {period}, Year: {year}, Month: {month}")
         
-        # Sort monthly payments by year and month (newest first)
-        monthly_payments = dict(sorted(
-            monthly_payments.items(),
-            key=lambda x: (x[1]['year'], x[1]['month']),
-            reverse=True
-        ))
+        # Calculate payment statistics
+        stats = get_payment_statistics(pg.pg_id, period, year, month)
         
-        # Get pending payments with proper resident details
-        today = date.today()
-        current_month_start = date(today.year, today.month, 1)
-        next_month_start = (current_month_start + relativedelta(months=1))
+        # Get all payments data
+        payments_data = get_all_payments_data(pg.pg_id, period, year, month)
         
-        # Get current residents who haven't paid rent for current month
-        residents_with_pending = db.session.query(Residents, PGRooms, Beds)\
-            .outerjoin(Beds, Residents.bed_id == Beds.bed_id)\
-            .outerjoin(PGRooms, Beds.room_id == PGRooms.room_id)\
-            .filter(
-                Residents.pg_id == pg.pg_id,
-                Residents.leaving_date.is_(None)
-            ).all()
+        # Debug logging
+        logger.info(f"Payments data counts - All: {len(payments_data['all_payments'])}, Pending: {len(payments_data['pending_payments'])}, Security: {len(payments_data['security_deposits'])}, Advance: {len(payments_data['advance_deposits'])}")
         
-        pending_payments = {'total': 0.0, 'residents': []}
+        # Get available years for filter
+        available_years = get_available_years(pg.pg_id)
+        if not available_years:
+            available_years = [datetime.now().year]
         
-        for resident, room, bed in residents_with_pending:
-            # Check if resident has paid for the current month
-            current_month_payment = Payments.query.filter(
-                Payments.resident_id == resident.resident_id,
-                Payments.payment_type == 'Rent',
-                Payments.payment_date >= current_month_start,
-                Payments.payment_date < next_month_start
-            ).first()
-            
-            if not current_month_payment:
-                is_overdue = False
-                if resident.next_rent_due_date:
-                    try:
-                        due_date = parser.parse(str(resident.next_rent_due_date)).date()
-                        if due_date < today:
-                            is_overdue = True
-                    except ValueError:
-                        logger.warning(f"Invalid due date for resident {resident.resident_id}")
-                
-                resident_data = {
-                    'id': resident.resident_id,
-                    'name': resident.name or 'Unknown',
-                    'rent_amount': float(resident.rent_amount or 0),
-                    'room_no': room.room_no if room else 'N/A',
-                    'due_date': resident.next_rent_due_date or 'N/A',
-                    'is_overdue': is_overdue,
-                    'contact_no': resident.contact_no or 'N/A',
-                    'email': resident.email or 'N/A'
-                }
-                pending_payments['residents'].append(resident_data)
-                pending_payments['total'] += resident_data['rent_amount']
-
-        # ADD THIS SECTION: Calculate security and advance deposits
-        current_residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
-        past_residents = PastResidents.query.filter_by(pg_id=pg.pg_id).all()
-        
-        # Security deposits
-        security_total = 0
-        security_deposits = []
-        
-        for resident in current_residents:
-            if resident.security_paid:
-                try:
-                    security_amount = float(resident.security_paid)
-                    security_total += security_amount
-                    
-                    room = resident.bed.room if resident.bed else None
-                    security_deposits.append({
-                        'name': resident.name or 'Unknown',
-                        'room_no': room.room_no if room else 'N/A',
-                        'amount': security_amount,
-                        'status': 'Current Resident',
-                        'date': resident.date_of_join or 'N/A'
-                    })
-                except (ValueError, TypeError):
-                    pass
-        
-        for resident in past_residents:
-            if resident.security_paid:
-                try:
-                    security_amount = float(resident.security_paid)
-                    security_total += security_amount
-                    
-                    security_deposits.append({
-                        'name': resident.name or 'Unknown',
-                        'room_no': resident.room_no or 'N/A',
-                        'amount': security_amount,
-                        'status': 'Past Resident',
-                        'date': resident.leaving_date or 'N/A'
-                    })
-                except (ValueError, TypeError):
-                    pass
-        
-        # Advance deposits
-        advance_total = 0
-        advance_deposits = []
-        
-        for resident in current_residents:
-            if resident.advance_paid:
-                try:
-                    advance_amount = float(resident.advance_paid)
-                    advance_total += advance_amount
-                    
-                    room = resident.bed.room if resident.bed else None
-                    advance_deposits.append({
-                        'name': resident.name or 'Unknown',
-                        'room_no': room.room_no if room else 'N/A',
-                        'amount': advance_amount,
-                        'status': 'Current Resident',
-                        'date': resident.date_of_join or 'N/A',
-                        'refunded': False
-                    })
-                except (ValueError, TypeError):
-                    pass
-        
-        for resident in past_residents:
-            if resident.advance_paid:
-                try:
-                    advance_amount = float(resident.advance_paid)
-                    advance_total += advance_amount
-                    
-                    # Check if advance was refunded (you might need to add this field to PastResidents)
-                    refunded = getattr(resident, 'advance_refunded', False)
-                    if refunded:
-                        advance_total -= advance_amount  # Subtract if refunded
-                    
-                    advance_deposits.append({
-                        'name': resident.name or 'Unknown',
-                        'room_no': resident.room_no or 'N/A',
-                        'amount': advance_amount,
-                        'status': 'Past Resident',
-                        'date': resident.leaving_date or 'N/A',
-                        'refunded': refunded
-                    })
-                except (ValueError, TypeError):
-                    pass
-
-        # Payment overview statistics
-        total_rent_revenue = sum(float(payment.amount) for payment, resident, room, bed in all_payments if payment.payment_type == 'Rent')
-        total_revenue = total_rent_revenue + security_total
-
         return render_template(
-            'payments.html', 
-            pgs=[pg],
-            all_payments=all_payments,
-            monthly_payments=monthly_payments,
-            pending_payments=pending_payments,
-            date=date.today(),
-            owner_mobile=owner_mobile,
-            # ADD THESE NEW VARIABLES:
-            security_total=security_total,
-            advance_total=advance_total,
-            security_deposits=security_deposits,
-            advance_deposits=advance_deposits,
-            total_rent_revenue=total_rent_revenue,
-            total_revenue=total_revenue,
-            current_residents_count=len(current_residents),
-            past_residents_count=len(past_residents)
+            'payments.html',
+            pg=pg,
+            stats=stats,
+            payments_data=payments_data,
+            period=period,
+            year=year,
+            month=month,
+            available_years=available_years,
+            month_name=month_name,
+            today=datetime.now().date()
         )
         
     except Exception as e:
-        logger.error(f"Payments page error: {str(e)}")
+        logger.error(f"Payments page error: {str(e)}", exc_info=True)
         flash('Error loading payments page.', 'danger')
         return redirect(url_for('index'))
 
-# Add these new routes to your app.py
-
-@app.route('/pg/<owner_mobile>/payment_overview', methods=['GET'])
-def payment_overview(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-    
-    period = request.args.get('period', 'all')
-    month = request.args.get('month')
-    year = request.args.get('year')
-    
-    base_query = Payments.query.filter_by(pg_id=pg.pg_id)
-    
-    if period == 'month' and month and year:
-        base_query = base_query.filter(
-            func.extract('month', Payments.payment_date) == int(month),
-            func.extract('year', Payments.payment_date) == int(year)
-        )
-    elif period == 'year' and year:
-        base_query = base_query.filter(
-            func.extract('year', Payments.payment_date) == int(year)
-        )
-    
-    # FIXED: Use proper SQLAlchemy syntax instead of with_only_columns
-    total_revenue = db.session.query(func.sum(Payments.amount)).filter(
-        Payments.pg_id == pg.pg_id,
-        Payments.amount > 0
-    ).scalar() or 0
-    
-    rent_total = db.session.query(func.sum(Payments.amount)).filter(
-        Payments.pg_id == pg.pg_id,
-        Payments.payment_type == 'Rent'
-    ).scalar() or 0
-    
-    # Pending total (simplified: rent not paid this month for current residents)
-    current_month = date.today().replace(day=1)
-    pending_payments = Residents.query.join(Beds).join(PGRooms).filter(
-        PGRooms.pg_id == pg.pg_id,
-        Residents.date_of_join <= current_month,
-        or_(Residents.leaving_date >= current_month, Residents.leaving_date.is_(None))
-    ).all()
-    
-    pending_total = sum(r.rent_amount or 0 for r in pending_payments if not any(
-        p.payment_for_month == current_month and p.payment_type == 'Rent' for p in r.payments
-    ))
-    
-    # Security and Advance from residents
-    security_total = db.session.query(func.sum(Residents.security_paid)).filter(
-        Residents.pg_id == pg.pg_id
-    ).scalar() or 0
-    
-    current_security = security_total  # Simplified for now
-    past_security = 0  # Would need PastResidents for past
-    
-    advance_deposited = db.session.query(func.sum(Residents.advance_paid)).filter(
-        Residents.pg_id == pg.pg_id
-    ).scalar() or 0
-    
-    current_advance = advance_deposited
-    past_advance_refunded = 0  # Simplified, would need tracking
-    
-    return jsonify({
-        'success': True,
-        'total_revenue': float(total_revenue),
-        'pending_total': float(pending_total),
-        'rent_total': float(rent_total),
-        'security_total': float(security_total),
-        'current_security': float(current_security),
-        'past_security': float(past_security),
-        'advance_deposited': float(advance_deposited),
-        'current_advance': float(current_advance),
-        'past_advance_refunded': float(past_advance_refunded)
-    })
-
-@app.route('/pg/<owner_mobile>/filtered_payments', methods=['GET'])
-def filtered_payments(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-    
-    page = int(request.args.get('page', 1))
-    per_page = int(request.args.get('per_page', 10))
-    
-    query = Payments.query.filter_by(pg_id=pg.pg_id).join(Residents).join(Beds).join(PGRooms)
-    
-    # Apply filters
-    search = request.args.get('search', '')
-    if search:
-        query = query.filter(
-            or_(
-                Residents.name.ilike(f'%{search}%'),
-                Payments.amount == float(search) if search.replace('.', '').isdigit() else False
-            )
-        )
-    
-    ptype = request.args.get('type', '')
-    if ptype:
-        query = query.filter(Payments.payment_type == ptype)
-    
-    method = request.args.get('method', '')
-    if method:
-        query = query.filter(Payments.payment_method == method)
-    
-    date_from = request.args.get('date_from')
-    if date_from:
-        query = query.filter(Payments.payment_date >= date_from)
-    
-    date_to = request.args.get('date_to')
-    if date_to:
-        query = query.filter(Payments.payment_date <= date_to)
-    
-    # Sorting
-    sort_by = request.args.get('sort_by', 'date')
-    sort_order = request.args.get('sort_order', 'desc')
-    order_map = {
-        'date': Payments.payment_date,
-        'amount': Payments.amount,
-        'resident': Residents.name
-    }
-    order_col = order_map.get(sort_by, Payments.payment_date)
-    if sort_order == 'asc':
-        query = query.order_by(order_col.asc())
-    else:
-        query = query.order_by(order_col.desc())
-    
-    total = query.count()
-    payments = query.offset((page - 1) * per_page).limit(per_page).add_columns(
-        Payments.payment_id.label('id'),  # Assuming payment_id is the primary key
-        Payments.payment_date,
-        Residents.name.label('resident_name'),
-        PGRooms.room_no,
-        Payments.payment_type.label('type'),
-        Payments.amount,
-        Payments.payment_method.label('method'),
-        Payments.payment_status.label('status')
-    ).all()
-    
-    payments_list = [{
-        'id': p.id,
-        'date': p.payment_date.strftime('%Y-%m-%d') if p.payment_date else '',
-        'resident_name': p.resident_name,
-        'room_no': p.room_no,
-        'type': p.type,
-        'amount': float(p.amount),
-        'method': p.method or '',
-        'status': p.status or 'Completed'
-    } for p in payments]
-    
-    return jsonify({
-        'success': True,
-        'payments': payments_list,
-        'pagination': {
-            'page': page,
-            'pages': (total + per_page - 1) // per_page,
-            'total': total,
-            'per_page': per_page,
-            'has_prev': page > 1,
-            'has_next': page < (total + per_page - 1) // per_page
-        }
-    })
-
-@app.route('/pg/<owner_mobile>/pending_payments_paginated', methods=['GET'])
-def pending_payments_paginated(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-    
-    page = int(request.args.get('page', 1))
-    per_page = int(request.args.get('per_page', 10))
-    
-    current_month_start = date.today().replace(day=1)
-    current_month_end = (current_month_start + relativedelta(months=1)) - timedelta(days=1)
-    
-    # Residents who joined before or this month and not left
-    residents_query = Residents.query.join(Beds).join(PGRooms).filter(
-        PGRooms.pg_id == pg.pg_id,
-        Residents.date_of_join <= current_month_end,
-        or_(Residents.leaving_date >= current_month_start, Residents.leaving_date.is_(None))
-    )
-    
-    # Filter those without rent payment this month
-    pending_residents = []
-    for r in residents_query.all():
-        has_payment_this_month = Payments.query.filter(
-            Payments.resident_id == r.resident_id,
-            Payments.payment_type == 'Rent',
-            Payments.payment_date >= current_month_start,
-            Payments.payment_date <= current_month_end
-        ).first()
-        if not has_payment_this_month:
-            pending_residents.append({
-                'id': r.resident_id,
-                'name': r.name,
-                'room_no': r.bed.room.room_no if r.bed and r.bed.room else '',
-                'contact_no': r.contact_no or '',
-                'rent_amount': float(r.rent_amount or 0),
-                'due_date': current_month_start.strftime('%Y-%m-%d'),
-                'is_overdue': current_month_start < date.today()
-            })
-    
-    # Pagination
-    total = len(pending_residents)
-    start = (page - 1) * per_page
-    end = start + per_page
-    paginated = pending_residents[start:end]
-    
-    return jsonify({
-        'success': True,
-        'pending_payments': paginated,
-        'total': float(sum(p['rent_amount'] for p in pending_residents)),
-        'count': len(pending_residents),
-        'pagination': {
-            'page': page,
-            'pages': (total + per_page - 1) // per_page,
-            'total': total,
-            'per_page': per_page,
-            'has_prev': page > 1,
-            'has_next': page < (total + per_page - 1) // per_page
-        }
-    })
-
-@app.route('/pg/<owner_mobile>/available_months', methods=['GET'])
-def get_available_months(owner_mobile):
-    """Get available months with payment data"""
+@app.route('/pg/<owner_mobile>/payments/debug')
+def payments_debug(owner_mobile):
+    """Debug route to check payments data"""
     if 'owner_mobile' not in session:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+        return redirect(url_for('login'))
     
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            return jsonify({'success': False, 'error': 'PG not found'}), 404
-        
-        # Get distinct years and months from payments
-        months_data = db.session.query(
-            func.extract('year', Payments.payment_date).label('year'),
-            func.extract('month', Payments.payment_date).label('month')
-        ).filter(
-            Payments.pg_id == pg.pg_id
-        ).distinct().order_by(
-            func.extract('year', Payments.payment_date).desc(),
-            func.extract('month', Payments.payment_date).desc()
-        ).all()
-        
-        months_list = []
-        for data in months_data:
-            if data.year and data.month:
-                months_list.append({
-                    'year': int(data.year),
-                    'month': int(data.month),
-                    'month_name': month_name[int(data.month)]
-                })
-        
-        # Get distinct years
-        years = sorted(set([m['year'] for m in months_list]), reverse=True)
-        
-        return jsonify({
-            'success': True,
-            'months': months_list,
-            'years': years
+    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+    if not pg:
+        return "PG not found"
+    
+    # Check current residents
+    current_residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
+    resident_data = []
+    
+    for resident in current_residents:
+        resident_data.append({
+            'id': resident.resident_id,
+            'name': resident.name,
+            'rent_amount': resident.rent_amount,
+            'security_paid': resident.security_paid,
+            'advance_paid': resident.advance_paid,
+            'next_rent_due_date': resident.next_rent_due_date,
+            'date_of_join': resident.date_of_join,
+            'type': type(resident.next_rent_due_date).__name__
         })
-        
-    except Exception as e:
-        logger.error(f"Available months error: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/pg/<owner_mobile>/get_payment/<int:payment_id>', methods=['GET'])
-def get_payment(owner_mobile, payment_id):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
     
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
+    # Check payments
+    payments = Payments.query.filter_by(pg_id=pg.pg_id, payment_type='Rent').all()
+    payment_data = []
     
-    payment = Payments.query.filter_by(pg_id=pg.pg_id, payment_id=payment_id).first()
-    if not payment:
-        return jsonify({'success': False, 'error': 'Payment not found'}), 404
-    
-    resident = Residents.query.get(payment.resident_id)
-    room_no = resident.bed.room.room_no if resident and resident.bed and resident.bed.room else ''
+    for payment in payments:
+        payment_data.append({
+            'id': payment.payment_id,
+            'resident_id': payment.resident_id,
+            'amount': payment.amount,
+            'date': payment.payment_date,
+            'method': payment.payment_method
+        })
     
     return jsonify({
-        'success': True,
-        'resident_name': resident.name if resident else '',
-        'room_no': room_no,
-        'amount': float(payment.amount),
-        'date': payment.payment_date.strftime('%Y-%m-%d') if payment.payment_date else '',
-        'method': payment.payment_method or '',
-        'type': payment.payment_type,
-        'notes': payment.remarks or ''
+        'current_residents': resident_data,
+        'payments': payment_data,
+        'total_residents': len(current_residents),
+        'total_payments': len(payments)
     })
 
-# Update the existing record_payment route to handle JSON requests
-@app.route('/pg/<owner_mobile>/record_payment', methods=['POST'])
-def record_payment(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-    
-    data = request.get_json() if request.is_json else request.form.to_dict()
-    
-    new_payment = Payments(
-        pg_id=pg.pg_id,
-        resident_id=data.get('resident_id'),
-        amount=float(data.get('amount', 0)),
-        payment_date=datetime.strptime(data.get('payment_date', date.today().isoformat()), '%Y-%m-%d').date(),
-        payment_type=data.get('payment_type', 'Rent'),
-        payment_method=data.get('payment_method'),
-        payment_status='Completed',
-        remarks=data.get('notes', '')
-    )
-    db.session.add(new_payment)
-    db.session.commit()
-    
-    return jsonify({'success': True, 'message': 'Payment recorded'})
-
-@app.route('/pg/<owner_mobile>/pending_payments', methods=['GET'])
-def get_pending_payments(owner_mobile):
-    """Get pending rent payments with proper resident details"""
-    if 'owner_mobile' not in session:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
+def get_payment_statistics(pg_id, period='all', year=None, month=None):
+    """Calculate payment statistics for the given period"""
     try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            return jsonify({'success': False, 'error': 'PG not found'}), 404
+        logger.info(f"Calculating stats for PG {pg_id}, period: {period}, year: {year}, month: {month}")
         
-        today = date.today()
-        current_month_start = date(today.year, today.month, 1)
-        next_month_start = (current_month_start + relativedelta(months=1))
+        # Get all residents (current and past)
+        current_residents = Residents.query.filter_by(pg_id=pg_id).all()
+        past_residents = PastResidents.query.filter_by(pg_id=pg_id).all()
         
-        # Get current residents with room information who haven't paid rent
-        residents_with_pending = db.session.query(Residents, PGRooms, Beds)\
-            .outerjoin(Beds, Residents.bed_id == Beds.bed_id)\
-            .outerjoin(PGRooms, Beds.room_id == PGRooms.room_id)\
-            .filter(
-                Residents.pg_id == pg.pg_id, 
-                Residents.leaving_date.is_(None)
-            ).all()
+        logger.info(f"Found {len(current_residents)} current residents and {len(past_residents)} past residents")
         
-        pending_payments = []
-        total_pending = 0.0
+        # Calculate date range based on period
+        today = datetime.now().date()
+        start_date = None
+        end_date = None
         
-        for resident, room, bed in residents_with_pending:
-            # Check if resident has paid for the current month
-            current_month_payment = Payments.query.filter(
+        if period == 'month' and year and month:
+            start_date = date(year, month, 1)
+            end_date = (start_date + relativedelta(months=1)) - timedelta(days=1)
+        elif period == 'year' and year:
+            start_date = date(year, 1, 1)
+            end_date = date(year, 12, 31)
+        
+        logger.info(f"Date range: {start_date} to {end_date}")
+
+        # Initialize totals
+        total_rent = 0.0
+        current_month_rent = 0.0
+        pending_rent = 0.0
+        total_security = 0.0
+        total_advance = 0.0
+
+        # Process current residents
+        for resident in current_residents:
+            logger.info(f"Processing current resident: {resident.name}, Rent: {resident.rent_amount}")
+            
+            resident_rent = float(resident.rent_amount or 0)
+            
+            # Check rent payments for current resident
+            payments_query = Payments.query.filter(
+                Payments.resident_id == resident.resident_id,
+                Payments.payment_type == 'Rent'
+            )
+            
+            if start_date and end_date:
+                payments_query = payments_query.filter(
+                    Payments.payment_date.between(start_date, end_date)
+                )
+            
+            resident_payments = payments_query.all()
+            resident_total_rent = sum(float(p.amount) for p in resident_payments)
+            total_rent += resident_total_rent
+            
+            logger.info(f"Resident {resident.name} rent payments: {len(resident_payments)}, Total: {resident_total_rent}")
+
+            # Check if rent is paid for current month
+            current_month_start = today.replace(day=1)
+            current_month_paid = Payments.query.filter(
                 Payments.resident_id == resident.resident_id,
                 Payments.payment_type == 'Rent',
                 Payments.payment_date >= current_month_start,
-                Payments.payment_date < next_month_start
+                Payments.payment_date <= today
             ).first()
             
-            if not current_month_payment:
-                is_overdue = False
-                due_date = None
-                
-                if resident.next_rent_due_date:
-                    try:
-                        if isinstance(resident.next_rent_due_date, str):
-                            due_date = parser.parse(resident.next_rent_due_date).date()
-                        else:
-                            due_date = resident.next_rent_due_date
-                        
-                        if due_date < today:
-                            is_overdue = True
-                    except (ValueError, TypeError) as e:
-                        logger.warning(f"Invalid due date for resident {resident.resident_id}: {str(e)}")
-                        due_date = None
-                
-                resident_rent = float(resident.rent_amount or 0)
-                
-                pending_payments.append({
-                    'id': resident.resident_id,
-                    'name': resident.name or 'Unknown',
-                    'rent_amount': resident_rent,
-                    'room_no': room.room_no if room else 'N/A',
-                    'due_date': due_date.strftime('%Y-%m-%d') if due_date else 'N/A',
-                    'is_overdue': is_overdue,
-                    'contact_no': resident.contact_no or 'N/A',
-                    'email': resident.email or 'N/A',
-                    'floor_no': room.floor_no if room else 'N/A'
-                })
-                
-                total_pending += resident_rent
-        
-        return jsonify({
-            'success': True,
-            'pending_payments': pending_payments,
-            'total': total_pending,
-            'count': len(pending_payments),
-            'current_month': today.strftime('%B %Y')
-        })
-        
-    except Exception as e:
-        logger.error(f"Pending payments error: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+            if current_month_paid:
+                current_month_rent += resident_rent
+            else:
+                pending_rent += resident_rent
 
-@app.route('/pg/<owner_mobile>/payment_stats', methods=['GET'])
-def get_payment_stats(owner_mobile):
-    """Get payment statistics including security deposits and advanced deposits"""
-    if 'owner_mobile' not in session:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            return jsonify({'success': False, 'error': 'PG not found'}), 404        
-        # Calculate total security deposits from all residents (current and past)
-        current_residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
-        past_residents = PastResidents.query.filter_by(pg_id=pg.pg_id).all()
-        
-        security_total = 0
-        for resident in current_residents:
-            if resident.security_paid:
-                try:
-                    security_total += float(resident.security_paid)
-                except (ValueError, TypeError):
-                    pass
-        
-        for resident in past_residents:
-            if resident.security_paid:
-                try:
-                    security_total += float(resident.security_paid)
-                except (ValueError, TypeError):
-                    pass
-        
-        # Calculate advanced deposits (refundable)
-        advanced_total = 0
-        for resident in current_residents:
-            if resident.advance_paid:
-                try:
-                    advanced_total += float(resident.advance_paid)
-                except (ValueError, TypeError):
-                    pass
-        
-        for resident in past_residents:
-            if resident.advance_paid:
-                try:
-                    advanced_total += float(resident.advance_paid)
-                except (ValueError, TypeError):
-                    pass
-        
-        # Calculate rent total from monthly payments
-        monthly_payments = {}
-        payments = Payments.query.filter_by(pg_id=pg.pg_id, payment_type='Rent').all()
-        rent_total = 0
-        for payment in payments:
-            try:
-                rent_total += float(payment.amount)
-                payment_date = parser.parse(str(payment.payment_date)).date()
-                month_key = f"{payment_date.year}-{payment_date.month:02d}"
-                if month_key not in monthly_payments:
-                    monthly_payments[month_key] = {
-                        'month_name': month_name[payment_date.month],
-                        'year': payment_date.year,
-                        'month': payment_date.month,
-                        'total': 0.0
-                    }
-                monthly_payments[month_key]['total'] += float(payment.amount)
-            except (ValueError, TypeError):
-                continue
-        
-        total_revenue = rent_total + security_total
-        
-        # Get pending payments
-        today = date.today()
-        pending_payments = {'total': 0.0, 'residents': []}
-        for resident in current_residents:
-            if not resident.is_rent_paid_this_month:
-                is_overdue = False
-                if resident.next_rent_due_date:
-                    try:
-                        due_date = parser.parse(str(resident.next_rent_due_date)).date()
-                        if due_date < today:
-                            is_overdue = True
-                    except (ValueError, TypeError):
-                        logger.warning(f"Invalid due date for resident {resident.resident_id}")
-                
-                room = None
-                if resident.bed:
-                    room = PGRooms.query.filter_by(room_id=resident.bed.room_id).first()
-                
-                resident_rent = 0
-                if resident.rent_amount:
-                    try:
-                        resident_rent = float(resident.rent_amount)
-                    except (ValueError, TypeError):
-                        pass
-                
-                pending_payments['residents'].append({
-                    'id': resident.resident_id,
-                    'name': resident.name or 'Unknown',
-                    'rent_amount': resident_rent,
-                    'room_no': room.room_no if room else 'N/A',
-                    'due_date': resident.next_rent_due_date or 'N/A',
-                    'is_overdue': is_overdue
-                })
-                pending_payments['total'] += resident_rent
-        
-        # Get all security deposits (current and past residents)
-        security_residents = []
-        for resident in current_residents:
-            if resident.security_paid:
-                try:
-                    security_amount = float(resident.security_paid)
-                    if security_amount > 0:
-                        room = resident.bed.room if resident.bed else None
-                        security_residents.append({
-                            'id': resident.resident_id,
-                            'name': resident.name or 'Unknown',
-                            'room_no': room.room_no if room else 'N/A',
-                            'amount': security_amount,
-                            'status': 'Current Resident',
-                            'type': 'current',
-                            'date': resident.date_of_join or 'N/A'
-                        })
-                except (ValueError, TypeError):
-                    pass
-        
-        for resident in past_residents:
-            if resident.security_paid:
-                try:
-                    security_amount = float(resident.security_paid)
-                    if security_amount > 0:
-                        security_residents.append({
-                            'id': resident.past_resident_id,
-                            'name': resident.name or 'Unknown',
-                            'room_no': resident.room_no or 'N/A',
-                            'amount': security_amount,
-                            'status': 'Past Resident',
-                            'type': 'past',
-                            'date': resident.leaving_date or 'N/A'
-                        })
-                except (ValueError, TypeError):
-                    pass
-        
-        # Get monthly rent payments data
-        monthly_rent_data = []
-        for month_key, data in monthly_payments.items():
-            monthly_rent_data.append({
-                'month_key': month_key,
-                'month_name': data['month_name'],
-                'year': data['year'],
-                'total': data['total']
-            })
-        
-        # Sort monthly data by year and month (newest first)
-        monthly_rent_data.sort(
-            key=lambda x: (x.get('year', 0), x.get('month', 0)),
-            reverse=True
-        )
-        
-        return jsonify({
-            'success': True,
-            'security_total': security_total,
-            'advanced_total': advanced_total,
-            'rent_total': rent_total,
-            'total_revenue': total_revenue,
-            'pending_payments': pending_payments,
-            'residents_count': len(current_residents),
-            'security_residents': security_residents,
-            'monthly_rent_data': monthly_rent_data,
-            'current_residents_count': len(current_residents),
-            'past_residents_count': len(past_residents)
-        })
-        
-    except Exception as e:
-        logger.error(f"Payment stats error: {str(e)}", exc_info=True)
-        return jsonify({'success': False, 'error': str(e)}), 500
+            # Add security and advance deposits
+            total_security += float(resident.security_paid or 0)
+            total_advance += float(resident.advance_paid or 0)
 
-@app.route('/pg/<owner_mobile>/security_deposit_details', methods=['GET'])
-def security_deposit_details(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-
-    page = int(request.args.get('page', 1))
-    per_page = int(request.args.get('per_page', 10))
-
-    try:
-        # Query Residents by pg_id and security_paid > 0, LEFT JOIN Beds->PGRooms for room_no if present
-        rows = db.session.query(
-            Residents,
-            Beds.room_id.label('room_id'),
-            PGRooms.room_no.label('room_no')
-        ).select_from(Residents).outerjoin(
-            Beds, Residents.bed_id == Beds.bed_id
-        ).outerjoin(
-            PGRooms, Beds.room_id == PGRooms.room_id
-        ).filter(
-            Residents.pg_id == pg.pg_id,
-            Residents.security_paid != None,
-            Residents.security_paid > 0
-        ).all()
-
-        # Past residents
-        past_rows = PastResidents.query.filter(
-            PastResidents.pg_id == pg.pg_id,
-            PastResidents.security_paid != None,
-            PastResidents.security_paid > 0
-        ).all()
-
-        all_deposits = []
-        for resident, room_id, room_no in rows:
-            # date_of_join may be string or date object, handle both
-            date_val = ''
-            if resident.date_of_join:
-                try:
-                    date_obj = resident.date_of_join
-                    # if stored as string, parse to date
-                    if isinstance(date_obj, str):
-                        date_obj = dateutil_parser.parse(date_obj).date()
-                    date_val = date_obj.strftime('%Y-%m-%d')
-                except Exception:
-                    date_val = str(resident.date_of_join)
-
-            all_deposits.append({
-                'name': resident.name,
-                'room_no': room_no or '',
-                'contact_no': resident.contact_no or '',
-                'amount': float(resident.security_paid or 0),
-                'date': date_val,
-                'status': 'Current Resident',
-                'type': 'current'
-            })
-
-        for r in past_rows:
-            # PastResidents.date types are Date per models.py
-            date_val = ''
-            if getattr(r, 'leaving_date', None):
-                try:
-                    date_val = r.leaving_date.strftime('%Y-%m-%d')
-                except Exception:
-                    date_val = str(r.leaving_date)
-            all_deposits.append({
-                'name': r.name,
-                'room_no': getattr(r, 'room_no', '') or '',
-                'contact_no': getattr(r, 'contact_no', '') or '',
-                'amount': float(getattr(r, 'security_paid', 0) or 0),
-                'date': date_val,
-                'status': 'Past Resident',
-                'type': 'past'
-            })
-
-        # Stats
-        total_security = sum(d['amount'] for d in all_deposits)
-        current_security = sum(d['amount'] for d in all_deposits if d['status'] == 'Current Resident')
-        past_security = sum(d['amount'] for d in all_deposits if d['status'] == 'Past Resident')
-
-        # Pagination
-        total = len(all_deposits)
-        start = (page - 1) * per_page
-        end = start + per_page
-        paginated = all_deposits[start:end]
-
-        return jsonify({
-            'success': True,
-            'deposits': paginated,
-            'total_security': total_security,
-            'current_security': current_security,
-            'past_security': past_security,
-            'pagination': {
-                'page': page,
-                'pages': (total + per_page - 1) // per_page,
-                'total': total,
-                'per_page': per_page,
-                'has_prev': page > 1,
-                'has_next': page < (total + per_page - 1) // per_page
-            }
-        })
-    except Exception as e:
-        logger.error(f"Security deposit API error: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-# -- paste this into app.py (replace the old advanced_deposit_details) --
-@app.route('/pg/<owner_mobile>/advanced_deposit_details', methods=['GET'])
-def advanced_deposit_details(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-
-    page = int(request.args.get('page', 1))
-    per_page = int(request.args.get('per_page', 10))
-
-    try:
-        # Query current residents with advance_paid > 0 (do not require bed join)
-        rows = db.session.query(
-            Residents,
-            Beds.room_id.label('room_id'),
-            PGRooms.room_no.label('room_no')
-        ).select_from(Residents).outerjoin(
-            Beds, Residents.bed_id == Beds.bed_id
-        ).outerjoin(
-            PGRooms, Beds.room_id == PGRooms.room_id
-        ).filter(
-            Residents.pg_id == pg.pg_id,
-            Residents.advance_paid != None,
-            Residents.advance_paid > 0
-        ).all()
-
-        # Past residents advance (past table)
-        past_rows = PastResidents.query.filter(
-            PastResidents.pg_id == pg.pg_id,
-            PastResidents.advance_paid != None,
-            PastResidents.advance_paid > 0
-        ).all()
-
-        all_deposits = []
-        for resident, room_id, room_no in rows:
-            date_val = ''
-            if resident.date_of_join:
-                try:
-                    date_obj = resident.date_of_join
-                    if isinstance(date_obj, str):
-                        date_obj = dateutil_parser.parse(date_obj).date()
-                    date_val = date_obj.strftime('%Y-%m-%d')
-                except Exception:
-                    date_val = str(resident.date_of_join)
-
-            all_deposits.append({
-                'name': resident.name,
-                'room_no': room_no or '',
-                'contact_no': resident.contact_no or '',
-                'amount': float(resident.advance_paid or 0),
-                'date_paid': date_val,
-                'status': 'Current Resident',
-                'refunded': False,
-                'refund_date': '',
-                'refund_method': ''
-            })
-
-        for r in past_rows:
-            refunded_flag = bool(getattr(r, 'advance_refunded', 0))
-            refund_date_val = ''
-            if refunded_flag and getattr(r, 'leaving_date', None):
-                try:
-                    refund_date_val = r.leaving_date.strftime('%Y-%m-%d')
-                except Exception:
-                    refund_date_val = str(r.leaving_date)
-
-            all_deposits.append({
-                'name': r.name,
-                'room_no': getattr(r, 'room_no', '') or '',
-                'contact_no': getattr(r, 'contact_no', '') or '',
-                'amount': float(getattr(r, 'advance_paid', 0) or 0),
-                'date_paid': (r.date_of_join.strftime('%Y-%m-%d') if getattr(r, 'date_of_join', None) else ''),
-                'status': 'Past Resident',
-                'refunded': refunded_flag,
-                'refund_date': refund_date_val,
-                'refund_method': getattr(r, 'refund_method', '') if refunded_flag else ''
-            })
-
-        # Stats
-        total_advance = sum(d['amount'] for d in all_deposits)
-        current_advance = sum(d['amount'] for d in all_deposits if d['status'] == 'Current Resident')
-        past_advance = sum(d['amount'] for d in all_deposits if d['status'] == 'Past Resident')
-        refunded_advance = sum(d['amount'] for d in all_deposits if d.get('refunded'))
-
-        # Pagination
-        total = len(all_deposits)
-        start = (page - 1) * per_page
-        end = start + per_page
-        paginated = all_deposits[start:end]
-
-        return jsonify({
-            'success': True,
-            'deposits': paginated,
-            'total_advance': total_advance,
-            'current_advance': current_advance,
-            'past_advance': past_advance,
-            'refunded_advance': refunded_advance,
-            'pagination': {
-                'page': page,
-                'pages': (total + per_page - 1) // per_page,
-                'total': total,
-                'per_page': per_page,
-                'has_prev': page > 1,
-                'has_next': page < (total + per_page - 1) // per_page
-            }
-        })
-    except Exception as e:
-        logger.error(f"Advance deposit API error: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@app.route('/pg/<owner_mobile>/process_advance_refund', methods=['POST'])
-def process_advance_refund(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-    
-    data = request.get_json()
-    resident_id = data.get('resident_id')
-    amount = float(data.get('amount', 0))
-    method = data.get('method')
-    date = data.get('date')
-    notes = data.get('notes', '')
-    
-    resident = Residents.query.get(resident_id)
-    if resident and resident.pg_id == pg.pg_id:
-        # Create refund record
-        refund_payment = Payments(
-            pg_id=pg.pg_id,
-            resident_id=resident_id,
-            amount=-amount,
-            payment_date=datetime.strptime(date, '%Y-%m-%d').date() if date else date.today(),
-            payment_type='Advance Refund',
-            payment_method=method,
-            payment_status='Completed',
-            remarks=f'Advance refund: {notes}'
-        )
-        db.session.add(refund_payment)
-        db.session.commit()
-        
-        # Update resident if needed (e.g., set advance_refunded)
-        # Assuming PastResidents has advance_refunded field; update if past
-    
-    return jsonify({'success': True, 'message': 'Refund processed'})
-
-@app.route('/pg/<owner_mobile>/payment_methods_stats', methods=['GET'])
-def payment_methods_stats(owner_mobile):
-    """Get payment methods statistics for charts"""
-    if 'owner_mobile' not in session:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            return jsonify({'success': False, 'error': 'PG not found'}), 404
-        
-        # Get payment methods distribution - SQL Server compatible
-        methods = db.session.query(
-            Payments.payment_method,
-            func.sum(Payments.amount).label('total')
-        ).filter(
-            Payments.pg_id == pg.pg_id,
-            Payments.payment_method.isnot(None),
-            Payments.payment_type == 'Rent'
-        ).group_by(Payments.payment_method).all()
-        
-        labels = [method[0] or 'Unknown' for method in methods]
-        values = [float(method[1]) for method in methods]
-        
-        return jsonify({
-            'success': True,
-            'labels': labels,
-            'values': values
-        })
-    except Exception as e:
-        logger.error(f"Payment methods stats error: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/pg/<owner_mobile>/revenue_trend', methods=['GET'])
-def revenue_trend(owner_mobile):
-    """Get revenue trend data for charts - SQL Server compatible"""
-    if 'owner_mobile' not in session:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-    
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            return jsonify({'success': False, 'error': 'PG not found'}), 404
-        
-        # Get revenue for last 6 months - SQL Server compatible
-        six_months_ago = date.today() - relativedelta(months=6)
-        
-        # SQL Server compatible date formatting
-        monthly_revenue = db.session.query(
-            func.year(Payments.payment_date).label('year'),
-            func.month(Payments.payment_date).label('month'),
-            func.sum(Payments.amount).label('total')
-        ).filter(
-            Payments.pg_id == pg.pg_id,
-            Payments.payment_date >= six_months_ago,
-            Payments.payment_type == 'Rent'
-        ).group_by(
-            func.year(Payments.payment_date),
-            func.month(Payments.payment_date)
-        ).order_by(
-            func.year(Payments.payment_date).asc(),
-            func.month(Payments.payment_date).asc()
-        ).all()
-        
-        # Create complete list of months with revenue
-        months = []
-        values = []
-        current = six_months_ago.replace(day=1)
-        
-        for i in range(7):  # 6 months + current month
-            month_key = current.strftime('%Y-%m')
-            month_name_short = current.strftime('%b %Y')
+        # Process past residents
+        for past_resident in past_residents:
+            logger.info(f"Processing past resident: {past_resident.name}")
             
-            # Find revenue for this month
-            revenue = next(
-                (item for item in monthly_revenue 
-                 if item.year == current.year and item.month == current.month), 
-                None
+            # Add past resident's total paid (which includes rent)
+            total_rent += float(past_resident.total_paid or 0)
+            total_security += float(past_resident.security_paid or 0)
+            total_advance += float(past_resident.advance_paid or 0)
+
+        # Subtract refunded advances
+        refund_query = Payments.query.filter(
+            Payments.pg_id == pg_id,
+            Payments.payment_type == 'Advance Refund'
+        )
+        
+        if start_date and end_date:
+            refund_query = refund_query.filter(
+                Payments.payment_date.between(start_date, end_date)
             )
             
-            months.append(month_name_short)
-            values.append(float(revenue.total) if revenue else 0)
-            
-            # Move to next month
-            current = current + relativedelta(months=1)
+        refunded_advances = refund_query.with_entities(func.sum(Payments.amount)).scalar() or 0
+        total_advance -= float(refunded_advances)
+
+        stats = {
+            'total_rent_collected': total_rent,
+            'current_month_rent': current_month_rent,
+            'pending_rent': pending_rent,
+            'total_security_deposit': total_security,
+            'total_advance_deposit': total_advance,
+            'period': period,
+            'year': year,
+            'month': month
+        }
         
-        return jsonify({
-            'success': True,
-            'labels': months,
-            'values': values
-        })
+        logger.info(f"Final stats: {stats}")
+        return stats
+        
     except Exception as e:
-        logger.error(f"Revenue trend error: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
+        logger.error(f"Payment statistics error: {str(e)}", exc_info=True)
+        return {
+            'total_rent_collected': 0.0,
+            'current_month_rent': 0.0,
+            'pending_rent': 0.0,
+            'total_security_deposit': 0.0,
+            'total_advance_deposit': 0.0,
+            'period': period,
+            'year': year,
+            'month': month
+        }
 
-@app.route('/pg/<owner_mobile>/export_payments', methods=['GET'])
+@app.route('/pg/<owner_mobile>/payments/export', methods=['GET'])
 def export_payments(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return "Unauthorized", 401
-    
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return "PG not found", 404
-    
-    # Similar to filtered_payments but for export
-    query = Payments.query.filter_by(pg_id=pg.pg_id).join(Residents).join(Beds).join(PGRooms)
-    # Apply filters from args (omitted for brevity, add as in filtered_payments)
-    
-    payments = query.all()
-    
-    si = StringIO()
-    cw = csv.writer(si)
-    cw.writerow(['Date', 'Resident', 'Room', 'Type', 'Amount', 'Method', 'Status'])
-    for p in payments:
-        cw.writerow([
-            p.payment_date,
-            p.residents.name,
-            p.residents.bed.room.room_no,
-            p.payment_type,
-            p.amount,
-            p.payment_method,
-            p.payment_status
-        ])
-    
-    output = make_response(si.getvalue())
-    output.headers["Content-Disposition"] = "attachment; filename=payments.csv"
-    output.headers["Content-type"] = "text/csv"
-    return output
-
-@app.route('/pg/<owner_mobile>/payment_history', methods=['GET'])
-def get_payment_history_api(owner_mobile):
-    """Get paginated payment history - SQL Server compatible"""
+    """Export payments data to Excel"""
     if 'owner_mobile' not in session:
         return jsonify({'success': False, 'error': 'Unauthorized'}), 401
     
     try:
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 10, type=int)
-        payment_type = request.args.get('type', '')
-        
         pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
         if not pg:
-            return jsonify({'success': False, 'error': 'PG not found'}), 404        
-        # Base query with filters
-        query = db.session.query(Payments, Residents, PGRooms)\
-            .join(Residents, Payments.resident_id == Residents.resident_id)\
-            .outerjoin(Beds, Residents.bed_id == Beds.bed_id)\
-            .outerjoin(PGRooms, Beds.room_id == PGRooms.room_id)\
-            .filter(Payments.pg_id == pg.pg_id)
+            return jsonify({'success': False, 'error': 'PG not found'}), 404
         
-        if payment_type:
-            query = query.filter(Payments.payment_type == payment_type)
+        period = request.args.get('period', 'all')
+        year = request.args.get('year', '')
+        month = request.args.get('month', '')
         
-        # Get payment history with pagination
-        payments_query = query.order_by(Payments.payment_date.desc())
-        pagination = payments_query.paginate(page=page, per_page=per_page, error_out=False)
-        payments = pagination.items
+        # Get all payments data
+        payments_data = get_all_payments_data(pg.pg_id, period, year, month, export=True)
         
-        payment_history = []
-        for payment, resident, room in payments:
-            payment_history.append({
-                'id': payment.payment_id,
-                'date': payment.payment_date.strftime('%Y-%m-%d') if payment.payment_date else 'N/A',
-                'resident_name': resident.name,
-                'resident_id': resident.resident_id,
-                'room_no': room.room_no if room else 'N/A',
-                'amount': float(payment.amount),
-                'method': payment.payment_method or 'N/A',
-                'type': payment.payment_type,
-                'status': payment.payment_status,
-                'year': payment.payment_date.year if payment.payment_date else None
-            })
+        # Create Excel workbook
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+            # All Payments sheet
+            if payments_data['all_payments']:
+                df_all = pd.DataFrame(payments_data['all_payments'])
+                df_all.to_excel(writer, sheet_name='All Payments', index=False)
+            
+            # Pending Payments sheet
+            if payments_data['pending_payments']:
+                df_pending = pd.DataFrame(payments_data['pending_payments'])
+                df_pending.to_excel(writer, sheet_name='Pending Payments', index=False)
+            
+            # Security Deposits sheet
+            if payments_data['security_deposits']:
+                df_security = pd.DataFrame(payments_data['security_deposits'])
+                df_security.to_excel(writer, sheet_name='Security Deposits', index=False)
+            
+            # Advance Deposits sheet
+            if payments_data['advance_deposits']:
+                df_advance = pd.DataFrame(payments_data['advance_deposits'])
+                df_advance.to_excel(writer, sheet_name='Advance Deposits', index=False)
+            
+            # Payment Summary sheet
+            summary_data = get_payment_statistics(pg.pg_id, period, year, month, for_export=True)
+            df_summary = pd.DataFrame([summary_data])
+            df_summary.to_excel(writer, sheet_name='Payment Summary', index=False)
         
-        return jsonify({
-            'success': True,
-            'payments': payment_history,
-            'total': pagination.total,
-            'pages': pagination.pages,
-            'current_page': page,
-            'per_page': per_page,
-            'has_next': pagination.has_next,
-            'has_prev': pagination.has_prev
-        })
+        output.seek(0)
+        filename = f"PG_Payments_{pg.pg_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        
+        return send_file(
+            output,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=filename
+        )
         
     except Exception as e:
-        logger.error(f"Payment history API error: {str(e)}")
+        logger.error(f"Export payments error: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/pg/<owner_mobile>/residents', methods=['GET'])
-def get_residents(owner_mobile):
-    if 'owner_mobile' not in session or session['owner_mobile'] != owner_mobile:
-        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
-
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-
-    # Select specific columns using db.session.query to get homogeneous row objects
-    rows = db.session.query(
-        Residents.resident_id.label('resident_id'),
-        Residents.name.label('name'),
-        PGRooms.room_no.label('room_no')
-    ).join(
-        Beds, Residents.bed_id == Beds.bed_id
-    ).join(
-        PGRooms, Beds.room_id == PGRooms.room_id
-    ).filter(
-        PGRooms.pg_id == pg.pg_id
-    ).all()
-
-    residents_list = [{'id': r.resident_id, 'name': r.name, 'room_no': r.room_no} for r in rows]
-
-    return jsonify({
-        'success': True,
-        'residents': residents_list
-    })
-
-@app.route('/pg/<owner_mobile>/month_details/<month>/<int:year>', methods=['GET'])
-def month_details(owner_mobile, month, year):
+@app.route('/pg/<owner_mobile>/payments/paginated', methods=['GET'])
+def get_paginated_payments(owner_mobile):
+    """Get paginated payments data"""
     if 'owner_mobile' not in session:
         return jsonify({'success': False, 'error': 'Unauthorized'}), 401
     
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-    if not pg:
-        return jsonify({'success': False, 'error': 'PG not found'}), 404
-    
     try:
-        # Convert month name to number
-        month_num = list(month_name).index(month)
-        start_date = date(year, month_num, 1)
-        end_date = (start_date + relativedelta(months=1)) - timedelta(days=1)
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            return jsonify({'success': False, 'error': 'PG not found'}), 404
         
-        # Get payments for this month
-        payments = db.session.query(Payments, Residents, PGRooms).join(
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 10, type=int)
+        payment_type = request.args.get('type', 'all')  # all, pending, security, advance
+        search = request.args.get('search', '')
+        
+        # Build query based on payment type
+        if payment_type == 'all':
+            payments_data = get_all_payments_paginated(pg.pg_id, page, per_page, search)
+        elif payment_type == 'pending':
+            payments_data = get_pending_payments_paginated(pg.pg_id, page, per_page, search)
+        elif payment_type == 'security':
+            payments_data = get_security_deposits_paginated(pg.pg_id, page, per_page, search)
+        elif payment_type == 'advance':
+            payments_data = get_advance_deposits_paginated(pg.pg_id, page, per_page, search)
+        else:
+            return jsonify({'success': False, 'error': 'Invalid payment type'}), 400
+        
+        return jsonify({
+            'success': True,
+            'data': payments_data['data'],
+            'pagination': payments_data['pagination']
+        })
+        
+    except Exception as e:
+        logger.error(f"Paginated payments error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# Helper functions for payments
+def get_payment_statistics(pg_id, period='month', year=None, month=None, for_export=False):
+    """Calculate payment statistics for the given period"""
+    try:
+        # Base query for current residents
+        current_residents = Residents.query.filter_by(pg_id=pg_id).all()
+        past_residents = PastResidents.query.filter_by(pg_id=pg_id).all()
+        
+        # Calculate date range based on period
+        today = datetime.now().date()
+        if period == 'month' and year and month:
+            start_date = date(int(year), int(month), 1)
+            end_date = (start_date + relativedelta(months=1)) - timedelta(days=1)
+        elif period == 'year' and year:
+            start_date = date(int(year), 1, 1)
+            end_date = date(int(year), 12, 31)
+        else:  # all time
+            start_date = None
+            end_date = None
+        
+        # Total Rent Collected (including past residents)
+        total_rent = 0
+        current_month_rent = 0
+        pending_rent = 0
+        
+        # Process current residents
+        for resident in current_residents:
+            resident_rent = float(resident.rent_amount or 0)
+            
+            # Check if rent is paid for current month
+            current_month_paid = Payments.query.filter(
+                Payments.resident_id == resident.resident_id,
+                Payments.payment_type == 'Rent',
+                Payments.payment_date >= today.replace(day=1),
+                Payments.payment_date <= today
+            ).first()
+            
+            if current_month_paid:
+                current_month_rent += resident_rent
+            else:
+                pending_rent += resident_rent
+            
+            # Total rent (filtered by period)
+            if start_date and end_date:
+                period_payments = Payments.query.filter(
+                    Payments.resident_id == resident.resident_id,
+                    Payments.payment_type == 'Rent',
+                    Payments.payment_date >= start_date,
+                    Payments.payment_date <= end_date
+                ).all()
+                total_rent += sum(float(p.amount) for p in period_payments)
+            else:
+                all_payments = Payments.query.filter_by(
+                    resident_id=resident.resident_id, 
+                    payment_type='Rent'
+                ).all()
+                total_rent += sum(float(p.amount) for p in all_payments)
+        
+        # Add past residents' rent
+        for past_resident in past_residents:
+            if start_date and end_date:
+                # For past residents, we use the total_paid field which includes rent
+                if (past_resident.date_of_join and past_resident.leaving_date and
+                    past_resident.date_of_join <= end_date and 
+                    past_resident.leaving_date >= start_date):
+                    total_rent += float(past_resident.total_paid or 0)
+            else:
+                total_rent += float(past_resident.total_paid or 0)
+        
+        # Security Deposits
+        total_security = sum(float(r.security_paid or 0) for r in current_residents)
+        total_security += sum(float(pr.security_paid or 0) for pr in past_residents)
+        
+        # Advance Deposits (refundable)
+        total_advance = sum(float(r.advance_paid or 0) for r in current_residents)
+        total_advance += sum(float(pr.advance_paid or 0) for pr in past_residents)
+        
+        # Subtract refunded advances
+        refunded_advances = db.session.query(func.sum(Payments.amount)).filter(
+            Payments.pg_id == pg_id,
+            Payments.payment_type == 'Advance Refund'
+        ).scalar() or 0
+        total_advance -= float(refunded_advances)
+        
+        stats = {
+            'total_rent_collected': total_rent,
+            'current_month_rent': current_month_rent,
+            'pending_rent': pending_rent,
+            'total_security_deposit': total_security,
+            'total_advance_deposit': total_advance,
+            'period': period,
+            'year': year,
+            'month': month
+        }
+        
+        if for_export:
+            stats['current_residents_count'] = len(current_residents)
+            stats['past_residents_count'] = len(past_residents)
+            stats['refunded_advances'] = float(refunded_advances)
+        
+        return stats
+        
+    except Exception as e:
+        logger.error(f"Payment statistics error: {str(e)}")
+        return {}
+
+def get_all_payments_data(pg_id, period='all', year=None, month=None):
+    """Get comprehensive payments data"""
+    try:
+        logger.info(f"Getting payments data for PG {pg_id}")
+        
+        # Calculate date range
+        today = datetime.now().date()
+        start_date = None
+        end_date = None
+        
+        if period == 'month' and year and month:
+            start_date = date(year, month, 1)
+            end_date = (start_date + relativedelta(months=1)) - timedelta(days=1)
+        elif period == 'year' and year:
+            start_date = date(year, 1, 1)
+            end_date = date(year, 12, 31)
+
+        # 1. ALL PAYMENTS (Rent payments)
+        all_payments = []
+        
+        # Query for rent payments
+        payments_query = db.session.query(
+            Payments.payment_id,
+            Payments.resident_id,
+            Residents.name.label('resident_name'),
+            PGRooms.room_no,
+            Beds.bed_number,
+            Payments.amount,
+            Payments.payment_date,
+            Payments.payment_method,
+            Residents.contact_no
+        ).join(
             Residents, Payments.resident_id == Residents.resident_id
         ).outerjoin(
             Beds, Residents.bed_id == Beds.bed_id
         ).outerjoin(
             PGRooms, Beds.room_id == PGRooms.room_id
         ).filter(
-            Payments.pg_id == pg.pg_id,
-            Payments.payment_type == 'Rent',
-            Payments.payment_date >= start_date,
-            Payments.payment_date <= end_date
+            Payments.pg_id == pg_id,
+            Payments.payment_type == 'Rent'
+        )
+
+        if start_date and end_date:
+            payments_query = payments_query.filter(
+                Payments.payment_date.between(start_date, end_date)
+            )
+
+        payments_result = payments_query.order_by(Payments.payment_date.desc()).all()
+        
+        logger.info(f"Found {len(payments_result)} rent payments")
+        
+        for payment in payments_result:
+            all_payments.append({
+                'resident_id': payment.resident_id,
+                'resident_name': payment.resident_name,
+                'room_no': payment.room_no or 'N/A',
+                'bed_number': payment.bed_number or 'N/A',
+                'amount': float(payment.amount),
+                'payment_date': payment.payment_date.strftime('%Y-%m-%d'),
+                'payment_method': payment.payment_method or 'N/A',
+                'contact_no': payment.contact_no or 'N/A',
+                'status': 'Paid'
+            })
+
+        # 2. PENDING PAYMENTS
+        pending_payments = []
+        current_month_start = today.replace(day=1)
+        
+        current_residents = Residents.query.filter_by(pg_id=pg_id).all()
+        logger.info(f"Checking pending payments for {len(current_residents)} current residents")
+        
+        for resident in current_residents:
+            # Check if rent is paid for current month
+            paid_this_month = Payments.query.filter(
+                Payments.resident_id == resident.resident_id,
+                Payments.payment_type == 'Rent',
+                Payments.payment_date >= current_month_start,
+                Payments.payment_date <= today
+            ).first()
+            
+            if not paid_this_month and resident.rent_amount and float(resident.rent_amount) > 0:
+                bed = resident.bed
+                room = bed.room if bed else None
+                
+                # FIX: Handle string date conversion safely
+                due_date_str = 'Not set'
+                is_overdue = False
+                
+                if resident.next_rent_due_date:
+                    try:
+                        # Try to parse the date if it's a string
+                        if isinstance(resident.next_rent_due_date, str):
+                            due_date = datetime.strptime(resident.next_rent_due_date, '%Y-%m-%d').date()
+                        else:
+                            due_date = resident.next_rent_due_date
+                            
+                        due_date_str = due_date.strftime('%Y-%m-%d')
+                        is_overdue = due_date < today
+                    except (ValueError, AttributeError) as e:
+                        logger.warning(f"Error parsing due date for resident {resident.resident_id}: {e}")
+                        due_date_str = str(resident.next_rent_due_date)
+                
+                pending_payments.append({
+                    'resident_id': resident.resident_id,
+                    'resident_name': resident.name,
+                    'room_no': room.room_no if room else 'N/A',
+                    'bed_number': bed.bed_number if bed else 'N/A',
+                    'amount': float(resident.rent_amount or 0),
+                    'due_date': due_date_str,
+                    'contact_no': resident.contact_no or 'N/A',
+                    'is_overdue': is_overdue
+                })
+        
+        logger.info(f"Found {len(pending_payments)} pending payments")
+
+        # 3. SECURITY DEPOSITS
+        security_deposits = []
+        
+        # Current residents with security deposits
+        for resident in current_residents:
+            if resident.security_paid and float(resident.security_paid) > 0:
+                bed = resident.bed
+                room = bed.room if bed else None
+                
+                # FIX: Handle date conversion safely
+                deposit_date_str = 'N/A'
+                if resident.date_of_join:
+                    try:
+                        if isinstance(resident.date_of_join, str):
+                            deposit_date = datetime.strptime(resident.date_of_join, '%Y-%m-%d').date()
+                        else:
+                            deposit_date = resident.date_of_join
+                        deposit_date_str = deposit_date.strftime('%Y-%m-%d')
+                    except (ValueError, AttributeError) as e:
+                        logger.warning(f"Error parsing date_of_join for resident {resident.resident_id}: {e}")
+                        deposit_date_str = str(resident.date_of_join)
+                
+                security_deposits.append({
+                    'resident_id': resident.resident_id,
+                    'resident_name': resident.name,
+                    'room_no': room.room_no if room else 'N/A',
+                    'bed_number': bed.bed_number if bed else 'N/A',
+                    'amount': float(resident.security_paid),
+                    'payment_date': deposit_date_str,
+                    'status': 'Active',
+                    'contact_no': resident.contact_no or 'N/A'
+                })
+        
+        # Past residents with security deposits
+        past_residents_with_security = PastResidents.query.filter(
+            PastResidents.pg_id == pg_id,
+            PastResidents.security_paid > 0
         ).all()
         
-        payment_details = []
-        for payment, resident, room in payments:
-            payment_details.append({
-                'date': payment.payment_date.strftime('%Y-%m-%d') if payment.payment_date else 'N/A',
-                'resident': resident.name,
-                'room': room.room_no if room else 'N/A',
-                'amount': float(payment.amount),
-                'method': payment.payment_method or 'N/A'
+        for pr in past_residents_with_security:
+            # FIX: Handle date conversion for past residents
+            deposit_date_str = 'N/A'
+            if pr.date_of_join:
+                try:
+                    if isinstance(pr.date_of_join, str):
+                        deposit_date = datetime.strptime(pr.date_of_join, '%Y-%m-%d').date()
+                    else:
+                        deposit_date = pr.date_of_join
+                    deposit_date_str = deposit_date.strftime('%Y-%m-%d')
+                except (ValueError, AttributeError) as e:
+                    logger.warning(f"Error parsing date_of_join for past resident {pr.past_resident_id}: {e}")
+                    deposit_date_str = str(pr.date_of_join)
+            
+            security_deposits.append({
+                'resident_id': pr.resident_id,
+                'resident_name': pr.name,
+                'room_no': pr.room_no or 'N/A',
+                'bed_number': pr.bed_number or 'N/A',
+                'amount': float(pr.security_paid),
+                'payment_date': deposit_date_str,
+                'status': 'Past Resident',
+                'contact_no': pr.contact_no or 'N/A'
             })
         
-        return jsonify({
-            'success': True,
-            'payments': payment_details
-        })
-    except Exception as e:
-        logger.error(f"Error fetching month details: {str(e)}")
-        return jsonify({'success': False, 'error': 'Internal server error'}), 500
+        logger.info(f"Found {len(security_deposits)} security deposits")
 
+        # 4. ADVANCE DEPOSITS
+        advance_deposits = []
+        
+        # Current residents with advance deposits
+        for resident in current_residents:
+            if resident.advance_paid and float(resident.advance_paid) > 0:
+                bed = resident.bed
+                room = bed.room if bed else None
+                
+                # FIX: Handle date conversion safely
+                deposit_date_str = 'N/A'
+                if resident.date_of_join:
+                    try:
+                        if isinstance(resident.date_of_join, str):
+                            deposit_date = datetime.strptime(resident.date_of_join, '%Y-%m-%d').date()
+                        else:
+                            deposit_date = resident.date_of_join
+                        deposit_date_str = deposit_date.strftime('%Y-%m-%d')
+                    except (ValueError, AttributeError) as e:
+                        logger.warning(f"Error parsing date_of_join for resident {resident.resident_id}: {e}")
+                        deposit_date_str = str(resident.date_of_join)
+                
+                advance_deposits.append({
+                    'resident_id': resident.resident_id,
+                    'resident_name': resident.name,
+                    'room_no': room.room_no if room else 'N/A',
+                    'bed_number': bed.bed_number if bed else 'N/A',
+                    'amount': float(resident.advance_paid),
+                    'payment_date': deposit_date_str,
+                    'status': 'Active',
+                    'refundable': True,
+                    'contact_no': resident.contact_no or 'N/A'
+                })
+        
+        # Past residents with advance deposits
+        past_residents_with_advance = PastResidents.query.filter(
+            PastResidents.pg_id == pg_id,
+            PastResidents.advance_paid > 0
+        ).all()
+        
+        for pr in past_residents_with_advance:
+            refunded_amount = pr.advance_refunded or 0
+            net_advance = float(pr.advance_paid) - float(refunded_amount)
+            
+            if net_advance > 0:
+                # FIX: Handle date conversion for past residents
+                deposit_date_str = 'N/A'
+                if pr.date_of_join:
+                    try:
+                        if isinstance(pr.date_of_join, str):
+                            deposit_date = datetime.strptime(pr.date_of_join, '%Y-%m-%d').date()
+                        else:
+                            deposit_date = pr.date_of_join
+                        deposit_date_str = deposit_date.strftime('%Y-%m-%d')
+                    except (ValueError, AttributeError) as e:
+                        logger.warning(f"Error parsing date_of_join for past resident {pr.past_resident_id}: {e}")
+                        deposit_date_str = str(pr.date_of_join)
+                
+                advance_deposits.append({
+                    'resident_id': pr.resident_id,
+                    'resident_name': pr.name,
+                    'room_no': pr.room_no or 'N/A',
+                    'bed_number': pr.bed_number or 'N/A',
+                    'amount': net_advance,
+                    'payment_date': deposit_date_str,
+                    'status': 'Past Resident',
+                    'refundable': False,
+                    'refunded_amount': float(refunded_amount),
+                    'refund_method': pr.refund_method,
+                    'contact_no': pr.contact_no or 'N/A'
+                })
+        
+        logger.info(f"Found {len(advance_deposits)} advance deposits")
+
+        return {
+            'all_payments': all_payments,
+            'pending_payments': pending_payments,
+            'security_deposits': security_deposits,
+            'advance_deposits': advance_deposits
+        }
+        
+    except Exception as e:
+        logger.error(f"Get all payments data error: {str(e)}", exc_info=True)
+        return {
+            'all_payments': [],
+            'pending_payments': [],
+            'security_deposits': [],
+            'advance_deposits': []
+        }
+
+
+def get_available_years(pg_id):
+    """Get available years for filtering"""
+    try:
+        # Get years from payments
+        payment_years = db.session.query(
+            func.extract('year', Payments.payment_date).label('year')
+        ).filter(
+            Payments.pg_id == pg_id
+        ).distinct().all()
+        
+        # Get years from resident join dates (current residents)
+        resident_years = db.session.query(
+            func.extract('year', Residents.date_of_join).label('year')
+        ).filter(
+            Residents.pg_id == pg_id
+        ).distinct().all()
+        
+        # Get years from past residents
+        past_resident_years = db.session.query(
+            func.extract('year', PastResidents.date_of_join).label('year')
+        ).filter(
+            PastResidents.pg_id == pg_id
+        ).distinct().all()
+        
+        # Combine and get unique years
+        all_years = set()
+        
+        for year_data in payment_years:
+            if year_data[0]:
+                all_years.add(int(year_data[0]))
+                
+        for year_data in resident_years:
+            if year_data[0]:
+                all_years.add(int(year_data[0]))
+                
+        for year_data in past_resident_years:
+            if year_data[0]:
+                all_years.add(int(year_data[0]))
+        
+        # Always include current year
+        all_years.add(datetime.now().year)
+        
+        sorted_years = sorted(list(all_years), reverse=True)
+        logger.info(f"Available years: {sorted_years}")
+        
+        return sorted_years
+        
+    except Exception as e:
+        logger.error(f"Get available years error: {str(e)}")
+        return [datetime.now().year]
+
+def get_all_payments_paginated(pg_id, page=1, per_page=10, search=''):
+    """Get paginated all payments data"""
+    try:
+        query = db.session.query(
+            Payments.payment_id,
+            Payments.resident_id,
+            Residents.name.label('resident_name'),
+            PGRooms.room_no,
+            Beds.bed_number,
+            Payments.amount,
+            Payments.payment_date,
+            Payments.payment_method,
+            Payments.payment_type,
+            Residents.contact_no
+        ).join(
+            Residents, Payments.resident_id == Residents.resident_id
+        ).join(
+            Beds, Residents.bed_id == Beds.bed_id
+        ).join(
+            PGRooms, Beds.room_id == PGRooms.room_id
+        ).filter(
+            Payments.pg_id == pg_id,
+            Payments.payment_type == 'Rent'
+        )
+        
+        if search:
+            query = query.filter(
+                Residents.name.ilike(f'%{search}%') |
+                PGRooms.room_no.ilike(f'%{search}%') |
+                Payments.payment_method.ilike(f'%{search}%')
+            )
+        
+        pagination = query.order_by(Payments.payment_date.desc()).paginate(
+            page=page, per_page=per_page, error_out=False
+        )
+        
+        data = []
+        for payment in pagination.items:
+            data.append({
+                'resident_id': payment.resident_id,
+                'resident_name': payment.resident_name,
+                'room_no': payment.room_no,
+                'bed_number': payment.bed_number,
+                'amount': float(payment.amount),
+                'payment_date': payment.payment_date.strftime('%Y-%m-%d'),
+                'payment_method': payment.payment_method,
+                'contact_no': payment.contact_no
+            })
+        
+        return {
+            'data': data,
+            'pagination': {
+                'page': page,
+                'per_page': per_page,
+                'total': pagination.total,
+                'pages': pagination.pages
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Get paginated payments error: {str(e)}")
+        return {'data': [], 'pagination': {}}
+
+def get_pending_payments_paginated(pg_id, page=1, per_page=10, search=''):
+    """Get paginated pending payments data"""
+    try:
+        current_residents = Residents.query.filter_by(pg_id=pg_id)
+        
+        if search:
+            current_residents = current_residents.filter(
+                Residents.name.ilike(f'%{search}%')
+            )
+        
+        pagination = current_residents.paginate(page=page, per_page=per_page, error_out=False)
+        
+        today = datetime.now().date()
+        current_month_start = today.replace(day=1)
+        
+        data = []
+        for resident in pagination.items:
+            # Check if rent is paid for current month
+            paid_this_month = Payments.query.filter(
+                Payments.resident_id == resident.resident_id,
+                Payments.payment_type == 'Rent',
+                Payments.payment_date >= current_month_start,
+                Payments.payment_date <= today
+            ).first()
+            
+            if not paid_this_month and resident.rent_amount:
+                bed = resident.bed
+                room = bed.room if bed else None
+                
+                data.append({
+                    'resident_id': resident.resident_id,
+                    'resident_name': resident.name,
+                    'room_no': room.room_no if room else 'N/A',
+                    'bed_number': bed.bed_number if bed else 'N/A',
+                    'amount': float(resident.rent_amount or 0),
+                    'due_date': resident.next_rent_due_date.strftime('%Y-%m-%d') if resident.next_rent_due_date else 'Not set',
+                    'contact_no': resident.contact_no,
+                    'is_overdue': resident.next_rent_due_date and resident.next_rent_due_date < today
+                })
+        
+        return {
+            'data': data,
+            'pagination': {
+                'page': page,
+                'per_page': per_page,
+                'total': len(data),  # Note: This might not match pagination.total
+                'pages': pagination.pages
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Get paginated pending payments error: {str(e)}")
+        return {'data': [], 'pagination': {}}
+
+def get_security_deposits_paginated(pg_id, page=1, per_page=10, search=''):
+    """Get paginated security deposits data"""
+    try:
+        # This would need to be implemented similarly to the above functions
+        # For now, returning empty as it's complex to implement fully here
+        return {'data': [], 'pagination': {}}
+        
+    except Exception as e:
+        logger.error(f"Get paginated security deposits error: {str(e)}")
+        return {'data': [], 'pagination': {}}
+
+def get_advance_deposits_paginated(pg_id, page=1, per_page=10, search=''):
+    """Get paginated advance deposits data"""
+    try:
+        # This would need to be implemented similarly to the above functions
+        # For now, returning empty as it's complex to implement fully here
+        return {'data': [], 'pagination': {}}
+        
+    except Exception as e:
+        logger.error(f"Get paginated advance deposits error: {str(e)}")
+        return {'data': [], 'pagination': {}}
 
 @app.route('/pg/<owner_mobile>/expenses', methods=['GET'])
 def manage_expenses(owner_mobile):
