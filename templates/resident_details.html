@@ -1,187 +1,610 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="container mt-5 content-overlay">
+{% extends "base.html" %} {% block content %}
+<div class="container-fluid mt-4">
+  <!-- Header Section -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0">Resident Profile</h1>
+    <div class="btn-group"></div>
+  </div>
 
-  <!-- Resident Details -->
-  <div class="card shadow-sm mb-5">
-    <div class="card-header bg-primary text-white">
-      <h2 class="h4 mb-0">Resident Details: {{ resident.name }}</h2>
-    </div>
-    <div class="card-body">
-      <div class="row">
-        <div class="col-md-6">
-          <p><strong>Photo:</strong></p>
-          {% if resident.photo_path %}
-            <img src="{{ url_for('static', filename=resident.photo_path | replace('\\', '/')) }}" alt="Resident Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';">
-          {% else %}
-            <img src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}" alt="No Photo" class="img-thumbnail" style="width: 100px; height: 100px;" onerror="this.src='https://via.placeholder.com/100';">
-          {% endif %}
-          <p><strong>Contact Number:</strong> {{ resident.contact_no }}</p>
-          <p><strong>Email:</strong> {{ resident.email or '-' }}</p>
-          <p><strong>Date of Birth:</strong> {{ resident.dob or '-' }}</p>
-          <p><strong>Gender:</strong> {{ resident.gender or '-' }}</p>
-          <p><strong>Emergency Contact:</strong> {{ resident.emergency_contact or '-' }}</p>
-          <p><strong>Date of Join:</strong> {{ resident.date_of_join or '-' }}</p>
-          <p><strong>Leaving Date:</strong> {{ resident.leaving_date or '-' }}</p>
+  <!-- Main Content -->
+  <div class="row">
+    <!-- Left Column - Resident Information -->
+    <div class="col-lg-4 mb-4">
+      <!-- Profile Card -->
+      <div class="card shadow-sm h-100">
+        <div
+          class="card-header bg-primary text-white d-flex justify-content-between align-items-center"
+        >
+          <h5 class="card-title mb-0">Personal Information</h5>
+          <span class="badge bg-light text-dark"
+            >{{ resident.stay_type or 'N/A' }}</span
+          >
         </div>
-        <div class="col-md-6">
-          <p><strong>Floor:</strong> {{ room.floor_no if room else '-' }}</p>
-          <p><strong>Room:</strong> {{ room.room_no if room else '-' }}</p>
-          <p><strong>Bed:</strong> {{ bed.bed_number if bed else '-' }}</p>
-          <p><strong>Stay Type:</strong> {{ resident.stay_type or '-' }}</p>
-          <p><strong>Accommodation Type:</strong> {{ resident.accommodation_type or '-' }}</p>
-          <p><strong>Rent Amount:</strong> ₹{{ resident.rent_amount|float|round(2) if resident.rent_amount else '-' }}</p>
-          <p><strong>Advance Paid:</strong> ₹{{ resident.advance_paid|float|round(2) if resident.advance_paid else '-' }}</p>
-          <p><strong>Security Paid:</strong> ₹{{ resident.security_paid|float|round(2) if resident.security_paid else '-' }}</p>
-          <p><strong>Notice Period:</strong> {{ resident.notice_period_days or '-' }} days</p>
-          <p><strong>Next Rent Due:</strong> {{ resident.next_rent_due_date or '-' }}</p>
-          <p><strong>Rent Paid This Month:</strong> {{ 'Yes' if resident.is_rent_paid_this_month else 'No' }}</p>
-          <p><strong>Document:</strong>
-            {% if resident.document_path %}
-              <a href="{{ url_for('static', filename=resident.document_path | replace('\\', '/')) }}" target="_blank" class="text-primary">View Document</a>
+        <div class="card-body">
+          <div class="text-center mb-4">
+            {% if resident.photo_path %}
+            <img
+              src="{{ url_for('static', filename=resident.photo_path | replace('\\', '/')) }}"
+              alt="Resident Photo"
+              class="rounded-circle img-thumbnail mb-3"
+              style="width: 150px; height: 150px; object-fit: cover"
+              onerror="this.src='{{ url_for('static', filename='Uploads/placeholder.jpg') }}';"
+            />
             {% else %}
-              -
+            <img
+              src="{{ url_for('static', filename='Uploads/placeholder.jpg') }}"
+              alt="No Photo"
+              class="rounded-circle img-thumbnail mb-3"
+              style="width: 150px; height: 150px; object-fit: cover"
+            />
             {% endif %}
-          </p>
+            <h4 class="mb-1">{{ resident.name }}</h4>
+            <p class="text-muted mb-0">
+              {{ resident.email or 'No email provided' }}
+            </p>
+          </div>
+
+          <div class="row">
+            <div class="col-12">
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-telephone text-primary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Contact</small>
+                  <p class="mb-0">{{ resident.contact_no }}</p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-calendar-event text-primary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Date of Birth</small>
+                  <p class="mb-0">{{ resident.dob or 'Not specified' }}</p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-gender-ambiguous text-primary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Gender</small>
+                  <p class="mb-0">{{ resident.gender or 'Not specified' }}</p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-telephone-plus text-primary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Emergency Contact</small>
+                  <p class="mb-0">
+                    {{ resident.emergency_contact or 'Not specified' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-file-earmark-text text-primary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Document</small>
+                  <p class="mb-0">
+                    {% if resident.document_path %}
+                    <a
+                      href="{{ url_for('static', filename=resident.document_path | replace('\\', '/')) }}"
+                      target="_blank"
+                      class="text-decoration-none"
+                    >
+                      View Document
+                    </a>
+                    {% else %} Not provided {% endif %}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column - Accommodation & Payment Details -->
+    <div class="col-lg-8">
+      <!-- Accommodation Card -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-secondary text-white">
+          <h5 class="card-title mb-0">Accommodation Details</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-building text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Floor</small>
+                  <p class="mb-0">
+                    {{ room.floor_no if room else 'Not assigned' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-door-closed text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Room</small>
+                  <p class="mb-0">
+                    {{ room.room_no if room else 'Not assigned' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-layers text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Bed</small>
+                  <p class="mb-0">
+                    {{ bed.bed_number if bed else 'Not assigned' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-house text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Accommodation Type</small>
+                  <p class="mb-0">
+                    {{ resident.accommodation_type or 'Not specified' }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-calendar-plus text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Date of Join</small>
+                  <p class="mb-0">
+                    {{ resident.date_of_join or 'Not specified' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-calendar-minus text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Leaving Date</small>
+                  <p class="mb-0">
+                    {{ resident.leaving_date or 'Not specified' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-calendar-check text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Next Rent Due</small>
+                  <p class="mb-0">
+                    {{ resident.next_rent_due_date or 'Not specified' }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="d-flex align-items-center mb-3">
+                <div class="bg-light rounded p-2 me-3">
+                  <i class="bi bi-clock text-secondary"></i>
+                </div>
+                <div>
+                  <small class="text-muted">Notice Period</small>
+                  <p class="mb-0">
+                    {{ resident.notice_period_days or '0' }} days
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Summary Card -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white">
+          <h5 class="card-title mb-0">Financial Summary</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-3 text-center mb-3">
+              <div class="card bg-light h-100">
+                <div class="card-body">
+                  <h6 class="card-title text-muted">Monthly Rent</h6>
+                  <h4 class="text-success">
+                    ₹{{ resident.rent_amount|float|round(2) if
+                    resident.rent_amount else '0.00' }}
+                  </h4>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-3 text-center mb-3">
+              <div class="card bg-light h-100">
+                <div class="card-body">
+                  <h6 class="card-title text-muted">Advance Paid</h6>
+                  <h4 class="text-info">
+                    ₹{{ resident.advance_paid|float|round(2) if
+                    resident.advance_paid else '0.00' }}
+                  </h4>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-3 text-center mb-3">
+              <div class="card bg-light h-100">
+                <div class="card-body">
+                  <h6 class="card-title text-muted">Security Paid</h6>
+                  <h4 class="text-warning">
+                    ₹{{ resident.security_paid|float|round(2) if
+                    resident.security_paid else '0.00' }}
+                  </h4>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-3 text-center mb-3">
+              <div class="card bg-light h-100">
+                <div class="card-body">
+                  <h6 class="card-title text-muted">Current Status</h6>
+                  {% if resident.is_rent_paid_this_month %}
+                  <span class="badge bg-success">Paid</span>
+                  {% else %}
+                  <span class="badge bg-danger">Pending</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Monthly Payment Status -->
-  <div class="card shadow-sm mb-5">
-    <div class="card-header bg-secondary text-white">
-      <h2 class="h4 mb-0">Monthly Payment Status</h2>
-    </div>
-    <div class="card-body">
-      {% if monthly_status %}
-      <div class="table-responsive">
-        <table class="table table-striped table-hover table-bordered align-middle">
-          <thead class="table-dark">
-            <tr>
-              <th>Month</th>
-              <th>Year</th>
-              <th>Status</th>
-              <th>Payment Date</th>
-              <th>Payment Method</th>
-              <th>Action</th>
-              <th>Invoice</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for month_key, status in monthly_status.items() %}
-            <tr class="{% if status.status == 'Not Paid' %}table-danger{% endif %}">
-              <td>{{ status.month_name }}</td>
-              <td>{{ status.year }}</td>
-              <td>
-                {% if status.status == 'Not Paid' %}
-                <span class="badge bg-danger">Not Paid</span>
-                {% else %}
-                <span class="badge bg-success">Paid</span>
-                {% endif %}
-              </td>
-              <td>{{ status.payment_date or '-' }}</td>
-              <td>{{ status.payment_method or '-' }}</td>
-              <td>
-                <form method="POST" action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}" id="payment-form-{{ month_key }}" class="payment-form">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <input type="hidden" name="month_key" value="{{ month_key }}">
-                  <select name="payment_status" class="form-select form-select-sm payment-status" data-month-key="{{ month_key }}">
-                    <option value="Not Paid" {% if status.status == 'Not Paid' %}selected{% endif %}>Not Paid</option>
-                    <option value="Paid" {% if status.status == 'Paid' %}selected{% endif %}>Paid</option>
-                  </select>
-                  <div id="payment-details-{{ month_key }}" class="payment-details collapse" style="margin-top: 10px;">
-                    <div class="mb-2">
-                      <label for="payment_date_{{ month_key }}" class="form-label">Payment Date</label>
-                      <input type="date" class="form-control form-control-sm" id="payment_date_{{ month_key }}" name="payment_date" required>
+  <!-- Payment History Section -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card shadow-sm mb-4">
+        <div
+          class="card-header bg-secondary text-white d-flex justify-content-between align-items-center"
+        >
+          <h5 class="card-title mb-0">Payment History</h5>
+        </div>
+        <div class="card-body">
+          {% if monthly_status %}
+          <div class="table-responsive">
+            <table class="table table-hover" id="paymentTable">
+              <thead class="table-light">
+                <tr>
+                  <th>Month</th>
+                  <th>Year</th>
+                  <th>Status</th>
+                  <th>Payment Date</th>
+                  <th>Payment Method</th>
+                  <th>Actions</th>
+                  <th>Invoice</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for month_key, status in monthly_status.items() %}
+                <tr
+                  class="payment-row {% if status.status == 'Not Paid' %}table-warning{% endif %}"
+                  data-status="{{ status.status.lower().replace(' ', '') }}"
+                >
+                  <td>{{ status.month_name }}</td>
+                  <td>{{ status.year }}</td>
+                  <td>
+                    {% if status.status == 'Not Paid' %}
+                    <span class="badge bg-warning">Pending</span>
+                    {% else %}
+                    <span class="badge bg-success">Paid</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ status.payment_date or '-' }}</td>
+                  <td>{{ status.payment_method or '-' }}</td>
+                  <td>
+                    <div class="btn-group btn-group-sm">
+                      {% if status.status == 'Not Paid' %}
+                      <button
+                        class="btn btn-outline-success mark-paid-btn"
+                        data-month-key="{{ month_key }}"
+                      >
+                        <i class="bi bi-check-circle me-1"></i>Mark Paid
+                      </button>
+                      {% else %}
+                      <button
+                        class="btn btn-outline-warning mark-pending-btn"
+                        data-month-key="{{ month_key }}"
+                      >
+                        <i class="bi bi-x-circle me-1"></i>Mark Pending
+                      </button>
+                      {% endif %}
                     </div>
-                    <div class="mb-2">
-                      <label for="payment_method_{{ month_key }}" class="form-label">Payment Method</label>
-                      <select class="form-select form-select-sm" id="payment_method_{{ month_key }}" name="payment_method" required>
-                        <option value="" disabled selected>Select Payment Method</option>
-                        <option value="Debit/Credit Card">Debit/Credit Card</option>
-                        <option value="UPI">UPI</option>
-                        <option value="Cash">Cash</option>
-                        <option value="Netbanking">Netbanking</option>
-                      </select>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-sm mt-2">Submit</button>
-                    <button type="button" class="btn btn-secondary btn-sm mt-2 cancel-payment" data-month-key="{{ month_key }}">Cancel</button>
-                  </div>
-                </form>
-              </td>
-              <td>
-                {% if status.status == 'Paid' %}
-                <form method="POST" action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <input type="hidden" name="invoice_type" value="monthly">
-                  <input type="hidden" name="month_key" value="{{ month_key }}">
-                  <button type="submit" class="btn btn-sm btn-success">Download Invoice</button>
-                </form>
-                {% else %}
-                -
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+                  </td>
+                  <td>
+                    {% if status.status == 'Paid' %}
+                    <form
+                      method="POST"
+                      action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}"
+                      class="d-inline"
+                    >
+                      <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                      />
+                      <input
+                        type="hidden"
+                        name="invoice_type"
+                        value="monthly"
+                      />
+                      <input
+                        type="hidden"
+                        name="month_key"
+                        value="{{ month_key }}"
+                      />
+                      <button
+                        type="submit"
+                        class="btn btn-sm btn-outline-primary"
+                      >
+                        <i class="bi bi-download me-1"></i>Download
+                      </button>
+                    </form>
+                    {% else %} - {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-4">
+            <i class="bi bi-receipt display-4 text-muted"></i>
+            <p class="text-muted mt-2">No payment history available.</p>
+          </div>
+          {% endif %}
+        </div>
       </div>
-      {% else %}
-      <p class="text-muted">No payment status available.</p>
-      {% endif %}
     </div>
   </div>
 
-  <!-- Full Invoice -->
-  <div class="card shadow-sm">
-    <div class="card-header bg-secondary text-white">
-      <h2 class="h4 mb-0">Full Invoice</h2>
-    </div>
-    <div class="card-body">
-      {% if full_invoice.payments %}
-      <p><strong>Period:</strong> {{ full_invoice.join_date.strftime('%Y-%m-%d') }} to {{ full_invoice.end_date.strftime('%Y-%m-%d') }}</p>
-      <p><strong>Total Paid (Including Security):</strong> ₹{{ full_invoice.total_paid|float|round(2) }}</p>
-      <p><strong>Advance Paid (Refundable):</strong> ₹{{ resident.advance_paid|float|round(2) if resident.advance_paid else 0 }}</p>
-      <p><strong>Security Paid (Non-Refundable):</strong> ₹{{ resident.security_paid|float|round(2) if resident.security_paid else 0 }}</p>
-      <form method="POST" action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="invoice_type" value="full">
-        <button type="submit" class="btn btn-sm btn-success">Download Full Invoice PDF</button>
-      </form>
-      {% else %}
-      <p class="text-muted">No payments recorded for this resident.</p>
-      {% endif %}
+  <!-- Full Invoice Section -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white">
+          <h5 class="card-title mb-0">Full Invoice</h5>
+        </div>
+        <div class="card-body">
+          {% if full_invoice.payments %}
+          <div class="row mb-4">
+            <div class="col-md-4">
+              <div class="card bg-light">
+                <div class="card-body text-center">
+                  <h6 class="card-title text-muted">Period</h6>
+                  <p class="mb-0">
+                    {{ full_invoice.join_date.strftime('%Y-%m-%d') }} to {{
+                    full_invoice.end_date.strftime('%Y-%m-%d') }}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card bg-light">
+                <div class="card-body text-center">
+                  <h6 class="card-title text-muted">Total Paid</h6>
+                  <h4 class="text-success mb-0">
+                    ₹{{ full_invoice.total_paid|float|round(2) }}
+                  </h4>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="card bg-light">
+                <div class="card-body text-center">
+                  <h6 class="card-title text-muted">Refundable Amount</h6>
+                  <h4 class="text-info mb-0">
+                    ₹{{ resident.advance_paid|float|round(2) if
+                    resident.advance_paid else 0 }}
+                  </h4>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-center">
+            <form
+              method="POST"
+              action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}"
+            >
+              <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+              />
+              <input type="hidden" name="invoice_type" value="full" />
+              <button type="submit" class="btn btn-success">
+                <i class="bi bi-file-earmark-pdf me-2"></i>Download Full Invoice
+                PDF
+              </button>
+            </form>
+          </div>
+          {% else %}
+          <div class="text-center py-4">
+            <i class="bi bi-file-earmark-text display-4 text-muted"></i>
+            <p class="text-muted mt-2">
+              No payments recorded for this resident.
+            </p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
+<!-- Payment Modal -->
+<div
+  class="modal fade"
+  id="paymentModal"
+  tabindex="-1"
+  aria-labelledby="paymentModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="paymentModalLabel">
+          Update Payment Status
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <form
+        method="POST"
+        action="{{ url_for('resident_details', owner_mobile=pg.owner_mobile, resident_id=resident.resident_id) }}"
+        id="paymentForm"
+      >
+        <div class="modal-body">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="month_key" id="paymentMonthKey" />
+          <input type="hidden" name="payment_status" id="paymentStatus" />
+
+          <div class="mb-3">
+            <label for="paymentDate" class="form-label">Payment Date</label>
+            <input
+              type="date"
+              class="form-control"
+              id="paymentDate"
+              name="payment_date"
+              required
+            />
+          </div>
+
+          <div class="mb-3">
+            <label for="paymentMethod" class="form-label">Payment Method</label>
+            <select
+              class="form-select"
+              id="paymentMethod"
+              name="payment_method"
+              required
+            >
+              <option value="" disabled selected>Select Payment Method</option>
+              <option value="Debit/Credit Card">Debit/Credit Card</option>
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Netbanking">Netbanking</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-bs-dismiss="modal"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary">Update Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Additional CSS -->
+<style>
+  .card {
+    border: none;
+    border-radius: 10px;
+  }
+
+  .card-header {
+    border-radius: 10px 10px 0 0 !important;
+  }
+
+  .bg-light.rounded {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .payment-row:hover {
+    background-color: rgba(0, 0, 0, 0.03);
+  }
+</style>
+
+<!-- JavaScript -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    const paymentStatusSelects = document.querySelectorAll(".payment-status");
+    // Print functionality
+    document.getElementById("printBtn").addEventListener("click", function () {
+      window.print();
+    });
 
-    paymentStatusSelects.forEach(select => {
-      const monthKey = select.dataset.monthKey;
-      const form = document.getElementById(`payment-form-${monthKey}`);
-      const paymentDetails = document.getElementById(`payment-details-${monthKey}`);
+    // Payment modal handling
+    const markPaidButtons = document.querySelectorAll(".mark-paid-btn");
+    const markPendingButtons = document.querySelectorAll(".mark-pending-btn");
+    const paymentModal = new bootstrap.Modal(
+      document.getElementById("paymentModal")
+    );
+    const paymentForm = document.getElementById("paymentForm");
+    const paymentMonthKey = document.getElementById("paymentMonthKey");
+    const paymentStatus = document.getElementById("paymentStatus");
 
-      select.addEventListener("change", function () {
-        if (this.value === "Paid") {
-          paymentDetails.classList.add("show");
-        } else {
-          paymentDetails.classList.remove("show");
+    markPaidButtons.forEach((button) => {
+      button.addEventListener("click", function () {
+        paymentMonthKey.value = this.getAttribute("data-month-key");
+        paymentStatus.value = "Paid";
+        paymentModal.show();
+      });
+    });
+
+    markPendingButtons.forEach((button) => {
+      button.addEventListener("click", function () {
+        if (confirm("Are you sure you want to mark this payment as pending?")) {
+          paymentMonthKey.value = this.getAttribute("data-month-key");
+          paymentStatus.value = "Not Paid";
+          paymentForm.submit();
         }
       });
-
-      const cancelBtn = form.querySelector(".cancel-payment");
-      if (cancelBtn) {
-        cancelBtn.addEventListener("click", function () {
-          select.value = "Not Paid";
-          paymentDetails.classList.remove("show");
-        });
-      }
     });
+
+    // Set today's date as default in payment modal
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("paymentDate").value = today;
   });
 </script>
 {% endblock %}
