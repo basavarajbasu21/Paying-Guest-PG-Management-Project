@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+{% block title %}PG Business Report{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1">{{ pg.pg_name }} - Business Report</h2>
+            <small class="text-muted">
+                {{ pg.address }}, {{ pg.town_city }} - {{ pg.pincode }}
+            </small>
+        </div>
+        <div>
+            <span class="badge bg-primary">PG ID: {{ pg.pg_id }}</span>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <form method="get" class="card card-body mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label mb-0">Period</label>
+                <select name="period" class="form-select">
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>This Month</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>This Year</option>
+                    <option value="all" {% if period == 'all' %}selected{% endif %}>All Time</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label mb-0">Year</label>
+                <select name="year" class="form-select">
+                    {% for y in available_years %}
+                    <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label mb-0">Month</label>
+                <select name="month" class="form-select">
+                    {% for m in range(1,13) %}
+                    <option value="{{ m }}" {% if m == month %}selected{% endif %}>
+                        {{ month_name[m] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> Apply
+                </button>
+            </div>
+        </div>
+        <div class="mt-2 text-muted">
+            Showing data for:
+            <strong>
+                {% if period == 'month' %}
+                    {{ month_name[month] }} {{ year }}
+                {% elif period == 'year' %}
+                    Year {{ year }}
+                {% else %}
+                    All Time
+                {% endif %}
+            </strong>
+        </div>
+    </form>
+
+    <!-- KPIs Row 1 -->
+    <div class="row g-3 mb-3">
+        <!-- Occupancy -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="text-muted mb-1">Occupancy</h6>
+                        <span class="badge bg-success">{{ occupancy.occupancy_rate }}%</span>
+                    </div>
+                    <h4 class="mb-1">
+                        {{ occupancy.occupied_beds }}/{{ occupancy.total_beds }} beds
+                    </h4>
+                    <small class="text-muted">
+                        Rooms: {{ occupancy.total_rooms }} |
+                        Available: {{ occupancy.available_beds }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total Revenue (Rent)</h6>
+                    <h4 class="mb-1">{{ stats.total_rent_collected|format_currency }}</h4>
+                    <small class="text-muted">
+                        Current month rent collected:
+                        {{ stats.current_month_rent|format_currency }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expenses -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total Expenses</h6>
+                    <h4 class="mb-1">{{ total_expenses|format_currency }}</h4>
+                    <small class="text-muted">
+                        Including all expense categories
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profit -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Profit / Loss</h6>
+                    <h4 class="mb-1">
+                        {% if profit >= 0 %}
+                        <span class="text-success">{{ profit|format_currency }}</span>
+                        {% else %}
+                        <span class="text-danger">{{ profit|format_currency }}</span>
+                        {% endif %}
+                    </h4>
+                    <small class="text-muted">
+                        Revenue - Expenses for selected period
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs Row 2 -->
+    <div class="row g-3 mb-3">
+        <!-- Residents -->
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Residents</h6>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="fw-semibold">Current</div>
+                            <div class="fs-4">{{ residents_summary.current_count }}</div>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Past</div>
+                            <div class="fs-4">{{ residents_summary.past_count }}</div>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Net Change</div>
+                            <div class="fs-4">
+                                {{ residents_summary.new_joins - residents_summary.moveouts }}
+                            </div>
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        New joins: {{ residents_summary.new_joins }} |
+                        Move-outs: {{ residents_summary.moveouts }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deposits -->
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Deposits</h6>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="fw-semibold">Security</div>
+                            <div class="fs-5">
+                                {{ stats.total_security_deposit|format_currency }}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Advance</div>
+                            <div class="fs-5">
+                                {{ stats.total_advance_deposit|format_currency }}
+                            </div>
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        Locked-in funds (security & refundable advances)
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Operational health -->
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Operational Health</h6>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div>
+                            <div class="fw-semibold">Complaints</div>
+                            <div class="fs-5">{{ complaints_count }}</div>
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Announcements</div>
+                            <div class="fs-5">{{ announcements_count }}</div>
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        Track issues and communication with residents
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-3">
+        <div class="col-lg-8">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <h6 class="card-title mb-0">Revenue vs Expenses ({{ year }})</h6>
+                        <small class="text-muted">Month-wise trend</small>
+                    </div>
+                    <div class="chart-container" style="position: relative; height:350px;">
+                <canvas id="revenueExpensesChart"></canvas>
+            </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <h6 class="card-title mb-0">Top Expense Categories</h6>
+                        <small class="text-muted">Selected period</small>
+                    </div>
+                    <div class="table-responsive" style="max-height: 260px; overflow-y:auto;">
+                        <table class="table table-sm table-borderless align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Category</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if expense_categories %}
+                                    {% for c in expense_categories[:10] %}
+                                    <tr>
+                                        <td>{{ c.category_name }}</td>
+                                        <td class="text-end">
+                                            {{ c.total_amount|format_currency }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="2" class="text-center text-muted">
+                                        No expense data
+                                    </td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables: Occupancy by sharing -->
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title mb-2">Occupancy by Sharing Type</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Sharing</th>
+                                    <th class="text-center">Beds</th>
+                                    <th class="text-center">Occupied</th>
+                                    <th class="text-center">Available</th>
+                                    <th class="text-center">Occupancy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if occupancy_by_sharing %}
+                                    {% for o in occupancy_by_sharing %}
+                                    <tr>
+                                        <td>{{ o.sharing_type }}</td>
+                                        <td class="text-center">{{ o.total_beds }}</td>
+                                        <td class="text-center">{{ o.occupied_beds }}</td>
+                                        <td class="text-center">{{ o.available_beds }}</td>
+                                        <td class="text-center">
+                                            {{ o.occupancy_rate }}%
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="5" class="text-center text-muted">
+                                        No room data
+                                    </td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending rent summary (from stats) -->
+        <div class="col-lg-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title mb-2">Rent Collection Snapshot</h6>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="text-muted small mb-1">Rent Collected</div>
+                            <div class="fs-5">
+                                {{ stats.current_month_rent|format_currency }}
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small mb-1">Pending Rent</div>
+                            <div class="fs-5 text-danger">
+                                {{ stats.pending_rent|format_currency }}
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small mb-1">Total Potential</div>
+                            <div class="fs-5">
+                                {{ (stats.current_month_rent + stats.pending_rent)|format_currency }}
+                            </div>
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-2">
+                        Helps you see billing vs collection for the current month.
+                    </small>
+                    <a href="{{ url_for('payments', owner_mobile=pg.owner_mobile) }}"
+                       class="btn btn-outline-primary btn-sm mt-2">
+                        Go to Payments
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const ctx = document.getElementById('revenueExpensesChart').getContext('2d');
+
+    const labels = {{ monthly_labels|tojson }};
+    const revenueData = {{ monthly_revenue|tojson }};
+    const expensesData = {{ monthly_expenses|tojson }};
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Revenue',
+                    data: revenueData,
+                    borderWidth: 2,
+                    tension: 0.2
+                },
+                {
+                    label: 'Expenses',
+                    data: expensesData,
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.2
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

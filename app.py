@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import LoginManager, login_required
 from config import Config
-from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments, ExpenseCategory, Expenses
+from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments, ExpenseCategory, Expenses, Notification, NotificationSettings
 from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm, ResetPasswordForm, MenuForm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -2034,7 +2034,8 @@ def payments(owner_mobile):
             month_name=month_name,
             today=datetime.now().date()
         )
-        
+
+    
     except Exception as e:
         logger.error(f"Payments page error: {str(e)}", exc_info=True)
         flash('Error loading payments page.', 'danger')
@@ -3388,21 +3389,6 @@ def complaints(owner_mobile):
         flash('Error loading complaints.', 'danger')
         return redirect(url_for('index'))
 
-@app.route('/pg/<owner_mobile>/announcements')
-def announcements(owner_mobile):
-    if 'owner_mobile' not in session:
-        return redirect(url_for('login'))
-    try:
-        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
-        if not pg:
-            flash('PG not found.', 'danger')
-            return "PG not found", 404
-        announcements = Announcements.query.filter_by(pg_id=pg.pg_id).all()
-        return render_template('announcements.html', owner_mobile=owner_mobile, announcements=announcements)
-    except Exception as e:
-        logger.error(f"Announcements error: {str(e)}")
-        flash('Error loading announcements.', 'danger')
-        return redirect(url_for('index'))
 
 @app.route('/pg/<owner_mobile>/dashboard')
 def dashboard(owner_mobile):
@@ -4072,6 +4058,8 @@ def menu(owner_mobile):
     special_menus = MealMenu.query.filter_by(pg_id=pg.pg_id, menu_type='special').order_by(MealMenu.specific_date).all()
     upcoming_menus = get_upcoming_menus_for_pg(pg.pg_id, days=30)
 
+
+
     return render_template(
         'menu.html',
         date=date,
@@ -4213,6 +4201,556 @@ def delete_menu(owner_mobile, menu_id):
         flash('Error deleting menu.', 'danger')
 
     return redirect(url_for('menu', owner_mobile=owner_mobile))
+
+############
+@app.route('/pg/<owner_mobile>/report', methods=['GET'])
+def business_report(owner_mobile):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            flash('PG not found.', 'danger')
+            return redirect(url_for('index'))
+
+        # ---- Filters (same pattern as payments) ----
+        period = request.args.get('period', 'year')  # 'month', 'year', 'all'
+        year = request.args.get('year', datetime.now().year, type=int)
+        month = request.args.get('month', datetime.now().month, type=int)
+
+        today = datetime.now().date()
+        start_date = None
+        end_date = None
+
+        if period == 'month' and year and month:
+            start_date = date(int(year), int(month), 1)
+            end_date = (start_date + relativedelta(months=1)) - timedelta(days=1)
+        elif period == 'year' and year:
+            start_date = date(int(year), 1, 1)
+            end_date = date(int(year), 12, 31)
+        # for 'all' we keep None
+
+        # ---- Revenue & deposits (reuse existing helper) ----
+        # uses the latest get_payment_statistics with for_export support
+        stats = get_payment_statistics(pg.pg_id, period, year, month, for_export=True)
+
+        total_rent_collected = float(stats.get('total_rent_collected', 0) or 0)
+        total_security_deposit = float(stats.get('total_security_deposit', 0) or 0)
+        total_advance_deposit = float(stats.get('total_advance_deposit', 0) or 0)
+
+        # ---- Expenses (for selected period) ----
+        expenses_query = db.session.query(func.sum(Expenses.amount)).filter(
+            Expenses.pg_id == pg.pg_id
+        )
+        if start_date and end_date:
+            expenses_query = expenses_query.filter(Expenses.date.between(start_date, end_date))
+
+        total_expenses = float(expenses_query.scalar() or 0)
+
+        # Expense totals by category (for table + pie chart if needed later)
+        category_query = db.session.query(
+            ExpenseCategory.name,
+            func.sum(Expenses.amount).label('total')
+        ).outerjoin(
+            Expenses, Expenses.category_id == ExpenseCategory.category_id
+        ).filter(
+            ExpenseCategory.pg_id == pg.pg_id
+        )
+
+        if start_date and end_date:
+            category_query = category_query.filter(Expenses.date.between(start_date, end_date))
+
+        category_query = category_query.group_by(ExpenseCategory.name).order_by(
+            func.sum(Expenses.amount).desc()
+        )
+        expense_categories = [
+            {
+                'category_name': name or 'Uncategorized',
+                'total_amount': float(total or 0)
+            }
+            for name, total in category_query.all()
+        ]
+
+        # ---- Profit / loss ----
+        profit = total_rent_collected - total_expenses
+
+        # ---- Occupancy summary ----
+        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
+        total_beds = sum((room.total_beds or 0) for room in rooms)
+        total_available_beds = sum((room.available_beds or 0) for room in rooms)
+        total_occupied_beds = max(total_beds - total_available_beds, 0)
+        occupancy_rate = round((total_occupied_beds / total_beds) * 100, 2) if total_beds > 0 else 0.0
+
+        occupancy = {
+            'total_rooms': len(rooms),
+            'total_beds': total_beds,
+            'occupied_beds': total_occupied_beds,
+            'available_beds': total_available_beds,
+            'occupancy_rate': occupancy_rate,
+        }
+
+        # ---- Occupancy by sharing type ----
+        occupancy_by_sharing_dict = {}
+        for room in rooms:
+            stype = str(room.sharing_type or 'NA')
+            if stype not in occupancy_by_sharing_dict:
+                occupancy_by_sharing_dict[stype] = {'total_beds': 0, 'available_beds': 0}
+            occupancy_by_sharing_dict[stype]['total_beds'] += (room.total_beds or 0)
+            occupancy_by_sharing_dict[stype]['available_beds'] += (room.available_beds or 0)
+
+        occupancy_by_sharing = []
+        for stype, d in occupancy_by_sharing_dict.items():
+            total_b = d['total_beds']
+            available_b = d['available_beds']
+            occupied_b = max(total_b - available_b, 0)
+            rate = round((occupied_b / total_b) * 100, 2) if total_b > 0 else 0.0
+            occupancy_by_sharing.append({
+                'sharing_type': stype,
+                'total_beds': total_b,
+                'occupied_beds': occupied_b,
+                'available_beds': available_b,
+                'occupancy_rate': rate
+            })
+
+        # ---- Resident summary ----
+        current_residents_q = Residents.query.filter_by(pg_id=pg.pg_id)
+        past_residents_q = PastResidents.query.filter_by(pg_id=pg.pg_id)
+
+        current_count = current_residents_q.count()
+        past_count = past_residents_q.count()
+
+        # New joins in selected period
+        new_joins_q = current_residents_q
+        if start_date and end_date:
+            new_joins_q = new_joins_q.filter(
+                Residents.date_of_join.between(start_date, end_date)
+            )
+        new_joins = new_joins_q.count()
+
+        # Move-outs in selected period (from PastResidents.leaving_date)
+        moveouts_q = past_residents_q
+        if start_date and end_date:
+            moveouts_q = moveouts_q.filter(
+                PastResidents.leaving_date.between(start_date, end_date)
+            )
+        moveouts = moveouts_q.count()
+
+        residents_summary = {
+            'current_count': current_count,
+            'past_count': past_count,
+            'new_joins': new_joins,
+            'moveouts': moveouts
+        }
+
+        # ---- Complaints & announcements health ----
+        complaints_count = Complaints.query.filter_by(pg_id=pg.pg_id).count()
+        announcements_count = Announcements.query.filter_by(pg_id=pg.pg_id).count()
+
+        # ---- Monthly revenue vs expenses trend (for chosen year) ----
+        trend_year = int(year) if year else today.year
+        month_names_short = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                             'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+        monthly_labels = month_names_short
+        monthly_revenue = []
+        monthly_expenses = []
+
+        for m in range(1, 13):
+            m_start = date(trend_year, m, 1)
+            m_end = (m_start + relativedelta(months=1)) - timedelta(days=1)
+
+            m_revenue = db.session.query(func.sum(Payments.amount)).filter(
+                Payments.pg_id == pg.pg_id,
+                Payments.payment_type == 'Rent',
+                Payments.payment_date.between(m_start, m_end)
+            ).scalar() or 0
+
+            m_expense = db.session.query(func.sum(Expenses.amount)).filter(
+                Expenses.pg_id == pg.pg_id,
+                Expenses.date.between(m_start, m_end)
+            ).scalar() or 0
+
+            monthly_revenue.append(float(m_revenue))
+            monthly_expenses.append(float(m_expense))
+
+        # ---- Available years for filter (reuse existing helper) ----
+        available_years = get_available_years(pg.pg_id)
+
+        return render_template(
+            'report.html',
+            pg=pg,
+            period=period,
+            year=year,
+            month=month,
+            stats=stats,
+            occupancy=occupancy,
+            residents_summary=residents_summary,
+            total_expenses=total_expenses,
+            profit=profit,
+            expense_categories=expense_categories,
+            occupancy_by_sharing=occupancy_by_sharing,
+            monthly_labels=monthly_labels,
+            monthly_revenue=monthly_revenue,
+            monthly_expenses=monthly_expenses,
+            complaints_count=complaints_count,
+            announcements_count=announcements_count,
+            available_years=available_years,
+            month_name=month_name,  # from calendar import month_name
+            today=today,
+        )
+
+    except Exception as e:
+        logger.error(f"Business report error: {str(e)}", exc_info=True)
+        flash('Error loading business report.', 'danger')
+        return redirect(url_for('index'))
+
+def get_or_create_notification_settings(pg):
+    """Return NotificationSettings for a PG, creating default if missing."""
+    settings = NotificationSettings.query.filter_by(pg_id=pg.pg_id).first()
+    if not settings:
+        settings = NotificationSettings(pg_id=pg.pg_id)
+        db.session.add(settings)
+        db.session.commit()
+    return settings
+
+
+def save_notification_attachment(file, pg):
+    """Use the same PG file saving logic for notification attachments."""
+    if not file or not getattr(file, 'filename', ''):
+        return None
+    # store under uploads/<pg_name>/notifications/
+    return save_pg_file(file, pg.pg_name, pg.owner_mobile, 'notifications')
+
+
+def send_email_notification(recipient_email, subject, body, attachment_path=None):
+    """Use Flask-Mail to send email; SMS/WhatsApp are stubs."""
+    if not recipient_email:
+        return
+
+    try:
+        msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[recipient_email])
+        msg.body = body
+
+        # attach file if exists & reachable under static/
+        if attachment_path:
+            abs_path = os.path.join(app.root_path, 'static', attachment_path)
+            if os.path.exists(abs_path):
+                with open(abs_path, 'rb') as f:
+                    data = f.read()
+                filename = os.path.basename(abs_path)
+                msg.attach(filename=filename, content_type='application/octet-stream', data=data)
+
+        mail.send(msg)
+        logger.info(f"Email notification sent to {recipient_email}")
+    except Exception as e:
+        logger.error(f"Email notification error: {str(e)}")
+
+
+def send_sms_notification(phone, body):
+    """Stub for SMS. Integrate with real SMS provider (e.g. Twilio) here."""
+    if not phone:
+        return
+    logger.info(f"[SMS STUB] To {phone}: {body}")
+    # TODO: integrate actual SMS API
+
+
+def send_whatsapp_notification(phone, body):
+    """Stub for WhatsApp. Integrate with real WhatsApp API here."""
+    if not phone:
+        return
+    logger.info(f"[WhatsApp STUB] To {phone}: {body}")
+    # TODO: integrate actual WhatsApp API
+
+
+def dispatch_notification_to_resident(pg, resident, notification, settings):
+    """
+    Actually send notification to resident (email / sms / whatsapp) based
+    on settings and selected channels.
+    """
+    channels = (notification.channel or 'in_app').split(',')
+
+    # In-app is just DB record, already done.
+    # Email
+    if 'email' in channels and settings.email_enabled:
+        send_email_notification(
+            resident.email,
+            notification.title,
+            notification.message,
+            attachment_path=notification.attachment_path
+        )
+
+    # SMS
+    if 'sms' in channels and settings.sms_enabled:
+        send_sms_notification(resident.contact_no, notification.message)
+
+    # WhatsApp
+    if 'whatsapp' in channels and settings.whatsapp_enabled:
+        send_whatsapp_notification(resident.contact_no, notification.message)
+
+@app.route('/pg/<owner_mobile>/communications', methods=['GET', 'POST'])
+def communications(owner_mobile):
+    if 'owner_mobile' not in session:
+        return redirect(url_for('login'))
+
+    if session['owner_mobile'] != owner_mobile:
+        flash('Unauthorized access.', 'danger')
+        return redirect(url_for('index'))
+
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            flash('PG not found.', 'danger')
+            return redirect(url_for('index'))
+
+        settings = get_or_create_notification_settings(pg)
+
+        # For drop-downs
+        residents = Residents.query.filter_by(pg_id=pg.pg_id).order_by(Residents.name.asc()).all()
+        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).order_by(PGRooms.floor_no, PGRooms.room_no).all()
+        floors = sorted({r.floor_no for r in rooms})
+
+        # Handle POST (send message or update settings)
+        if request.method == 'POST':
+            form_name = request.form.get('form_name', 'send_message')
+
+            # --- Update settings ---
+            if form_name == 'settings':
+                settings.email_enabled = bool(request.form.get('email_enabled'))
+                settings.sms_enabled = bool(request.form.get('sms_enabled'))
+                settings.whatsapp_enabled = bool(request.form.get('whatsapp_enabled'))
+                settings.payment_due_auto = bool(request.form.get('payment_due_auto'))
+                settings.payment_paid_auto = bool(request.form.get('payment_paid_auto'))
+                settings.menu_change_auto = bool(request.form.get('menu_change_auto'))
+                try:
+                    settings.days_before_due = int(request.form.get('days_before_due') or settings.days_before_due)
+                except ValueError:
+                    pass
+
+                db.session.commit()
+                flash('Notification settings updated.', 'success')
+                return redirect(url_for('communications', owner_mobile=owner_mobile))
+
+            # --- Send message ---
+            title = request.form.get('title', '').strip()
+            message = request.form.get('message', '').strip()
+            target_type = request.form.get('target_type', 'all')
+            message_type = request.form.get('message_type', 'general')
+            is_urgent = bool(request.form.get('is_urgent'))
+            channels = request.form.getlist('channels') or ['in_app']  # list: in_app, email, sms, whatsapp
+            channel_str = ','.join(channels)
+
+            if not title or not message:
+                flash('Title and message are required.', 'danger')
+                return redirect(url_for('communications', owner_mobile=owner_mobile))
+
+            # Target values
+            resident_id = request.form.get('resident_id') or None
+            target_floor = request.form.get('target_floor') or None
+            target_room_no = request.form.get('target_room_no') or None
+
+            if resident_id:
+                try:
+                    resident_id = int(resident_id)
+                except ValueError:
+                    resident_id = None
+
+            if target_floor:
+                try:
+                    target_floor = int(target_floor)
+                except ValueError:
+                    target_floor = None
+
+            # Attachment
+            attachment = request.files.get('attachment')
+            attachment_path = save_notification_attachment(attachment, pg) if attachment else None
+
+            # Optional meta (for payment/menu)
+            meta = {}
+            if message_type == 'payment':
+                meta['payment_related'] = True
+                meta['payment_status'] = request.form.get('payment_status', 'pending')  # pending/paid
+            if message_type == 'menu':
+                meta['menu_related'] = True
+                meta['menu_date'] = request.form.get('menu_date', '')
+
+            meta_json = json.dumps(meta) if meta else None
+
+            # Determine recipients
+            # 1) All residents
+            if target_type == 'all':
+                selected_residents = residents
+
+            # 2) Single resident
+            elif target_type == 'resident' and resident_id:
+                r = Residents.query.filter_by(pg_id=pg.pg_id, resident_id=resident_id).first()
+                selected_residents = [r] if r else []
+
+            # 3) Floor-wise
+            elif target_type == 'floor' and target_floor is not None:
+                room_ids = [room.room_id for room in rooms if room.floor_no == target_floor]
+                selected_residents = Residents.query.filter(
+                    Residents.bed_id.in_(
+                        db.session.query(Beds.bed_id).filter(Beds.room_id.in_(room_ids))
+                    )
+                ).all()
+
+            # 4) Room-wise
+            elif target_type == 'room' and target_room_no:
+                room_ids = [room.room_id for room in rooms if room.room_no == target_room_no]
+                selected_residents = Residents.query.filter(
+                    Residents.bed_id.in_(
+                        db.session.query(Beds.bed_id).filter(Beds.room_id.in_(room_ids))
+                    )
+                ).all()
+            else:
+                selected_residents = []
+
+            # If no residents found but still want general announcement, we at least create one PG-wide record
+            if not selected_residents:
+                notif = Notification(
+                    pg_id=pg.pg_id,
+                    resident_id=None,
+                    title=title,
+                    message=message,
+                    message_type=message_type,
+                    channel=channel_str,
+                    is_urgent=is_urgent,
+                    target_type=target_type,
+                    target_floor=target_floor,
+                    target_room_no=target_room_no,
+                    attachment_path=attachment_path,
+                    meta_json=meta_json
+                )
+                db.session.add(notif)
+                db.session.commit()
+                flash('Notification saved (no active residents matched).', 'info')
+                return redirect(url_for('communications', owner_mobile=owner_mobile))
+
+            # Create per-resident notifications & send based on channels
+            for res in selected_residents:
+                notif = Notification(
+                    pg_id=pg.pg_id,
+                    resident_id=res.resident_id,
+                    title=title,
+                    message=message,
+                    message_type=message_type,
+                    channel=channel_str,
+                    is_urgent=is_urgent,
+                    target_type=target_type,
+                    target_floor=target_floor,
+                    target_room_no=target_room_no,
+                    attachment_path=attachment_path,
+                    meta_json=meta_json
+                )
+                db.session.add(notif)
+                db.session.flush()  # get notification_id if needed
+                dispatch_notification_to_resident(pg, res, notif, settings)
+
+            db.session.commit()
+            flash(f'Notification sent to {len(selected_residents)} resident(s).', 'success')
+            return redirect(url_for('communications', owner_mobile=owner_mobile))
+
+        # --- GET: list notifications with search & pagination ---
+        page = request.args.get('page', 1, type=int)
+        search = request.args.get('search', '').strip()
+        msg_type_filter = request.args.get('msg_type', '')
+
+        query = Notification.query.filter_by(pg_id=pg.pg_id)
+
+        if search:
+            like = f"%{search}%"
+            query = query.filter(
+                or_(
+                    Notification.title.ilike(like),
+                    Notification.message.ilike(like)
+                )
+            )
+
+        if msg_type_filter:
+            query = query.filter(Notification.message_type == msg_type_filter)
+
+        query = query.order_by(Notification.created_at.desc())
+        pagination = query.paginate(page=page, per_page=10, error_out=False)
+        notifications = pagination.items
+
+        # Map resident_id -> resident object for display
+        resident_map = {r.resident_id: r for r in residents}
+
+        return render_template(
+            'communications.html',
+            pg=pg,
+            owner_mobile=owner_mobile,
+            residents=residents,
+            rooms=rooms,
+            floors=floors,
+            notifications=notifications,
+            pagination=pagination,
+            resident_map=resident_map,
+            search=search,
+            msg_type_filter=msg_type_filter,
+            settings=settings
+        )
+
+    except Exception as e:
+        logger.error(f"Communications error: {str(e)}", exc_info=True)
+        flash('Error loading communications page.', 'danger')
+        return redirect(url_for('index'))
+
+@app.route('/pg/<owner_mobile>/resident/<int:resident_id>/notifications')
+def resident_notifications(owner_mobile, resident_id):
+    """
+    Read-only mobile-view style page for a resident to see announcements.
+    No login required here by default; you can add auth if you want.
+    """
+    try:
+        pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+        if not pg:
+            return "PG not found", 404
+
+        resident = Residents.query.filter_by(pg_id=pg.pg_id, resident_id=resident_id).first()
+        if not resident:
+            return "Resident not found", 404
+
+        # Find room/floor
+        bed = resident.bed
+        room = bed.room if bed else None
+        floor_no = room.floor_no if room else None
+        room_no = room.room_no if room else None
+
+        # Notifications visible to this resident:
+        # 1. Global (all)
+        # 2. Floor-specific
+        # 3. Room-specific
+        # 4. Direct resident-specific
+        q = Notification.query.filter(Notification.pg_id == pg.pg_id).filter(
+            or_(
+                Notification.target_type == 'all',
+                (Notification.target_type == 'floor') & (Notification.target_floor == floor_no),
+                (Notification.target_type == 'room') & (Notification.target_room_no == room_no),
+                (Notification.target_type == 'resident') & (Notification.resident_id == resident.resident_id)
+            )
+        ).order_by(Notification.created_at.desc())
+
+        notifications = q.all()
+
+        # Optionally mark "read" only for resident-specific ones
+        for n in notifications:
+            if n.target_type == 'resident' and n.resident_id == resident.resident_id and not n.is_read:
+                n.is_read = True
+        db.session.commit()
+
+        return render_template(
+            'resident_notifications.html',
+            pg=pg,
+            resident=resident,
+            room=room,
+            notifications=notifications
+        )
+
+    except Exception as e:
+        logger.error(f"Resident notifications error: {str(e)}", exc_info=True)
+        return "Error loading notifications", 500
 
 
 @app.errorhandler(Exception)

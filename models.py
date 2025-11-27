@@ -229,3 +229,61 @@ class OwnerFinancials(db.Model):
     total_revenue = db.Column(db.Float, nullable=False)
     total_expenses = db.Column(db.Float, nullable=False)
     net_profit = db.Column(db.Float, nullable=False)
+    
+class Notification(db.Model):
+    __tablename__ = 'notifications'
+
+    notification_id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), nullable=False)
+    resident_id = db.Column(db.Integer, db.ForeignKey('residents.resident_id'), nullable=True)
+
+    # Core content
+    title = db.Column(db.String(200), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+
+    # Classification / meta
+    message_type = db.Column(db.String(20), default='general')  # general, payment, menu
+    channel = db.Column(db.String(100), default='in_app')       # e.g. "in_app,email,sms"
+    is_urgent = db.Column(db.Boolean, default=False)
+
+    # Targeting
+    target_type = db.Column(db.String(20), default='all')  # all, resident, floor, room
+    target_floor = db.Column(db.Integer, nullable=True)
+    target_room_no = db.Column(db.String(20), nullable=True)
+
+    # Attachments
+    attachment_path = db.Column(db.String(255), nullable=True)
+
+    # Scheduling / status
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    scheduled_for = db.Column(db.DateTime, nullable=True)
+    is_read = db.Column(db.Boolean, default=False)
+
+    # Misc extra data in JSON string (payment_id, invoice_month, menu_date, etc.)
+    meta_json = db.Column(db.Text, nullable=True)
+
+    pg = db.relationship('PGList', backref=db.backref('notifications', lazy=True))
+    resident = db.relationship('Residents', backref=db.backref('notifications', lazy=True))
+
+
+class NotificationSettings(db.Model):
+    __tablename__ = 'notification_settings'
+
+    id = db.Column(db.Integer, primary_key=True)
+    pg_id = db.Column(db.Integer, db.ForeignKey('pg_list.pg_id'), unique=True, nullable=False)
+
+    # Channels
+    email_enabled = db.Column(db.Boolean, default=True)
+    sms_enabled = db.Column(db.Boolean, default=False)
+    whatsapp_enabled = db.Column(db.Boolean, default=False)
+
+    # Auto rules
+    payment_due_auto = db.Column(db.Boolean, default=True)
+    payment_paid_auto = db.Column(db.Boolean, default=True)
+    menu_change_auto = db.Column(db.Boolean, default=True)
+    days_before_due = db.Column(db.Integer, default=3)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    pg = db.relationship('PGList', backref=db.backref('notification_settings', uselist=False))

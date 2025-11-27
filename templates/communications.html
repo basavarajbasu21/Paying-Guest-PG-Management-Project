@@ -1,0 +1,343 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-3">{{ pg.pg_name }} – Communications & Notifications</h3>
+
+    <div class="row">
+        <!-- Send message -->
+        <div class="col-md-7 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <strong>Send Message / Announcement</strong>
+                </div>
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="form_name" value="send_message">
+
+                        <div class="mb-3">
+                            <label class="form-label">Title *</label>
+                            <input type="text" name="title" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Message *</label>
+                            <textarea name="message" class="form-control" rows="4" required></textarea>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Message Type</label>
+                                <select name="message_type" class="form-select">
+                                    <option value="general">General</option>
+                                    <option value="payment">Payment Related</option>
+                                    <option value="menu">Food Menu Related</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center">
+                                <div class="form-check mt-4">
+                                    <input class="form-check-input" type="checkbox" name="is_urgent" id="urgentCheck">
+                                    <label class="form-check-label" for="urgentCheck">
+                                        Mark as urgent
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Targeting -->
+                        <div class="mb-3">
+                            <label class="form-label">Send To</label>
+                            <select name="target_type" id="target_type" class="form-select">
+                                <option value="all">All Residents</option>
+                                <option value="resident">Specific Resident</option>
+                                <option value="floor">By Floor</option>
+                                <option value="room">By Room</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3 target target-resident d-none">
+                            <label class="form-label">Select Resident</label>
+                            <select name="resident_id" class="form-select">
+                                <option value="">-- Select Resident --</option>
+                                {% for r in residents %}
+                                <option value="{{ r.resident_id }}">{{ r.name }} ({{ r.contact_no }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3 target target-floor d-none">
+                            <label class="form-label">Select Floor</label>
+                            <select name="target_floor" class="form-select">
+                                <option value="">-- Select Floor --</option>
+                                {% for f in floors %}
+                                <option value="{{ f }}">Floor {{ f }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3 target target-room d-none">
+                            <label class="form-label">Select Room</label>
+                            <select name="target_room_no" class="form-select">
+                                <option value="">-- Select Room --</option>
+                                {% for room in rooms %}
+                                <option value="{{ room.room_no }}">Floor {{ room.floor_no }} – Room {{ room.room_no }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Payment/menu extra fields (optional) -->
+                        <div class="mb-3 payment-extra d-none">
+                            <label class="form-label">Payment Status</label>
+                            <select name="payment_status" class="form-select">
+                                <option value="pending">Pending payment</option>
+                                <option value="paid">Paid</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3 menu-extra d-none">
+                            <label class="form-label">Menu Date (optional)</label>
+                            <input type="date" name="menu_date" class="form-control">
+                        </div>
+
+                        <!-- Channels -->
+                        <div class="mb-3">
+                            <label class="form-label">Channels</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="channels" value="in_app" id="ch_in_app" checked>
+                                    <label class="form-check-label" for="ch_in_app">In-App / Announcement</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="channels" value="email" id="ch_email">
+                                    <label class="form-check-label" for="ch_email">Email</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="channels" value="sms" id="ch_sms">
+                                    <label class="form-check-label" for="ch_sms">SMS</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="channels" value="whatsapp" id="ch_whatsapp">
+                                    <label class="form-check-label" for="ch_whatsapp">WhatsApp</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Attachment -->
+                        <div class="mb-3">
+                            <label class="form-label">Attachment (optional)</label>
+                            <input type="file" name="attachment" class="form-control">
+                            <small class="text-muted">e.g. PDF invoice, notice, image, etc.</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Send Message
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings + list -->
+        <div class="col-md-5 mb-4">
+            <!-- Settings -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <strong>Notification Settings (Auto Rules)</strong>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="form_name" value="settings">
+
+                        <div class="mb-2 fw-semibold">Channels</div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="email_enabled" id="set_email"
+                                       {% if settings.email_enabled %}checked{% endif %}>
+                                <label class="form-check-label" for="set_email">Enable Email</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sms_enabled" id="set_sms"
+                                       {% if settings.sms_enabled %}checked{% endif %}>
+                                <label class="form-check-label" for="set_sms">Enable SMS (stub)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="whatsapp_enabled" id="set_whatsapp"
+                                       {% if settings.whatsapp_enabled %}checked{% endif %}>
+                                <label class="form-check-label" for="set_whatsapp">Enable WhatsApp (stub)</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-2 fw-semibold">Auto Notifications</div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="payment_due_auto" id="set_due"
+                                       {% if settings.payment_due_auto %}checked{% endif %}>
+                                <label class="form-check-label" for="set_due">
+                                    Auto reminder before rent due
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="payment_paid_auto" id="set_paid"
+                                       {% if settings.payment_paid_auto %}checked{% endif %}>
+                                <label class="form-check-label" for="set_paid">
+                                    Auto message when rent is paid
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="menu_change_auto" id="set_menu"
+                                       {% if settings.menu_change_auto %}checked{% endif %}>
+                                <label class="form-check-label" for="set_menu">
+                                    Auto message when food menu changes
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Days before due date to remind</label>
+                            <input type="number" name="days_before_due" class="form-control"
+                                   value="{{ settings.days_before_due or 3 }}" min="1" max="15">
+                        </div>
+
+                        <button type="submit" class="btn btn-outline-primary btn-sm">
+                            Save Settings
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>Sent Messages</strong>
+                </div>
+                <div class="card-body">
+                    <form method="GET" class="row g-2 mb-2">
+                        <div class="col-7">
+                            <input type="text" name="search" class="form-control" placeholder="Search title/message"
+                                   value="{{ search }}">
+                        </div>
+                        <div class="col-3">
+                            <select name="msg_type" class="form-select">
+                                <option value="">All Types</option>
+                                <option value="general" {% if msg_type_filter=='general' %}selected{% endif %}>General</option>
+                                <option value="payment" {% if msg_type_filter=='payment' %}selected{% endif %}>Payment</option>
+                                <option value="menu" {% if msg_type_filter=='menu' %}selected{% endif %}>Menu</option>
+                            </select>
+                        </div>
+                        <div class="col-2">
+                            <button type="submit" class="btn btn-secondary w-100">Go</button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Title</th>
+                                    <th>To</th>
+                                    <th>Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for n in notifications %}
+                                <tr>
+                                    <td style="white-space: nowrap;">
+                                        {{ n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else '' }}
+                                    </td>
+                                    <td>
+                                        {% if n.is_urgent %}
+                                            <span class="badge bg-danger me-1">Urgent</span>
+                                        {% endif %}
+                                        <span title="{{ n.message }}">{{ n.title }}</span>
+                                    </td>
+                                    <td>
+                                        {% if n.target_type == 'all' %}
+                                            All
+                                        {% elif n.target_type == 'floor' %}
+                                            Floor {{ n.target_floor }}
+                                        {% elif n.target_type == 'room' %}
+                                            Room {{ n.target_room_no }}
+                                        {% elif n.target_type == 'resident' and n.resident_id %}
+                                            {% set rr = resident_map.get(n.resident_id) %}
+                                            {{ rr.name if rr else 'Resident' }}
+                                        {% else %}
+                                            –
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-capitalize">
+                                        {{ n.message_type or 'general' }}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">
+                                        No messages found.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if pagination.pages > 1 %}
+                    <nav class="mt-2">
+                        <ul class="pagination pagination-sm justify-content-center">
+                            {% if pagination.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ pagination.prev_num }}&search={{ search }}&msg_type={{ msg_type_filter }}">«</a>
+                            </li>
+                            {% endif %}
+                            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                                {% if p %}
+                                    <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                        <a class="page-link" href="?page={{ p }}&search={{ search }}&msg_type={{ msg_type_filter }}">{{ p }}</a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                                {% endif %}
+                            {% endfor %}
+                            {% if pagination.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ pagination.next_num }}&search={{ search }}&msg_type={{ msg_type_filter }}">»</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Target switching
+    function updateTargetFields() {
+        const t = document.getElementById('target_type').value;
+        document.querySelectorAll('.target').forEach(el => el.classList.add('d-none'));
+
+        if (t === 'resident') document.querySelector('.target-resident').classList.remove('d-none');
+        if (t === 'floor') document.querySelector('.target-floor').classList.remove('d-none');
+        if (t === 'room') document.querySelector('.target-room').classList.remove('d-none');
+    }
+
+    function updateMessageExtras() {
+        const type = document.querySelector('select[name="message_type"]').value;
+        document.querySelector('.payment-extra').classList.add('d-none');
+        document.querySelector('.menu-extra').classList.add('d-none');
+
+        if (type === 'payment') document.querySelector('.payment-extra').classList.remove('d-none');
+        if (type === 'menu') document.querySelector('.menu-extra').classList.remove('d-none');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('target_type').addEventListener('change', updateTargetFields);
+        document.querySelector('select[name="message_type"]').addEventListener('change', updateMessageExtras);
+        updateTargetFields();
+        updateMessageExtras();
+    });
+</script>
+{% endblock %}
