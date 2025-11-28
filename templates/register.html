@@ -1,159 +1,1127 @@
-{% extends "base.html" %} {% block content %}
-<h1>Register New PG</h1>
-<p>
-  After submitting, you will be prompted to enter room details for each floor.
-</p>
-
-<form method="POST" enctype="multipart/form-data" id="pgForm">
-  {{ form.hidden_tag() }}
-
-  <!-- Owner Details -->
-  <div class="form-group mb-3">
-    {{ form.owner_mobile.label(class="form-label") }} {{
-    form.owner_mobile(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.owner_name.label(class="form-label") }} {{
-    form.owner_name(class="form-control") }}
-  </div>
-
-  <!-- PG Basic Details -->
-  <div class="form-group mb-3">
-    {{ form.pg_name.label(class="form-label") }} {{
-    form.pg_name(class="form-control") }}
-  </div>
-
-  <!-- Address Fields -->
-  <div class="form-group mb-3">
-    {{ form.address.label(class="form-label") }} {{
-    form.address(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.town_city.label(class="form-label") }} {{
-    form.town_city(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.pincode.label(class="form-label") }} {{
-    form.pincode(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.district.label(class="form-label") }} {{
-    form.district(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.state.label(class="form-label") }} {{
-    form.state(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.google_map_link.label(class="form-label") }} {{
-    form.google_map_link(class="form-control") }}
-  </div>
-
-  <!-- Manager Details -->
-  <div class="form-group mb-3">
-    {{ form.manager_mobile.label(class="form-label") }} {{
-    form.manager_mobile(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.manager_name.label(class="form-label") }} {{
-    form.manager_name(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.manager_email.label(class="form-label") }} {{
-    form.manager_email(class="form-control") }}
-  </div>
-
-  <!-- PG Options -->
-  <div class="form-group mb-3">
-    {{ form.pg_for.label(class="form-label") }} {{
-    form.pg_for(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.accommodation_type.label(class="form-label") }} {{
-    form.accommodation_type(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.sharing_count.label(class="form-label") }} {{
-    form.sharing_count(class="form-control") }}
-  </div>
-
-  <div id="sharing-prices" class="mb-3"></div>
-
-  <div class="form-group mb-3">
-    {{ form.advance_amount.label(class="form-label") }} {{
-    form.advance_amount(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.security_amount.label(class="form-label") }} {{
-    form.security_amount(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.no_of_floors.label(class="form-label") }} {{
-    form.no_of_floors(class="form-control") }}
-  </div>
-
-  <!-- KYC Documents -->
-  <div class="form-group mb-3">
-    {{ form.owner_pan.label(class="form-label") }} {{
-    form.owner_pan(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.owner_aadhar.label(class="form-label") }} {{
-    form.owner_aadhar(class="form-control") }}
-  </div>
-
-  <!-- PG Images -->
-  <div class="form-group mb-3">
-    {{ form.pg_logo.label(class="form-label") }} {{
-    form.pg_logo(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.pg_banner.label(class="form-label") }} {{
-    form.pg_banner(class="form-control") }}
-  </div>
-  <div class="form-group mb-3">
-    {{ form.pg_images.label(class="form-label") }} {{
-    form.pg_images(class="form-control", multiple=True) }}
-  </div>
-
-  <!-- Active Status -->
-  <div class="form-group mb-3">
-    {{ form.is_active.label(class="form-label") }} {{ form.is_active }}
-  </div>
-
-  <!-- Password -->
-  <div class="form-group mb-3">
-    {{ form.password.label(class="form-label") }} {{
-    form.password(class="form-control") }}
-  </div>
-
-  {{ form.submit(class="btn btn-primary") }}
-</form>
-
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const sharingCountInput = document.querySelector("#sharing_count");
-    const sharingPricesDiv = document.querySelector("#sharing-prices");
-
-    function updateSharingFields() {
-      const count = parseInt(sharingCountInput.value) || 0;
-      sharingPricesDiv.innerHTML = "";
-      if (count < 1 || count > 10) {
-        sharingPricesDiv.innerHTML =
-          '<div class="text-danger">Please enter a number between 1 and 10.</div>';
-        return;
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register New PG - Professional Portal</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <style>
+      :root {
+        --primary: #4361ee;
+        --secondary: #3f37c9;
+        --success: #4cc9f0;
+        --light: #f8f9fa;
+        --dark: #212529;
+        --gray: #6c757d;
+        --light-gray: #e9ecef;
+        --border-radius: 12px;
+        --box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        --transition: all 0.3s ease;
       }
-      for (let i = 1; i <= count; i++) {
-        const div = document.createElement("div");
-        div.className = "form-group mb-3";
-        div.innerHTML = `
-                <label for="price_${i}_sharing" class="form-label">Price for ${i}-Sharing</label>
-                <input type="number" step="0.01" min="0" class="form-control" id="price_${i}_sharing" name="price_${i}_sharing" required>
-            `;
-        sharingPricesDiv.appendChild(div);
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f5f7fb;
+        color: var(--dark);
+        line-height: 1.6;
       }
-    }
-    sharingCountInput.addEventListener("change", updateSharingFields);
-  });
-</script>
-{% endblock %}
+
+      .registration-container {
+        max-width: 1000px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        overflow: hidden;
+      }
+
+      .registration-header {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        color: white;
+        padding: 2rem;
+        text-align: center;
+      }
+
+      .registration-header h1 {
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+      }
+
+      .registration-header p {
+        opacity: 0.9;
+        margin-bottom: 0;
+      }
+
+      .step-indicator {
+        display: flex;
+        justify-content: space-between;
+        padding: 1.5rem 2rem;
+        background-color: var(--light);
+        border-bottom: 1px solid var(--light-gray);
+      }
+
+      .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        position: relative;
+      }
+
+      .step:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 20px;
+        right: -50%;
+        width: 100%;
+        height: 2px;
+        background-color: var(--light-gray);
+        z-index: 1;
+      }
+
+      .step.active:not(:last-child)::after {
+        background-color: var(--primary);
+      }
+
+      .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: var(--light-gray);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        z-index: 2;
+        transition: var(--transition);
+      }
+
+      .step.active .step-number {
+        background-color: var(--primary);
+        color: white;
+        box-shadow: 0 4px 10px rgba(67, 97, 238, 0.3);
+      }
+
+      .step.completed .step-number {
+        background-color: var(--success);
+        color: white;
+      }
+
+      .step-label {
+        font-size: 0.85rem;
+        font-weight: 500;
+        text-align: center;
+      }
+
+      .form-section {
+        padding: 2rem;
+        display: none;
+      }
+
+      .form-section.active {
+        display: block;
+        animation: fadeIn 0.5s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .section-title {
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid var(--light-gray);
+        color: var(--primary);
+      }
+
+      .form-card {
+        background: var(--light);
+        border-radius: var(--border-radius);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-left: 4px solid var(--primary);
+      }
+
+      .form-card h5 {
+        color: var(--primary);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+      }
+
+      .form-card h5 i {
+        margin-right: 0.5rem;
+      }
+
+      .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+        color: var(--dark);
+      }
+
+      .form-control,
+      .form-select {
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        border: 1px solid #d1d5db;
+        transition: var(--transition);
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 0.25rem rgba(67, 97, 238, 0.15);
+      }
+
+      .form-text {
+        font-size: 0.8rem;
+        color: var(--gray);
+      }
+
+      .btn {
+        border-radius: 8px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 500;
+        transition: var(--transition);
+      }
+
+      .btn-primary {
+        background-color: var(--primary);
+        border-color: var(--primary);
+      }
+
+      .btn-primary:hover {
+        background-color: var(--secondary);
+        border-color: var(--secondary);
+        transform: translateY(-2px);
+      }
+
+      .btn-outline-primary {
+        color: var(--primary);
+        border-color: var(--primary);
+      }
+
+      .btn-outline-primary:hover {
+        background-color: var(--primary);
+        color: white;
+      }
+
+      .form-footer {
+        display: flex;
+        justify-content: space-between;
+        padding: 1.5rem 2rem;
+        background-color: var(--light);
+        border-top: 1px solid var(--light-gray);
+      }
+
+      .price-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+      }
+
+      .price-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1rem;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--light-gray);
+        transition: var(--transition);
+      }
+
+      .price-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .file-upload-area {
+        border: 2px dashed #d1d5db;
+        border-radius: 8px;
+        padding: 2rem;
+        text-align: center;
+        transition: var(--transition);
+        cursor: pointer;
+      }
+
+      .file-upload-area:hover {
+        border-color: var(--primary);
+        background-color: rgba(67, 97, 238, 0.03);
+      }
+
+      .file-upload-area i {
+        font-size: 2rem;
+        color: var(--gray);
+        margin-bottom: 1rem;
+      }
+
+      .file-list {
+        margin-top: 1rem;
+      }
+
+      .file-item {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem;
+        background: var(--light);
+        border-radius: 6px;
+        margin-bottom: 0.5rem;
+      }
+
+      .file-item i {
+        margin-right: 0.5rem;
+        color: var(--primary);
+      }
+
+      .progress-bar {
+        height: 6px;
+        background-color: var(--light-gray);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 0.5rem;
+      }
+
+      .progress {
+        height: 100%;
+        background-color: var(--primary);
+        width: 0%;
+        transition: width 0.5s ease;
+      }
+
+      .form-check-input:checked {
+        background-color: var(--primary);
+        border-color: var(--primary);
+      }
+
+      .validation-message {
+        font-size: 0.8rem;
+        margin-top: 0.25rem;
+      }
+
+      .is-invalid {
+        border-color: #dc3545;
+      }
+
+      .invalid-feedback {
+        display: block;
+      }
+
+      @media (max-width: 768px) {
+        .step-indicator {
+          padding: 1rem;
+        }
+
+        .step-label {
+          font-size: 0.75rem;
+        }
+
+        .form-section,
+        .registration-header,
+        .form-footer {
+          padding: 1.5rem;
+        }
+
+        .form-footer {
+          flex-direction: column;
+          gap: 1rem;
+        }
+
+        .form-footer .btn {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="registration-container">
+      <div class="registration-header">
+        <h1><i class="fas fa-building me-2"></i>Register New PG</h1>
+        <p>
+          Complete the form below to register your property. You'll be able to
+          add room details after submission.
+        </p>
+      </div>
+
+      <div class="step-indicator">
+        <div class="step active" data-step="1">
+          <div class="step-number">1</div>
+          <div class="step-label">Owner & PG Details</div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="step-number">2</div>
+          <div class="step-label">Location & Manager</div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="step-number">3</div>
+          <div class="step-label">PG Options & Pricing</div>
+        </div>
+        <div class="step" data-step="4">
+          <div class="step-number">4</div>
+          <div class="step-label">Documents & Images</div>
+        </div>
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" id="pgForm">
+        <!-- Step 1: Owner & PG Details -->
+        <div class="form-section active" id="step-1">
+          <h3 class="section-title">
+            <i class="fas fa-user-tie me-2"></i>Owner & PG Information
+          </h3>
+
+          <div class="form-card">
+            <h5><i class="fas fa-id-card"></i> Owner Details</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="owner_name" class="form-label">Full Name</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="owner_name"
+                  name="owner_name"
+                  required
+                />
+                <div class="form-text">
+                  Legal name as per official documents
+                </div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="owner_mobile" class="form-label"
+                  >Mobile Number</label
+                >
+                <input
+                  type="tel"
+                  class="form-control"
+                  id="owner_mobile"
+                  name="owner_mobile"
+                  required
+                />
+                <div class="validation-message text-danger"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-home"></i> PG Basic Details</h5>
+            <div class="mb-3">
+              <label for="pg_name" class="form-label">PG Name</label>
+              <input
+                type="text"
+                class="form-control"
+                id="pg_name"
+                name="pg_name"
+                required
+              />
+              <div class="form-text">
+                Give your PG a catchy and professional name
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-key"></i> Account Security</h5>
+            <div class="mb-3">
+              <label for="password" class="form-label">Password</label>
+              <input
+                type="password"
+                class="form-control"
+                id="password"
+                name="password"
+                required
+              />
+              <div class="form-text">
+                Create a strong password with at least 8 characters
+              </div>
+              <div class="progress-bar mt-2">
+                <div class="progress" id="password-strength-bar"></div>
+              </div>
+              <div class="validation-message" id="password-strength-text"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Location & Manager -->
+        <div class="form-section" id="step-2">
+          <h3 class="section-title">
+            <i class="fas fa-map-marker-alt me-2"></i>Location & Management
+          </h3>
+
+          <div class="form-card">
+            <h5><i class="fas fa-map-pin"></i> Address Details</h5>
+            <div class="mb-3">
+              <label for="address" class="form-label">Full Address</label>
+              <textarea
+                class="form-control"
+                id="address"
+                name="address"
+                rows="2"
+                required
+              ></textarea>
+            </div>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="town_city" class="form-label">Town/City</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="town_city"
+                  name="town_city"
+                  required
+                />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="pincode" class="form-label">Pincode</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="pincode"
+                  name="pincode"
+                  required
+                />
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="district" class="form-label">District</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="district"
+                  name="district"
+                  required
+                />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="state" class="form-label">State</label>
+                <select class="form-select" id="state" name="state" required>
+                  <option value="">Select State</option>
+                  <option value="Andhra Pradesh">Andhra Pradesh</option>
+                  <option value="Karnataka">Karnataka</option>
+                  <option value="Tamil Nadu">Tamil Nadu</option>
+                  <option value="Maharashtra">Maharashtra</option>
+                  <option value="Delhi">Delhi</option>
+                  <!-- Add more states as needed -->
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="google_map_link" class="form-label"
+                >Google Maps Link</label
+              >
+              <input
+                type="url"
+                class="form-control"
+                id="google_map_link"
+                name="google_map_link"
+              />
+              <div class="form-text">
+                Paste the Google Maps URL for your PG location
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-user-cog"></i> Manager Details</h5>
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label for="manager_name" class="form-label"
+                  >Manager Name</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="manager_name"
+                  name="manager_name"
+                />
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="manager_mobile" class="form-label"
+                  >Mobile Number</label
+                >
+                <input
+                  type="tel"
+                  class="form-control"
+                  id="manager_mobile"
+                  name="manager_mobile"
+                />
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="manager_email" class="form-label"
+                  >Email Address</label
+                >
+                <input
+                  type="email"
+                  class="form-control"
+                  id="manager_email"
+                  name="manager_email"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: PG Options & Pricing -->
+        <div class="form-section" id="step-3">
+          <h3 class="section-title">
+            <i class="fas fa-cogs me-2"></i>PG Configuration & Pricing
+          </h3>
+
+          <div class="form-card">
+            <h5><i class="fas fa-list-alt"></i> PG Options</h5>
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label for="pg_for" class="form-label">PG For</label>
+                <select class="form-select" id="pg_for" name="pg_for" required>
+                  <option value="">Select Option</option>
+                  <option value="Men">Men</option>
+                  <option value="Women">Women</option>
+                  <option value="Both">Both</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="accommodation_type" class="form-label"
+                  >Accommodation Type</label
+                >
+                <select
+                  class="form-select"
+                  id="accommodation_type"
+                  name="accommodation_type"
+                  required
+                >
+                  <option value="">Select Type</option>
+                  <option value="Hostel">Hostel</option>
+                  <option value="PG">PG</option>
+                  <option value="Apartment">Apartment</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label for="no_of_floors" class="form-label"
+                  >Number of Floors</label
+                >
+                <input
+                  type="number"
+                  class="form-control"
+                  id="no_of_floors"
+                  name="no_of_floors"
+                  min="1"
+                  max="10"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-bed"></i> Room Configuration</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="sharing_count" class="form-label"
+                  >Maximum Sharing Count</label
+                >
+                <input
+                  type="number"
+                  class="form-control"
+                  id="sharing_count"
+                  name="sharing_count"
+                  min="1"
+                  max="10"
+                  required
+                />
+                <div class="form-text">
+                  Maximum number of people sharing a room (1-10)
+                </div>
+              </div>
+            </div>
+
+            <div id="sharing-prices" class="mt-4">
+              <h6 class="mb-3">Set Prices for Each Sharing Type</h6>
+              <div class="price-grid" id="price-grid">
+                <!-- Dynamic price inputs will be inserted here -->
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-money-bill-wave"></i> Financial Details</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="advance_amount" class="form-label"
+                  >Advance Amount</label
+                >
+                <div class="input-group">
+                  <span class="input-group-text">₹</span>
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="advance_amount"
+                    name="advance_amount"
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
+                <div class="form-text">Amount to be paid in advance</div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="security_amount" class="form-label"
+                  >Security Deposit</label
+                >
+                <div class="input-group">
+                  <span class="input-group-text">₹</span>
+                  <input
+                    type="number"
+                    class="form-control"
+                    id="security_amount"
+                    name="security_amount"
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
+                <div class="form-text">Refundable security deposit</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Documents & Images -->
+        <div class="form-section" id="step-4">
+          <h3 class="section-title">
+            <i class="fas fa-file-contract me-2"></i>Documents & Media
+          </h3>
+
+          <div class="form-card">
+            <h5><i class="fas fa-id-card"></i> KYC Documents</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="owner_pan" class="form-label">Owner PAN Card</label>
+                <div class="file-upload-area" id="pan-upload-area">
+                  <i class="fas fa-cloud-upload-alt"></i>
+                  <p>Click to upload PAN card or drag and drop</p>
+                  <input
+                    type="file"
+                    class="d-none"
+                    id="owner_pan"
+                    name="owner_pan"
+                    accept=".jpg,.jpeg,.png,.pdf"
+                  />
+                  <div class="file-list" id="pan-file-list"></div>
+                </div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label for="owner_aadhar" class="form-label"
+                  >Owner Aadhar Card</label
+                >
+                <div class="file-upload-area" id="aadhar-upload-area">
+                  <i class="fas fa-cloud-upload-alt"></i>
+                  <p>Click to upload Aadhar card or drag and drop</p>
+                  <input
+                    type="file"
+                    class="d-none"
+                    id="owner_aadhar"
+                    name="owner_aadhar"
+                    accept=".jpg,.jpeg,.png,.pdf"
+                  />
+                  <div class="file-list" id="aadhar-file-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-images"></i> PG Images</h5>
+            <div class="mb-3">
+              <label for="pg_logo" class="form-label">PG Logo</label>
+              <div class="file-upload-area" id="logo-upload-area">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>Click to upload PG logo or drag and drop</p>
+                <input
+                  type="file"
+                  class="d-none"
+                  id="pg_logo"
+                  name="pg_logo"
+                  accept=".jpg,.jpeg,.png"
+                />
+                <div class="file-list" id="logo-file-list"></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="pg_banner" class="form-label">PG Banner Image</label>
+              <div class="file-upload-area" id="banner-upload-area">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>Click to upload banner image or drag and drop</p>
+                <input
+                  type="file"
+                  class="d-none"
+                  id="pg_banner"
+                  name="pg_banner"
+                  accept=".jpg,.jpeg,.png"
+                />
+                <div class="file-list" id="banner-file-list"></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="pg_images" class="form-label"
+                >PG Gallery Images</label
+              >
+              <div class="file-upload-area" id="gallery-upload-area">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>Click to upload multiple images or drag and drop</p>
+                <input
+                  type="file"
+                  class="d-none"
+                  id="pg_images"
+                  name="pg_images"
+                  multiple
+                  accept=".jpg,.jpeg,.png"
+                />
+                <div class="file-list" id="gallery-file-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-toggle-on"></i> Activation Status</h5>
+            <div class="form-check form-switch">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="is_active"
+                name="is_active"
+                checked
+              />
+              <label class="form-check-label" for="is_active"
+                >Activate PG listing immediately after registration</label
+              >
+            </div>
+            <div class="form-text">
+              If unchecked, your PG will be inactive until manually activated
+            </div>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            id="prev-btn"
+            disabled
+          >
+            <i class="fas fa-arrow-left me-2"></i>Previous
+          </button>
+
+          <div>
+            <button
+              type="button"
+              class="btn btn-outline-secondary me-2"
+              id="save-draft-btn"
+            >
+              <i class="fas fa-save me-2"></i>Save Draft
+            </button>
+            <button type="button" class="btn btn-primary" id="next-btn">
+              Next<i class="fas fa-arrow-right ms-2"></i>
+            </button>
+            <button
+              type="submit"
+              class="btn btn-success d-none"
+              id="submit-btn"
+            >
+              <i class="fas fa-check me-2"></i>Submit Registration
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        // Step navigation
+        const steps = document.querySelectorAll(".step");
+        const formSections = document.querySelectorAll(".form-section");
+        const prevBtn = document.getElementById("prev-btn");
+        const nextBtn = document.getElementById("next-btn");
+        const submitBtn = document.getElementById("submit-btn");
+        const saveDraftBtn = document.getElementById("save-draft-btn");
+        let currentStep = 1;
+
+        // Initialize step navigation
+        function updateStepNavigation() {
+          // Update step indicators
+          steps.forEach((step) => {
+            const stepNum = parseInt(step.getAttribute("data-step"));
+            if (stepNum < currentStep) {
+              step.classList.remove("active");
+              step.classList.add("completed");
+            } else if (stepNum === currentStep) {
+              step.classList.add("active");
+              step.classList.remove("completed");
+            } else {
+              step.classList.remove("active", "completed");
+            }
+          });
+
+          // Update form sections
+          formSections.forEach((section) => {
+            const sectionId = section.getAttribute("id");
+            if (sectionId === `step-${currentStep}`) {
+              section.classList.add("active");
+            } else {
+              section.classList.remove("active");
+            }
+          });
+
+          // Update buttons
+          prevBtn.disabled = currentStep === 1;
+
+          if (currentStep === steps.length) {
+            nextBtn.classList.add("d-none");
+            submitBtn.classList.remove("d-none");
+          } else {
+            nextBtn.classList.remove("d-none");
+            submitBtn.classList.add("d-none");
+          }
+        }
+
+        nextBtn.addEventListener("click", function () {
+          if (validateStep(currentStep)) {
+            currentStep++;
+            updateStepNavigation();
+          }
+        });
+
+        prevBtn.addEventListener("click", function () {
+          currentStep--;
+          updateStepNavigation();
+        });
+
+        // File upload functionality
+        const fileUploadAreas = document.querySelectorAll(".file-upload-area");
+        fileUploadAreas.forEach((area) => {
+          const fileInput = area.querySelector('input[type="file"]');
+          const fileList =
+            area.nextElementSibling || area.querySelector(".file-list");
+
+          area.addEventListener("click", function () {
+            fileInput.click();
+          });
+
+          area.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            area.style.borderColor = "var(--primary)";
+            area.style.backgroundColor = "rgba(67, 97, 238, 0.05)";
+          });
+
+          area.addEventListener("dragleave", function () {
+            area.style.borderColor = "#d1d5db";
+            area.style.backgroundColor = "";
+          });
+
+          area.addEventListener("drop", function (e) {
+            e.preventDefault();
+            area.style.borderColor = "#d1d5db";
+            area.style.backgroundColor = "";
+
+            if (e.dataTransfer.files.length) {
+              fileInput.files = e.dataTransfer.files;
+              handleFileSelection(fileInput);
+            }
+          });
+
+          fileInput.addEventListener("change", function () {
+            handleFileSelection(fileInput);
+          });
+        });
+
+        function handleFileSelection(fileInput) {
+          const fileListId = fileInput.id + "-list";
+          const fileList = document.getElementById(fileListId);
+
+          if (!fileList) return;
+
+          fileList.innerHTML = "";
+
+          for (let i = 0; i < fileInput.files.length; i++) {
+            const file = fileInput.files[i];
+            const fileItem = document.createElement("div");
+            fileItem.className = "file-item";
+
+            const fileIcon = document.createElement("i");
+            if (file.type.startsWith("image/")) {
+              fileIcon.className = "fas fa-file-image";
+            } else if (file.type === "application/pdf") {
+              fileIcon.className = "fas fa-file-pdf";
+            } else {
+              fileIcon.className = "fas fa-file";
+            }
+
+            const fileName = document.createElement("span");
+            fileName.textContent = file.name;
+
+            fileItem.appendChild(fileIcon);
+            fileItem.appendChild(fileName);
+            fileList.appendChild(fileItem);
+          }
+        }
+
+        // Dynamic price inputs based on sharing count
+        const sharingCountInput = document.getElementById("sharing_count");
+        const priceGrid = document.getElementById("price-grid");
+
+        sharingCountInput.addEventListener("change", updateSharingFields);
+
+        function updateSharingFields() {
+          const count = parseInt(sharingCountInput.value) || 0;
+          priceGrid.innerHTML = "";
+
+          if (count < 1 || count > 10) {
+            priceGrid.innerHTML =
+              '<div class="text-danger p-3 text-center">Please enter a number between 1 and 10.</div>';
+            return;
+          }
+
+          for (let i = 1; i <= count; i++) {
+            const priceCard = document.createElement("div");
+            priceCard.className = "price-card";
+            priceCard.innerHTML = `
+                        <label for="price_${i}_sharing" class="form-label small">${i}-Sharing Room</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" min="0" class="form-control" id="price_${i}_sharing" name="price_${i}_sharing" placeholder="0.00" required>
+                        </div>
+                        <div class="form-text small">Monthly rent</div>
+                    `;
+            priceGrid.appendChild(priceCard);
+          }
+        }
+
+        // Password strength indicator
+        const passwordInput = document.getElementById("password");
+        const strengthBar = document.getElementById("password-strength-bar");
+        const strengthText = document.getElementById("password-strength-text");
+
+        passwordInput.addEventListener("input", function () {
+          const password = passwordInput.value;
+          let strength = 0;
+          let feedback = "";
+
+          if (password.length >= 8) strength += 25;
+          if (/[a-z]/.test(password)) strength += 25;
+          if (/[A-Z]/.test(password)) strength += 25;
+          if (/[0-9]/.test(password)) strength += 25;
+
+          strengthBar.style.width = strength + "%";
+
+          if (strength < 25) {
+            strengthBar.style.backgroundColor = "#dc3545";
+            feedback = "Very Weak";
+          } else if (strength < 50) {
+            strengthBar.style.backgroundColor = "#fd7e14";
+            feedback = "Weak";
+          } else if (strength < 75) {
+            strengthBar.style.backgroundColor = "#ffc107";
+            feedback = "Medium";
+          } else {
+            strengthBar.style.backgroundColor = "#198754";
+            feedback = "Strong";
+          }
+
+          strengthText.textContent = feedback;
+          strengthText.className = "validation-message";
+
+          if (strength < 50) {
+            strengthText.classList.add("text-danger");
+          } else if (strength < 75) {
+            strengthText.classList.add("text-warning");
+          } else {
+            strengthText.classList.add("text-success");
+          }
+        });
+
+        // Form validation for each step
+        function validateStep(step) {
+          let isValid = true;
+          const currentSection = document.getElementById(`step-${step}`);
+          const requiredFields = currentSection.querySelectorAll("[required]");
+
+          requiredFields.forEach((field) => {
+            if (!field.value.trim()) {
+              field.classList.add("is-invalid");
+              isValid = false;
+            } else {
+              field.classList.remove("is-invalid");
+            }
+          });
+
+          // Additional validation for specific fields
+          if (step === 1) {
+            const mobileField = document.getElementById("owner_mobile");
+            if (mobileField.value && !/^\d{10}$/.test(mobileField.value)) {
+              mobileField.classList.add("is-invalid");
+              mobileField.nextElementSibling.textContent =
+                "Please enter a valid 10-digit mobile number";
+              isValid = false;
+            }
+          }
+
+          if (step === 3) {
+            const sharingCount = parseInt(sharingCountInput.value);
+            if (sharingCount < 1 || sharingCount > 10) {
+              sharingCountInput.classList.add("is-invalid");
+              isValid = false;
+            }
+          }
+
+          return isValid;
+        }
+
+        // Save draft functionality
+        saveDraftBtn.addEventListener("click", function () {
+          // In a real application, this would save form data to local storage or send to server
+          alert("Draft saved successfully! You can continue later.");
+        });
+
+        // Form submission
+        document
+          .getElementById("pgForm")
+          .addEventListener("submit", function (e) {
+            e.preventDefault();
+
+            if (validateStep(currentStep)) {
+              // Show loading state
+              submitBtn.innerHTML =
+                '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+              submitBtn.disabled = true;
+
+              // Simulate form submission
+              setTimeout(function () {
+                alert(
+                  "PG registration submitted successfully! You will now be redirected to add room details."
+                );
+                // In a real application, this would redirect to the next page
+                // window.location.href = '/add-rooms';
+              }, 2000);
+            }
+          });
+
+        // Initialize sharing fields on page load
+        updateSharingFields();
+      });
+    </script>
+  </body>
+</html>

@@ -500,6 +500,27 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
+
+      .pagination-container {
+        border-top: 1px solid #dee2e6;
+        padding-top: 1rem;
+      }
+
+      .table-responsive {
+        min-height: 400px;
+      }
+
+      .stat-card {
+        transition: transform 0.2s;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-2px);
+      }
+
+      .badge {
+        font-size: 0.75em;
+      }
     </style>
   </head>
   <body>
@@ -662,10 +683,10 @@
               </li>
               <li class="nav-item">
                 <a
-                  class="nav-link {% if 'announcements' in request.path %}active{% endif %}"
-                  href="{{ url_for('announcements', owner_mobile=session['owner_mobile']) }}"
+                  class="nav-link {% if 'communications' in request.path %}active{% endif %}"
+                  href="{{ url_for('communications', owner_mobile=session['owner_mobile']) }}"
                 >
-                  <i class="fas fa-bullhorn"></i> Announcements
+                  <i class="fas fa-bullhorn"></i> Communications
                 </a>
               </li>
               <li class="nav-item">
@@ -679,7 +700,7 @@
               <li class="nav-item">
                 <a
                   class="nav-link {% if 'reports' in request.path %}active{% endif %}"
-                  href="#"
+                  href="{{ url_for('business_report', owner_mobile=session['owner_mobile']) }}"
                 >
                   <i class="fas fa-chart-bar"></i> Reports
                 </a>

@@ -1,435 +1,761 @@
 {% extends "base.html" %} {% block title %}{{ pg.pg_name }} - Details{% endblock
 %} {% block content %}
 <div class="container-fluid fade-in">
-  <div class="row">
+  <!-- Header Section -->
+  <div class="row mb-4">
     <div class="col-12">
-      <h2 class="page-title">
-        <i class="fas fa-building me-2"></i>{{ pg.pg_name }} - PG Details
-      </h2>
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="page-title mb-1">
+            <i class="fas fa-building me-2"></i>{{ pg.pg_name }}
+          </h2>
+          <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="/">Home</a></li>
+              <li class="breadcrumb-item active" aria-current="page">
+                PG Details
+              </li>
+            </ol>
+          </nav>
+        </div>
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <span
+              class="badge bg-{% if pg.is_active %}success{% else %}danger{% endif %} fs-6"
+            >
+              <i class="fas fa-circle me-1"></i>{% if pg.is_active %}Active{%
+              else %}Inactive{% endif %}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline-primary me-2"
+            id="previewBtn"
+          >
+            <i class="fas fa-eye me-1"></i>Preview
+          </button>
+          <button type="submit" form="pgDetailsForm" class="btn btn-primary">
+            <i class="fas fa-save me-1"></i>Save Changes
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- Main Content -->
   <div class="row">
-    <div class="col-12">
-      <div class="card shadow-sm">
-        <div class="card-header bg-primary text-white">
-          <h4 class="mb-0">
-            <i class="fas fa-edit me-2"></i>Edit PG Information
-          </h4>
+    <!-- Sidebar Navigation -->
+    <div class="col-lg-3 mb-4">
+      <div class="card shadow-sm sticky-top" style="top: 20px">
+        <div class="card-header bg-primary text-white py-3">
+          <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Edit Sections</h5>
+        </div>
+        <div class="card-body p-0">
+          <div class="list-group list-group-flush" id="section-nav">
+            <a
+              class="list-group-item list-group-item-action active"
+              href="#basic-info"
+              data-bs-toggle="list"
+            >
+              <i class="fas fa-info-circle me-2"></i>Basic Information
+            </a>
+            <a
+              class="list-group-item list-group-item-action"
+              href="#management"
+              data-bs-toggle="list"
+            >
+              <i class="fas fa-user-tie me-2"></i>Management Details
+            </a>
+            <a
+              class="list-group-item list-group-item-action"
+              href="#documents"
+              data-bs-toggle="list"
+            >
+              <i class="fas fa-file-alt me-2"></i>Owner Documents
+            </a>
+            <a
+              class="list-group-item list-group-item-action"
+              href="#branding"
+              data-bs-toggle="list"
+            >
+              <i class="fas fa-image me-2"></i>Branding & Media
+            </a>
+            <a
+              class="list-group-item list-group-item-action"
+              href="#gallery"
+              data-bs-toggle="list"
+            >
+              <i class="fas fa-images me-2"></i>PG Gallery
+            </a>
+            <a
+              class="list-group-item list-group-item-action"
+              href="#settings"
+              data-bs-toggle="list"
+            >
+              <i class="fas fa-cog me-2"></i>Settings
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Card -->
+      <div class="card shadow-sm mt-4">
+        <div class="card-header bg-light py-3">
+          <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Quick Stats</h6>
         </div>
         <div class="card-body">
-          <form method="POST" enctype="multipart/form-data" novalidate>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Total Rooms:</span>
+            <span class="fw-bold"
+              >{{ pg.rooms|length if pg and pg.rooms else 0 }}</span
+            >
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Occupancy Rate:</span>
+            <span class="fw-bold">
+              {% if pg and pg.rooms and pg.rooms|length > 0 %} {{
+              "%.1f"|format((pg.occupied_rooms|length / pg.rooms|length * 100))
+              }}% {% else %} 0% {% endif %}
+            </span>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Last Updated:</span>
+            <span class="fw-bold">
+              {% if pg and pg.updated_at %} {{ pg.updated_at.strftime('%d %b
+              %Y') }} {% else %} N/A {% endif %}
+            </span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span>Created:</span>
+            <span class="fw-bold">
+              {% if pg and pg.created_at %} {{ pg.created_at.strftime('%d %b
+              %Y') }} {% else %} N/A {% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Form Content -->
+    <div class="col-lg-9">
+      <div class="card shadow-sm">
+        <div class="card-body p-0">
+          <form
+            id="pgDetailsForm"
+            method="POST"
+            enctype="multipart/form-data"
+            novalidate
+          >
             {{ form.hidden_tag() }}
 
-            <!-- PG Information Section -->
-            <div class="mb-5">
-              <h5 class="text-primary mb-4 border-bottom pb-2">
-                <i class="fas fa-info-circle me-2"></i>Basic Information
-              </h5>
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.owner_mobile.label(class="form-label") }} {{
-                    form.owner_mobile(class="form-control", readonly=True) }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.owner_name.label(class="form-label") }} {{
-                    form.owner_name(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.pg_name.label(class="form-label") }} {{
-                    form.pg_name(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-12">
-                  <div class="form-group">
-                    {{ form.address.label(class="form-label") }} {{
-                    form.address(class="form-control", rows=2) }}
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="form-group">
-                    {{ form.town_city.label(class="form-label") }} {{
-                    form.town_city(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="form-group">
-                    {{ form.pincode.label(class="form-label") }} {{
-                    form.pincode(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-4">
-                  <div class="form-group">
-                    {{ form.district.label(class="form-label") }} {{
-                    form.district(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.state.label(class="form-label") }} {{
-                    form.state(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.google_map_link.label(class="form-label") }} {{
-                    form.google_map_link(class="form-control") }} {% if
-                    pg.google_map_link %}
-                    <small class="text-muted">
-                      <a
-                        href="{{ pg.google_map_link }}"
-                        target="_blank"
-                        class="text-primary"
-                      >
-                        <i class="fas fa-external-link-alt me-1"></i>View on
-                        Google Maps
-                      </a>
-                    </small>
-                    {% endif %}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div class="tab-content">
+              <!-- Basic Information Section -->
+              <div class="tab-pane fade show active" id="basic-info">
+                <div class="p-4">
+                  <h4 class="section-title mb-4">
+                    <i class="fas fa-info-circle me-2 text-primary"></i>Basic
+                    Information
+                  </h4>
 
-            <!-- Management Section -->
-            <div class="mb-5">
-              <h5 class="text-primary mb-4 border-bottom pb-2">
-                <i class="fas fa-user-tie me-2"></i>Management Details
-              </h5>
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.manager_mobile.label(class="form-label") }} {{
-                    form.manager_mobile(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.manager_name.label(class="form-label") }} {{
-                    form.manager_name(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.manager_email.label(class="form-label") }} {{
-                    form.manager_email(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.pg_for.label(class="form-label") }} {{
-                    form.pg_for(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.accommodation_type.label(class="form-label") }} {{
-                    form.accommodation_type(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-3">
-                  <div class="form-group">
-                    {{ form.sharing_count.label(class="form-label") }} {{
-                    form.sharing_count(class="form-control", id="sharing_count")
-                    }}
-                  </div>
-                </div>
-                <div id="sharing-prices" class="col-12 mt-3">
-                  {% for i in range(1, (form.sharing_count.data or 0) + 1) %}
-                  <div class="row mb-2">
-                    <div class="col-md-3">
-                      <label class="form-label"
-                        >{{ i }}-Sharing Price (₹)</label
-                      >
-                      <input
-                        type="number"
-                        name="sharing_price_{{ i }}"
-                        class="form-control"
-                        value="{{ sharing_prices.get((i|string) + '-sharing', '') }}"
-                        placeholder="Enter price"
-                      />
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.owner_mobile(class="form-control",
+                        readonly=True, placeholder=" ") }} {{
+                        form.owner_mobile.label(class="form-label") }}
+                      </div>
                     </div>
-                  </div>
-                  {% endfor %}
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.advance_amount.label(class="form-label") }} {{
-                    form.advance_amount(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.security_amount.label(class="form-label") }} {{
-                    form.security_amount(class="form-control") }}
-                  </div>
-                </div>
-                <div class="col-md-3">
-                  <div class="form-group">
-                    {{ form.no_of_floors.label(class="form-label") }} {{
-                    form.no_of_floors(class="form-control") }}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Documents Section -->
-            <div class="mb-5">
-              <h5 class="text-primary mb-4 border-bottom pb-2">
-                <i class="fas fa-file-alt me-2"></i>Owner Documents
-              </h5>
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.document_type.label(class="form-label") }} {{
-                    form.document_type(class="form-select") }}
-                  </div>
-                </div>
-
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label class="form-label">Aadhaar Document</label>
-                    {% if form.owner_aadhar %} {{
-                    form.owner_aadhar(class="form-control") }} {% else %}
-                    <input
-                      type="file"
-                      name="document_file"
-                      class="form-control"
-                    />
-                    {% endif %}
-                  </div>
-                </div>
-
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label class="form-label">PAN Document</label>
-                    {% if form.owner_pan %} {{
-                    form.owner_pan(class="form-control") }} {% endif %}
-                  </div>
-                </div>
-
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label class="form-label">Passport Document</label>
-                    {% if form.owner_passport %} {{
-                    form.owner_passport(class="form-control") }} {% endif %}
-                  </div>
-                </div>
-
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label class="form-label">Other Document</label>
-                    {% if form.owner_other_doc %} {{
-                    form.owner_other_doc(class="form-control") }} {% endif %}
-                  </div>
-                </div>
-
-                {% if owner_document_path %}
-                <div class="col-12 mt-3">
-                  <div class="card">
-                    <div class="card-body">
-                      <h6 class="card-title">
-                        <i class="fas fa-file-pdf me-2"></i>Current Document
-                        Preview
-                      </h6>
-                      <div class="d-flex align-items-center mt-3">
-                        <a
-                          href="{{ url_for('static', filename=owner_document_path) }}"
-                          target="_blank"
-                          class="me-3"
-                        >
-                          <img
-                            src="{{ url_for('static', filename=owner_document_path) }}"
-                            class="img-thumbnail"
-                            style="
-                              max-width: 150px;
-                              max-height: 150px;
-                              object-fit: contain;
-                            "
-                            onerror="this.onerror=null;this.src='https://via.placeholder.com/150?text=Document+Preview';"
-                          />
-                        </a>
-                        <div>
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.owner_name(class="form-control", placeholder="
+                        ") }} {{ form.owner_name.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-12">
+                      <div class="form-floating">
+                        {{ form.pg_name(class="form-control", placeholder=" ")
+                        }} {{ form.pg_name.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-12">
+                      <div class="form-floating">
+                        {{ form.address(class="form-control", rows="3",
+                        style="height: auto;", placeholder=" ") }} {{
+                        form.address.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="form-floating">
+                        {{ form.town_city(class="form-control", placeholder=" ")
+                        }} {{ form.town_city.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="form-floating">
+                        {{ form.pincode(class="form-control", placeholder=" ")
+                        }} {{ form.pincode.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="form-floating">
+                        {{ form.district(class="form-control", placeholder=" ")
+                        }} {{ form.district.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.state(class="form-control", placeholder=" ") }}
+                        {{ form.state.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.google_map_link(class="form-control",
+                        placeholder=" ") }} {{
+                        form.google_map_link.label(class="form-label") }} {% if
+                        pg and pg.google_map_link %}
+                        <div class="mt-2">
                           <a
-                            href="{{ url_for('static', filename=owner_document_path) }}"
+                            href="{{ pg.google_map_link }}"
                             target="_blank"
                             class="btn btn-sm btn-outline-primary"
                           >
-                            <i class="fas fa-download me-1"></i>Download
+                            <i class="fas fa-external-link-alt me-1"></i>View on
+                            Google Maps
                           </a>
                         </div>
+                        {% endif %}
                       </div>
                     </div>
                   </div>
                 </div>
-                {% endif %}
               </div>
-            </div>
 
-            <!-- Branding Section -->
-            <div class="mb-5">
-              <h5 class="text-primary mb-4 border-bottom pb-2">
-                <i class="fas fa-image me-2"></i>Branding & Media
-              </h5>
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label class="form-label">PG Logo</label>
-                    {% if pg_logo_path %}
-                    <div class="mb-3">
-                      <div class="card">
-                        <div class="card-body text-center">
-                          <img
-                            src="{{ url_for('static', filename=pg_logo_path) }}"
-                            class="img-thumbnail mb-2"
-                            style="
-                              max-width: 150px;
-                              max-height: 150px;
-                              object-fit: contain;
-                            "
-                            onerror="this.onerror=null;this.src='https://via.placeholder.com/150?text=PG+Logo';"
-                          />
-                          <div>
-                            <a
-                              href="{{ url_for('static', filename=pg_logo_path) }}"
-                              target="_blank"
-                              class="btn btn-sm btn-outline-primary"
-                            >
-                              <i class="fas fa-expand me-1"></i>View Full Size
-                            </a>
+              <!-- Management Details Section -->
+              <div class="tab-pane fade" id="management">
+                <div class="p-4">
+                  <h4 class="section-title mb-4">
+                    <i class="fas fa-user-tie me-2 text-primary"></i>Management
+                    Details
+                  </h4>
+
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.manager_mobile(class="form-control",
+                        placeholder=" ") }} {{
+                        form.manager_mobile.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.manager_name(class="form-control", placeholder="
+                        ") }} {{ form.manager_name.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.manager_email(class="form-control",
+                        placeholder=" ") }} {{
+                        form.manager_email.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.pg_for(class="form-control", placeholder=" ") }}
+                        {{ form.pg_for.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.accommodation_type(class="form-control",
+                        placeholder=" ") }} {{
+                        form.accommodation_type.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="form-floating">
+                        {{ form.sharing_count(class="form-control",
+                        id="sharing_count", placeholder=" ") }} {{
+                        form.sharing_count.label(class="form-label") }}
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="form-floating">
+                        {{ form.no_of_floors(class="form-control", placeholder="
+                        ") }} {{ form.no_of_floors.label(class="form-label") }}
+                      </div>
+                    </div>
+
+                    <!-- Dynamic Sharing Prices -->
+                    <div class="col-12 mt-3">
+                      <div class="card bg-light">
+                        <div class="card-header py-2">
+                          <h6 class="mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i>Room
+                            Pricing
+                          </h6>
+                        </div>
+                        <div class="card-body">
+                          <div id="sharing-prices" class="row g-3">
+                            {% for i in range(1, (form.sharing_count.data or 0)
+                            + 1) %}
+                            <div class="col-md-4">
+                              <div class="form-floating">
+                                <input
+                                  type="number"
+                                  name="sharing_price_{{ i }}"
+                                  class="form-control"
+                                  value="{{ sharing_prices.get((i|string) + '-sharing', '') }}"
+                                  placeholder=" "
+                                  id="sharing_price_{{ i }}"
+                                />
+                                <label for="sharing_price_{{ i }}"
+                                  >{{ i }}-Sharing Price (₹)</label
+                                >
+                              </div>
+                            </div>
+                            {% endfor %}
                           </div>
                         </div>
                       </div>
                     </div>
-                    {% endif %} {{ form.pg_logo(class="form-control") }}
-                    <small class="text-muted"
-                      >Recommended size: 300x300 pixels</small
-                    >
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    <label class="form-label">PG Banner</label>
-                    {% if pg_banner_path %}
-                    <div class="mb-3">
-                      <div class="card">
-                        <div class="card-body text-center">
-                          <img
-                            src="{{ url_for('static', filename=pg_banner_path) }}"
-                            class="img-thumbnail mb-2"
-                            style="
-                              max-width: 100%;
-                              max-height: 150px;
-                              object-fit: contain;
-                            "
-                            onerror="this.onerror=null;this.src='https://via.placeholder.com/800x200?text=PG+Banner';"
-                          />
-                          <div>
-                            <a
-                              href="{{ url_for('static', filename=pg_banner_path) }}"
-                              target="_blank"
-                              class="btn btn-sm btn-outline-primary"
-                            >
-                              <i class="fas fa-expand me-1"></i>View Full Size
-                            </a>
-                          </div>
-                        </div>
+
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.advance_amount(class="form-control",
+                        placeholder=" ") }} {{
+                        form.advance_amount.label(class="form-label") }}
                       </div>
                     </div>
-                    {% endif %} {{ form.pg_banner(class="form-control") }}
-                    <small class="text-muted"
-                      >Recommended size: 1200x300 pixels</small
-                    >
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.security_amount(class="form-control",
+                        placeholder=" ") }} {{
+                        form.security_amount.label(class="form-label") }}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Gallery Section -->
-            <div class="mb-5">
-              <h5 class="text-primary mb-4 border-bottom pb-2">
-                <i class="fas fa-images me-2"></i>PG Gallery
-              </h5>
-              {% if pg_images %}
-              <div class="row">
-                {% for img_file in pg_images %}
-                <div class="col-md-3 col-6 mb-3">
-                  <div class="card">
-                    <div class="card-body p-2 text-center">
-                      <a
-                        href="{{ url_for('static', filename=img_file) }}"
-                        target="_blank"
-                      >
-                        <img
-                          src="{{ url_for('static', filename=img_file) }}"
-                          class="img-thumbnail"
-                          style="width: 100%; height: 120px; object-fit: cover"
-                          onerror="this.onerror=null;this.src='https://via.placeholder.com/300?text=Image+Error';"
-                        />
-                      </a>
+              <!-- Documents Section -->
+              <div class="tab-pane fade" id="documents">
+                <div class="p-4">
+                  <h4 class="section-title mb-4">
+                    <i class="fas fa-file-alt me-2 text-primary"></i>Owner
+                    Documents
+                  </h4>
+
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <div class="form-floating">
+                        {{ form.document_type(class="form-select", placeholder="
+                        ") }} {{ form.document_type.label(class="form-label") }}
+                      </div>
                     </div>
-                    <div class="card-footer p-2 text-center">
-                      <small>
-                        <a
-                          href="{{ url_for('static', filename=img_file) }}"
-                          target="_blank"
-                          class="text-primary"
+
+                    <div class="col-md-6">
+                      <div class="form-group">
+                        <label class="form-label fw-semibold"
+                          >Aadhaar Document</label
                         >
-                          <i class="fas fa-eye me-1"></i>View
-                        </a>
-                      </small>
+                        {% if form.owner_aadhar %} {{
+                        form.owner_aadhar(class="form-control") }} {% else %}
+                        <input
+                          type="file"
+                          name="document_file"
+                          class="form-control"
+                        />
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <div class="form-group">
+                        <label class="form-label fw-semibold"
+                          >PAN Document</label
+                        >
+                        {% if form.owner_pan %} {{
+                        form.owner_pan(class="form-control") }} {% else %}
+                        <input
+                          type="file"
+                          name="owner_pan"
+                          class="form-control"
+                        />
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <div class="form-group">
+                        <label class="form-label fw-semibold"
+                          >Passport Document</label
+                        >
+                        {% if form.owner_passport %} {{
+                        form.owner_passport(class="form-control") }} {% else %}
+                        <input
+                          type="file"
+                          name="owner_passport"
+                          class="form-control"
+                        />
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <div class="form-group">
+                        <label class="form-label fw-semibold"
+                          >Other Document</label
+                        >
+                        {% if form.owner_other_doc %} {{
+                        form.owner_other_doc(class="form-control") }} {% else %}
+                        <input
+                          type="file"
+                          name="owner_other_doc"
+                          class="form-control"
+                        />
+                        {% endif %}
+                      </div>
+                    </div>
+
+                    {% if owner_document_path %}
+                    <div class="col-12 mt-4">
+                      <div class="card">
+                        <div class="card-header bg-light">
+                          <h6 class="mb-0">
+                            <i class="fas fa-file-pdf me-2"></i>Current Document
+                            Preview
+                          </h6>
+                        </div>
+                        <div class="card-body">
+                          <div class="d-flex align-items-center">
+                            <a
+                              href="{{ url_for('static', filename=owner_document_path) }}"
+                              target="_blank"
+                              class="me-3"
+                            >
+                              <img
+                                src="{{ url_for('static', filename=owner_document_path) }}"
+                                class="img-thumbnail"
+                                style="
+                                  max-width: 150px;
+                                  max-height: 150px;
+                                  object-fit: contain;
+                                "
+                                onerror="this.onerror=null;this.src='https://via.placeholder.com/150?text=Document+Preview';"
+                              />
+                            </a>
+                            <div>
+                              <a
+                                href="{{ url_for('static', filename=owner_document_path) }}"
+                                target="_blank"
+                                class="btn btn-outline-primary"
+                              >
+                                <i class="fas fa-download me-1"></i>Download
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Branding & Media Section -->
+              <div class="tab-pane fade" id="branding">
+                <div class="p-4">
+                  <h4 class="section-title mb-4">
+                    <i class="fas fa-image me-2 text-primary"></i>Branding &
+                    Media
+                  </h4>
+
+                  <div class="row g-4">
+                    <div class="col-md-6">
+                      <div class="card h-100">
+                        <div class="card-header bg-light">
+                          <h6 class="mb-0">
+                            <i class="fas fa-camera me-2"></i>PG Logo
+                          </h6>
+                        </div>
+                        <div class="card-body text-center">
+                          {% if pg_logo_path %}
+                          <div class="mb-3">
+                            <img
+                              src="{{ url_for('static', filename=pg_logo_path) }}"
+                              class="img-thumbnail mb-2"
+                              style="
+                                max-width: 200px;
+                                max-height: 200px;
+                                object-fit: contain;
+                              "
+                              onerror="this.onerror=null;this.src='https://via.placeholder.com/200?text=PG+Logo';"
+                            />
+                            <div>
+                              <a
+                                href="{{ url_for('static', filename=pg_logo_path) }}"
+                                target="_blank"
+                                class="btn btn-sm btn-outline-primary"
+                              >
+                                <i class="fas fa-expand me-1"></i>View Full Size
+                              </a>
+                            </div>
+                          </div>
+                          {% else %}
+                          <div class="text-muted mb-3">
+                            <i class="fas fa-image fa-3x mb-2"></i>
+                            <p>No logo uploaded</p>
+                          </div>
+                          {% endif %}
+
+                          <div class="form-group">
+                            {{ form.pg_logo.label(class="form-label
+                            fw-semibold") }} {{
+                            form.pg_logo(class="form-control") }}
+                            <small class="text-muted"
+                              >Recommended size: 300x300 pixels (JPG,
+                              PNG)</small
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <div class="card h-100">
+                        <div class="card-header bg-light">
+                          <h6 class="mb-0">
+                            <i class="fas fa-image me-2"></i>PG Banner
+                          </h6>
+                        </div>
+                        <div class="card-body text-center">
+                          {% if pg_banner_path %}
+                          <div class="mb-3">
+                            <img
+                              src="{{ url_for('static', filename=pg_banner_path) }}"
+                              class="img-thumbnail mb-2 w-100"
+                              style="max-height: 150px; object-fit: contain"
+                              onerror="this.onerror=null;this.src='https://via.placeholder.com/800x200?text=PG+Banner';"
+                            />
+                            <div>
+                              <a
+                                href="{{ url_for('static', filename=pg_banner_path) }}"
+                                target="_blank"
+                                class="btn btn-sm btn-outline-primary"
+                              >
+                                <i class="fas fa-expand me-1"></i>View Full Size
+                              </a>
+                            </div>
+                          </div>
+                          {% else %}
+                          <div class="text-muted mb-3">
+                            <i class="fas fa-image fa-3x mb-2"></i>
+                            <p>No banner uploaded</p>
+                          </div>
+                          {% endif %}
+
+                          <div class="form-group">
+                            {{ form.pg_banner.label(class="form-label
+                            fw-semibold") }} {{
+                            form.pg_banner(class="form-control") }}
+                            <small class="text-muted"
+                              >Recommended size: 1200x300 pixels (JPG,
+                              PNG)</small
+                            >
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-                {% endfor %}
               </div>
-              {% else %}
-              <div class="alert alert-info">
-                <i class="fas fa-info-circle me-2"></i>No gallery images
-                uploaded yet.
+
+              <!-- Gallery Section -->
+              <div class="tab-pane fade" id="gallery">
+                <div class="p-4">
+                  <h4 class="section-title mb-4">
+                    <i class="fas fa-images me-2 text-primary"></i>PG Gallery
+                  </h4>
+
+                  {% if pg_images %}
+                  <div class="row mb-4">
+                    {% for img_file in pg_images %}
+                    <div class="col-md-3 col-6 mb-3">
+                      <div class="card gallery-card">
+                        <div class="card-body p-2 text-center">
+                          <a
+                            href="{{ url_for('static', filename=img_file) }}"
+                            target="_blank"
+                          >
+                            <img
+                              src="{{ url_for('static', filename=img_file) }}"
+                              class="img-thumbnail gallery-image"
+                              style="
+                                width: 100%;
+                                height: 120px;
+                                object-fit: cover;
+                              "
+                              onerror="this.onerror=null;this.src='https://via.placeholder.com/300?text=Image+Error';"
+                            />
+                          </a>
+                        </div>
+                        <div class="card-footer p-2 text-center">
+                          <div class="btn-group btn-group-sm" role="group">
+                            <a
+                              href="{{ url_for('static', filename=img_file) }}"
+                              target="_blank"
+                              class="btn btn-outline-primary"
+                            >
+                              <i class="fas fa-eye"></i>
+                            </a>
+                            <button
+                              type="button"
+                              class="btn btn-outline-danger delete-image"
+                              data-image="{{ img_file }}"
+                            >
+                              <i class="fas fa-trash"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                  {% else %}
+                  <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle me-2"></i>No gallery images
+                    uploaded yet.
+                  </div>
+                  {% endif %}
+
+                  <div class="card">
+                    <div class="card-header bg-light">
+                      <h6 class="mb-0">
+                        <i class="fas fa-upload me-2"></i>Upload New Images
+                      </h6>
+                    </div>
+                    <div class="card-body">
+                      <div class="form-group">
+                        {{ form.pg_images.label(class="form-label fw-semibold")
+                        }} {{ form.pg_images(class="form-control",
+                        multiple=True) }}
+                        <small class="text-muted"
+                          >You can select multiple images (JPG, PNG, max 5MB
+                          each)</small
+                        >
+                      </div>
+
+                      <div class="mt-3">
+                        <div id="image-preview" class="row"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              {% endif %}
-              <div class="mt-3">
-                {{ form.pg_images.label(class="form-label") }} {{
-                form.pg_images(class="form-control", multiple=True) }}
-                <small class="text-muted"
-                  >You can select multiple images (JPG, PNG)</small
+
+              <!-- Settings Section -->
+              <div class="tab-pane fade" id="settings">
+                <div class="p-4">
+                  <h4 class="section-title mb-4">
+                    <i class="fas fa-cog me-2 text-primary"></i>Settings
+                  </h4>
+
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <div class="card">
+                        <div class="card-header bg-light">
+                          <h6 class="mb-0">
+                            <i class="fas fa-toggle-on me-2"></i>Status Settings
+                          </h6>
+                        </div>
+                        <div class="card-body">
+                          <div class="form-check form-switch fs-5">
+                            {{ form.is_active(class="form-check-input",
+                            role="switch", style="transform: scale(1.3);") }} {{
+                            form.is_active.label(class="form-check-label
+                            fw-semibold") }}
+                          </div>
+                          <small class="text-muted"
+                            >When inactive, this PG will not be visible to
+                            users</small
+                          >
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-6">
+                      <div class="card">
+                        <div class="card-header bg-light">
+                          <h6 class="mb-0">
+                            <i class="fas fa-key me-2"></i>Password Settings
+                          </h6>
+                        </div>
+                        <div class="card-body">
+                          <div class="form-floating">
+                            {{ form.password(class="form-control", placeholder="
+                            ") }} {{ form.password.label(class="form-label") }}
+                          </div>
+                          <small class="text-muted"
+                            >Leave blank to keep current password</small
+                          >
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-12 mt-3">
+                      <div class="card border-warning">
+                        <div class="card-header bg-warning text-dark">
+                          <h6 class="mb-0">
+                            <i class="fas fa-exclamation-triangle me-2"></i
+                            >Danger Zone
+                          </h6>
+                        </div>
+                        <div class="card-body">
+                          <p class="mb-3">
+                            Once you delete a PG, there is no going back. Please
+                            be certain.
+                          </p>
+                          <button
+                            type="button"
+                            class="btn btn-outline-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#deleteModal"
+                          >
+                            <i class="fas fa-trash me-1"></i>Delete This PG
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="card-footer bg-light p-4 mt-4">
+              <div class="d-flex justify-content-between">
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  id="resetBtn"
                 >
-              </div>
-            </div>
-
-            <!-- Status & Password Section -->
-            <div class="mb-4">
-              <h5 class="text-primary mb-4 border-bottom pb-2">
-                <i class="fas fa-cog me-2"></i>Settings
-              </h5>
-              <div class="row g-3">
-                <div class="col-md-6">
-                  <div class="form-group form-check form-switch">
-                    {{ form.is_active.label(class="form-check-label") }} {{
-                    form.is_active(class="form-check-input", role="switch") }}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="form-group">
-                    {{ form.password.label(class="form-label") }} {{
-                    form.password(class="form-control", placeholder="Leave blank
-                    to keep current password") }}
-                  </div>
+                  <i class="fas fa-undo me-1"></i>Reset Changes
+                </button>
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary me-2"
+                    id="previewBtn2"
+                  >
+                    <i class="fas fa-eye me-1"></i>Preview
+                  </button>
+                  <button type="submit" class="btn btn-primary px-4">
+                    <i class="fas fa-save me-1"></i>Save Changes
+                  </button>
                 </div>
               </div>
-            </div>
-
-            <!-- Submit Button -->
-            <div class="text-end mt-5">
-              <button type="submit" class="btn btn-primary px-4 py-2">
-                <i class="fas fa-save me-2"></i>Save Changes
-              </button>
             </div>
           </form>
         </div>
@@ -438,38 +764,284 @@
   </div>
 </div>
 
+<!-- Delete Confirmation Modal -->
+<div
+  class="modal fade"
+  id="deleteModal"
+  tabindex="-1"
+  aria-labelledby="deleteModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="deleteModalLabel">
+          <i class="fas fa-exclamation-triangle me-2"></i>Confirm Deletion
+        </h5>
+        <button
+          type="button"
+          class="btn-close btn-close-white"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Are you sure you want to delete
+          <strong>{{ pg.pg_name if pg else 'this PG' }}</strong>? This action
+          cannot be undone.
+        </p>
+        <p class="text-danger">
+          All associated data including rooms, tenants, and payments will be
+          permanently deleted.
+        </p>
+        <div class="mb-3">
+          <label for="confirmDelete" class="form-label"
+            >Type "DELETE" to confirm:</label
+          >
+          <input
+            type="text"
+            class="form-control"
+            id="confirmDelete"
+            placeholder="DELETE"
+          />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          id="confirmDeleteBtn"
+          disabled
+        >
+          Delete PG
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Styles -->
+<style>
+  .section-title {
+    color: #2c3e50;
+    border-bottom: 2px solid #e9ecef;
+    padding-bottom: 10px;
+  }
+
+  .sticky-top {
+    position: sticky;
+    z-index: 10;
+  }
+
+  .gallery-card {
+    transition: transform 0.2s;
+  }
+
+  .gallery-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .gallery-image {
+    transition: transform 0.3s;
+  }
+
+  .gallery-image:hover {
+    transform: scale(1.05);
+  }
+
+  .form-floating > .form-control:focus ~ label,
+  .form-floating > .form-control:not(:placeholder-shown) ~ label {
+    color: #0d6efd;
+    font-weight: 500;
+  }
+
+  .list-group-item.active {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+  }
+
+  .fade-in {
+    animation: fadeIn 0.5s;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .breadcrumb {
+    background-color: transparent;
+    padding: 0;
+  }
+
+  .page-title {
+    color: #2c3e50;
+    font-weight: 600;
+  }
+</style>
+
+<!-- JavaScript -->
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    const sharingCountInput = document.querySelector("#sharing_count");
-    const sharingPricesDiv = document.querySelector("#sharing-prices");
+    // Simple tab navigation without Bootstrap JS dependencies
+    const navLinks = document.querySelectorAll("#section-nav .list-group-item");
+    const tabPanes = document.querySelectorAll(".tab-pane");
 
-    if (sharingCountInput) {
-      sharingCountInput.addEventListener("change", function () {
-        sharingPricesDiv.innerHTML = "";
-        const count = parseInt(this.value || 0);
+    navLinks.forEach((link) => {
+      link.addEventListener("click", function (e) {
+        e.preventDefault();
 
-        if (count > 0) {
-          const rowDiv = document.createElement("div");
-          rowDiv.className = "row";
+        // Remove active class from all links and panes
+        navLinks.forEach((l) => l.classList.remove("active"));
+        tabPanes.forEach((p) => p.classList.remove("show", "active"));
 
-          for (let i = 1; i <= count; i++) {
-            const colDiv = document.createElement("div");
-            colDiv.className = "col-md-3 mb-3";
-            colDiv.innerHTML = `
-              <label class="form-label">${i}-Sharing Price (₹)</label>
+        // Add active class to clicked link
+        this.classList.add("active");
+
+        // Show corresponding tab pane
+        const targetId = this.getAttribute("href");
+        const targetPane = document.querySelector(targetId);
+        if (targetPane) {
+          targetPane.classList.add("show", "active");
+        }
+      });
+    });
+
+    // Dynamic sharing prices
+    const sharingCountInput = document.getElementById("sharing_count");
+    const sharingPricesDiv = document.getElementById("sharing-prices");
+
+    function updateSharingPrices() {
+      if (!sharingPricesDiv) return;
+
+      sharingPricesDiv.innerHTML = "";
+      const count = parseInt(sharingCountInput.value || 0);
+
+      if (count > 0) {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "row g-3";
+
+        for (let i = 1; i <= count; i++) {
+          const colDiv = document.createElement("div");
+          colDiv.className = "col-md-4";
+          colDiv.innerHTML = `
+            <div class="form-floating">
               <input 
                 type="number" 
                 name="sharing_price_${i}" 
                 class="form-control" 
-                placeholder="Enter price"
-              >`;
-            rowDiv.appendChild(colDiv);
-          }
+                placeholder=" " 
+                id="sharing_price_${i}"
+              >
+              <label for="sharing_price_${i}">${i}-Sharing Price (₹)</label>
+            </div>
+          `;
+          rowDiv.appendChild(colDiv);
+        }
 
-          sharingPricesDiv.appendChild(rowDiv);
+        sharingPricesDiv.appendChild(rowDiv);
+      }
+    }
+
+    if (sharingCountInput) {
+      sharingCountInput.addEventListener("change", updateSharingPrices);
+      sharingCountInput.addEventListener("input", updateSharingPrices);
+      // Initialize on page load if there's a value
+      if (sharingCountInput.value) {
+        updateSharingPrices();
+      }
+    }
+
+    // Image preview for gallery uploads
+    const pgImagesInput = document.querySelector('input[name="pg_images"]');
+    const imagePreview = document.getElementById("image-preview");
+
+    if (pgImagesInput && imagePreview) {
+      pgImagesInput.addEventListener("change", function () {
+        imagePreview.innerHTML = "";
+        const files = this.files;
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const reader = new FileReader();
+
+          reader.onload = function (e) {
+            const colDiv = document.createElement("div");
+            colDiv.className = "col-md-3 col-6 mb-3";
+            colDiv.innerHTML = `
+              <div class="card">
+                <div class="card-body p-2 text-center">
+                  <img src="${e.target.result}" class="img-thumbnail" style="width: 100%; height: 100px; object-fit: cover">
+                </div>
+                <div class="card-footer p-2 text-center">
+                  <small class="text-muted">${file.name}</small>
+                </div>
+              </div>
+            `;
+            imagePreview.appendChild(colDiv);
+          };
+
+          reader.readAsDataURL(file);
         }
       });
     }
+
+    // Delete confirmation
+    const confirmDeleteInput = document.getElementById("confirmDelete");
+    const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+    if (confirmDeleteInput && confirmDeleteBtn) {
+      confirmDeleteInput.addEventListener("input", function () {
+        confirmDeleteBtn.disabled = this.value !== "DELETE";
+      });
+    }
+
+    // Reset form
+    const resetBtn = document.getElementById("resetBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        if (confirm("Are you sure you want to reset all changes?")) {
+          document.getElementById("pgDetailsForm").reset();
+          // Reinitialize sharing prices if needed
+          if (sharingCountInput && sharingCountInput.value) {
+            updateSharingPrices();
+          }
+        }
+      });
+    }
+
+    // Preview buttons
+    const previewBtns = document.querySelectorAll("#previewBtn, #previewBtn2");
+    previewBtns.forEach((btn) => {
+      btn.addEventListener("click", function () {
+        alert(
+          "Preview functionality would open a new tab with the PG listing page."
+        );
+        // In a real implementation, this would redirect to the public PG page
+        // window.open('/pg/{{ pg.id }}/preview', '_blank');
+      });
+    });
+
+    // Delete image buttons
+    const deleteImageBtns = document.querySelectorAll(".delete-image");
+    deleteImageBtns.forEach((btn) => {
+      btn.addEventListener("click", function () {
+        const imageName = this.getAttribute("data-image");
+        if (confirm(`Are you sure you want to delete ${imageName}?`)) {
+          // In a real implementation, this would send a request to delete the image
+          this.closest(".col-md-3").remove();
+        }
+      });
+    });
   });
 </script>
 {% endblock %}

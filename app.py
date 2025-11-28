@@ -4066,7 +4066,8 @@ def menu(owner_mobile):
         pgs=[pg],
         regular_menus=regular_menus,
         special_menus=special_menus,
-        upcoming_menus=upcoming_menus
+        upcoming_menus=upcoming_menus,
+        owner_mobile=owner_mobile
     )
 
 @app.route('/pg/<owner_mobile>/add_menu', methods=['POST'])
@@ -4080,7 +4081,7 @@ def add_menu(owner_mobile):
         return redirect(url_for('index'))
 
     try:
-        menu_id = request.form.get('menu_id')
+        menu_id = request.form.get('menu_id')  # used for edit
         menu_type = request.form.get('menu_type')
         meal_type = request.form.get('meal_type')
         sweets = request.form.get('sweets', '').strip()
@@ -4105,16 +4106,61 @@ def add_menu(owner_mobile):
             dinner_veg = single_d if meal_type == 'Veg' else None
             dinner_nonveg = single_d if meal_type == 'Non-Veg' else None
 
-        # Special handling for menu type
-        day = None
-        specific_date = None
-        occasion = None
+        # --- EDIT FLOW (menu_id present) ---
+        if menu_id:
+            mm = MealMenu.query.get(int(menu_id))
+            if not mm or mm.pg_id != pg.pg_id:
+                flash('Menu not found or not authorized.', 'danger')
+                return redirect(url_for('menu', owner_mobile=owner_mobile))
 
+            if menu_type == 'regular':
+                weekdays = request.form.getlist('weekdays')
+                if weekdays:
+                    mm.day = weekdays[0]  # edit only this row (Option A)
+                mm.meal_type = meal_type
+                mm.breakfast_veg = breakfast_veg
+                mm.breakfast_nonveg = breakfast_nonveg
+                mm.lunch_veg = lunch_veg
+                mm.lunch_nonveg = lunch_nonveg
+                mm.dinner_veg = dinner_veg
+                mm.dinner_nonveg = dinner_nonveg
+                mm.sweets = sweets
+
+            elif menu_type == 'special':
+                date_str = request.form.get('specific_date', '').strip()
+                occasion = request.form.get('occasion', '').strip()
+
+                if not date_str:
+                    flash("Please select a date for the special occasion.", "danger")
+                    return redirect(url_for('menu', owner_mobile=owner_mobile))
+
+                try:
+                    specific_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+                except ValueError:
+                    flash("Invalid date format for special occasion.", "danger")
+                    return redirect(url_for('menu', owner_mobile=owner_mobile))
+
+                mm.specific_date = specific_date
+                mm.occasion = occasion
+                mm.meal_type = meal_type
+                mm.breakfast_veg = breakfast_veg
+                mm.breakfast_nonveg = breakfast_nonveg
+                mm.lunch_veg = lunch_veg
+                mm.lunch_nonveg = lunch_nonveg
+                mm.dinner_veg = dinner_veg
+                mm.dinner_nonveg = dinner_nonveg
+                mm.sweets = sweets
+
+            db.session.commit()
+            flash('Menu updated successfully!', 'success')
+            return redirect(url_for('menu', owner_mobile=owner_mobile))
+
+        # --- CREATE FLOW (no menu_id) ---
         if menu_type == 'regular':
             weekdays = request.form.getlist('weekdays')
             if not weekdays:
                 flash('Please select at least one weekday for regular menu.', 'danger')
-                return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+                return redirect(url_for('menu', owner_mobile=owner_mobile))
 
             for wd in weekdays:
                 new_menu = MealMenu(
@@ -4138,13 +4184,13 @@ def add_menu(owner_mobile):
 
             if not date_str:
                 flash("Please select a date for the special occasion.", "danger")
-                return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+                return redirect(url_for('menu', owner_mobile=owner_mobile))
 
             try:
                 specific_date = datetime.strptime(date_str, "%Y-%m-%d").date()
             except ValueError:
                 flash("Invalid date format for special occasion.", "danger")
-                return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+                return redirect(url_for('menu', owner_mobile=owner_mobile))
 
             new_menu = MealMenu(
                 pg_id=pg.pg_id,
@@ -4169,7 +4215,7 @@ def add_menu(owner_mobile):
         db.session.rollback()
         flash(f'Error saving menu: {str(e)}', 'danger')
 
-    return redirect(url_for('food_menu', owner_mobile=owner_mobile))
+    return redirect(url_for('menu', owner_mobile=owner_mobile))
 
 
 @app.route('/pg/<owner_mobile>/menu/delete/<int:menu_id>', methods=['POST'])
