@@ -844,7 +844,19 @@ def pg_details(owner_mobile):
 
     form = PGForm(obj=pg)
 
-    # Load existing sharing prices
+
+    try:
+        rooms = pg.rooms.all() if hasattr(pg, "rooms") else []
+    except Exception:
+        rooms = []
+
+    occupied_rooms = []
+    for r in rooms:
+        occ = getattr(r, "is_occupied", None)
+        if occ in (True, 1, "1"):
+            occupied_rooms.append(r)
+
+
     try:
         sharing_prices = json.loads(pg.sharing_prices) if getattr(pg, 'sharing_prices', None) else {}
         form.sharing_count.data = len(sharing_prices) if isinstance(sharing_prices, dict) else form.sharing_count.data
@@ -852,9 +864,10 @@ def pg_details(owner_mobile):
         sharing_prices = {}
         form.sharing_count.data = form.sharing_count.data
 
+
     if form.validate_on_submit():
         try:
-            # ---- textual fields (explicit assignments) ----
+            # ---- textual fields ----
             pg.owner_name = form.owner_name.data
             pg.pg_name = form.pg_name.data
             pg.address = form.address.data
@@ -884,60 +897,63 @@ def pg_details(owner_mobile):
                     new_sharing_prices[f"{i}-sharing"] = float(raw) if raw != "" else 0.0
                 except ValueError:
                     new_sharing_prices[f"{i}-sharing"] = 0.0
+
             pg.sharing_prices = json.dumps(new_sharing_prices)
 
-            # ---- DOCUMENTS: handle both explicit form fields and legacy 'document_file' upload ----
+            # ---- Documents upload ----
             selected_doc_type = (form.document_type.data or "").strip() if hasattr(form, 'document_type') else None
 
-            # prefer named fields if present
             if hasattr(form, 'owner_aadhar') and form.owner_aadhar.data:
                 path = save_pg_file(form.owner_aadhar.data, pg.pg_name, owner_mobile, 'documents/aadhar')
-                setattr(pg, 'owner_aadhar_path', path)
+                pg.owner_aadhar_path = path
                 selected_doc_type = 'aadhar'
+
             if hasattr(form, 'owner_pan') and form.owner_pan.data:
                 path = save_pg_file(form.owner_pan.data, pg.pg_name, owner_mobile, 'documents/pan')
-                setattr(pg, 'owner_pan_path', path)
+                pg.owner_pan_path = path
                 selected_doc_type = 'pan'
+
             if hasattr(form, 'owner_passport') and form.owner_passport.data:
                 path = save_pg_file(form.owner_passport.data, pg.pg_name, owner_mobile, 'documents/passport')
-                setattr(pg, 'owner_passport_path', path)
+                pg.owner_passport_path = path
                 selected_doc_type = 'passport'
+
             if hasattr(form, 'owner_other_doc') and form.owner_other_doc.data:
                 path = save_pg_file(form.owner_other_doc.data, pg.pg_name, owner_mobile, 'documents/other')
-                setattr(pg, 'owner_other_doc_path', path)
+                pg.owner_other_doc_path = path
                 selected_doc_type = 'other'
 
-            # fallback: if somebody used a single file input named 'document_file' in older templates
+            # fallback legacy input
             if 'document_file' in request.files:
                 f = request.files.get('document_file')
                 if f and getattr(f, 'filename', ''):
                     dtype = selected_doc_type or 'other'
                     folder = f"documents/{dtype}"
                     path = save_pg_file(f, pg.pg_name, owner_mobile, folder)
-                    # write into the appropriate DB column
+
                     if dtype == 'aadhar':
-                        setattr(pg, 'owner_aadhar_path', path)
+                        pg.owner_aadhar_path = path
                     elif dtype == 'pan':
-                        setattr(pg, 'owner_pan_path', path)
+                        pg.owner_pan_path = path
                     elif dtype == 'passport':
-                        setattr(pg, 'owner_passport_path', path)
+                        pg.owner_passport_path = path
                     else:
-                        setattr(pg, 'owner_other_doc_path', path)
+                        pg.owner_other_doc_path = path
+
                     selected_doc_type = dtype
 
-            # persist the chosen document type (if available)
             if selected_doc_type:
-                setattr(pg, 'document_type', selected_doc_type)
+                pg.document_type = selected_doc_type
 
             # ---- Branding ----
             if hasattr(form, 'pg_logo') and form.pg_logo.data:
                 pg.pg_logo_path = save_pg_file(form.pg_logo.data, pg.pg_name, owner_mobile, 'logo')
+
             if hasattr(form, 'pg_banner') and form.pg_banner.data:
                 pg.pg_banner_path = save_pg_file(form.pg_banner.data, pg.pg_name, owner_mobile, 'banner')
 
             # ---- Gallery images ----
             if hasattr(form, 'pg_images') and form.pg_images.data:
-                # set images folder relative path e.g. uploads/PG_Name/photos
                 photos_rel = os.path.join('uploads', secure_filename(pg.pg_name.replace(" ", "_")), 'photos').replace("\\", "/")
                 pg.pg_images_folder = photos_rel
 
@@ -948,10 +964,11 @@ def pg_details(owner_mobile):
                     if uploaded and getattr(uploaded, 'filename', ''):
                         save_pg_file(uploaded, pg.pg_name, owner_mobile, 'photos')
 
-            # ---- Password update (only if provided) ----
+            # ---- password ----
             if form.password.data:
                 pg.password = generate_password_hash(form.password.data)
 
+            # commit
             db.session.commit()
             flash('PG details updated successfully!', 'success')
             return redirect(url_for('pg_details', owner_mobile=owner_mobile))
@@ -961,7 +978,7 @@ def pg_details(owner_mobile):
             logger.error(f"Error updating PG details: {e}", exc_info=True)
             flash(f'Error updating PG details: {str(e)}', 'danger')
 
-    # --- Prepare gallery list (exclude logo/banner files) ---
+
     pg_images = []
     try:
         folder_rel = getattr(pg, 'pg_images_folder', None)
@@ -969,44 +986,61 @@ def pg_details(owner_mobile):
             abs_folder = os.path.join(app.root_path, 'static', folder_rel)
             if os.path.exists(abs_folder):
                 exclude = set()
-                if getattr(pg, 'pg_logo_path', None):
+                if pg.pg_logo_path:
                     exclude.add(os.path.basename(pg.pg_logo_path))
-                if getattr(pg, 'pg_banner_path', None):
+                if pg.pg_banner_path:
                     exclude.add(os.path.basename(pg.pg_banner_path))
 
                 for fname in os.listdir(abs_folder):
                     if fname.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
-                        if fname in exclude:
-                            continue
-                        pg_images.append(f"{folder_rel}/{fname}".replace("\\", "/"))
+                        if fname not in exclude:
+                            pg_images.append(f"{folder_rel}/{fname}".replace("\\", "/"))
     except Exception:
-        logger.exception("Failed to build pg_images list")
+        logger.exception("Failed to build gallery list")
 
-    # --- Owner document to show (based on pg.document_type) ---
+
     owner_document_path = None
     doc_type_val = getattr(pg, 'document_type', None)
     if doc_type_val:
         doc_map = {
-            'aadhar': getattr(pg, 'owner_aadhar_path', None),
-            'pan': getattr(pg, 'owner_pan_path', None),
-            'passport': getattr(pg, 'owner_passport_path', None),
-            'other': getattr(pg, 'owner_other_doc_path', None)
+            'aadhar': pg.owner_aadhar_path,
+            'pan': pg.owner_pan_path,
+            'passport': pg.owner_passport_path,
+            'other': pg.owner_other_doc_path
         }
         owner_document_path = doc_map.get(doc_type_val)
 
-    # Ensure paths are safe for url_for('static', filename=...)
     def to_rel(p):
         return p.replace("\\", "/") if p else None
+
+    # ------- Quick Stats Calculations -------
+    rooms = pg.rooms  # PGRooms list
+
+    total_rooms = len(rooms)
+
+    occupied_rooms = [r for r in rooms if r.available_beds < r.total_beds]
+    occupied_rooms_count = len(occupied_rooms)
+
+    if total_rooms > 0:
+        occupancy_rate = (occupied_rooms_count / total_rooms) * 100
+    else:
+        occupancy_rate = 0
+
 
     return render_template(
         'pg_details.html',
         form=form,
         pg=pg,
+        rooms=rooms,
+        total_rooms=total_rooms,
+        occupied_rooms_count=occupied_rooms_count,
+        occupancy_rate=occupancy_rate,
+        occupied_rooms=occupied_rooms,
         sharing_prices=sharing_prices,
         pg_images=pg_images,
         owner_document_path=to_rel(owner_document_path),
-        pg_logo_path=to_rel(getattr(pg, 'pg_logo_path', None)),
-        pg_banner_path=to_rel(getattr(pg, 'pg_banner_path', None))
+        pg_logo_path=to_rel(pg.pg_logo_path),
+        pg_banner_path=to_rel(pg.pg_banner_path)
     )
 
 

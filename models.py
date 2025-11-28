@@ -44,6 +44,9 @@ class PGList(db.Model):
 
     rooms = db.relationship('PGRooms', backref='pg', lazy=True)
     residents = db.relationship('Residents', backref='pg', lazy=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class PGRooms(db.Model):
     __tablename__ = 'pg_rooms'

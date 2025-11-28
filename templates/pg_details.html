@@ -9,14 +9,6 @@
           <h2 class="page-title mb-1">
             <i class="fas fa-building me-2"></i>{{ pg.pg_name }}
           </h2>
-          <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="/">Home</a></li>
-              <li class="breadcrumb-item active" aria-current="page">
-                PG Details
-              </li>
-            </ol>
-          </nav>
         </div>
         <div class="d-flex align-items-center">
           <div class="me-3">
@@ -27,16 +19,6 @@
               else %}Inactive{% endif %}
             </span>
           </div>
-          <button
-            type="button"
-            class="btn btn-outline-primary me-2"
-            id="previewBtn"
-          >
-            <i class="fas fa-eye me-1"></i>Preview
-          </button>
-          <button type="submit" form="pgDetailsForm" class="btn btn-primary">
-            <i class="fas fa-save me-1"></i>Save Changes
-          </button>
         </div>
       </div>
     </div>
@@ -100,36 +82,38 @@
 
       <!-- Quick Stats Card -->
       <div class="card shadow-sm mt-4">
-        <div class="card-header bg-light py-3">
+        <div class="card-header bg-primary text-white py-3">
           <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Quick Stats</h6>
         </div>
         <div class="card-body">
           <div class="d-flex justify-content-between mb-2">
             <span>Total Rooms:</span>
-            <span class="fw-bold"
-              >{{ pg.rooms|length if pg and pg.rooms else 0 }}</span
-            >
+            <span class="fw-bold">{{ total_rooms }}</span>
           </div>
+
+          <div class="d-flex justify-content-between mb-2">
+            <span>Occupied Rooms:</span>
+            <span class="fw-bold">{{ occupied_rooms_count }}</span>
+          </div>
+
           <div class="d-flex justify-content-between mb-2">
             <span>Occupancy Rate:</span>
-            <span class="fw-bold">
-              {% if pg and pg.rooms and pg.rooms|length > 0 %} {{
-              "%.1f"|format((pg.occupied_rooms|length / pg.rooms|length * 100))
-              }}% {% else %} 0% {% endif %}
-            </span>
+            <span class="fw-bold">{{ "%.1f"|format(occupancy_rate) }}%</span>
           </div>
+
           <div class="d-flex justify-content-between mb-2">
             <span>Last Updated:</span>
             <span class="fw-bold">
-              {% if pg and pg.updated_at %} {{ pg.updated_at.strftime('%d %b
-              %Y') }} {% else %} N/A {% endif %}
+              {% if pg.updated_at %} {{ pg.updated_at.strftime('%d %b %Y') }} {%
+              else %} N/A {% endif %}
             </span>
           </div>
+
           <div class="d-flex justify-content-between">
             <span>Created:</span>
             <span class="fw-bold">
-              {% if pg and pg.created_at %} {{ pg.created_at.strftime('%d %b
-              %Y') }} {% else %} N/A {% endif %}
+              {% if pg.created_at %} {{ pg.created_at.strftime('%d %b %Y') }} {%
+              else %} N/A {% endif %}
             </span>
           </div>
         </div>
@@ -736,21 +720,7 @@
             <!-- Form Actions -->
             <div class="card-footer bg-light p-4 mt-4">
               <div class="d-flex justify-content-between">
-                <button
-                  type="button"
-                  class="btn btn-outline-secondary"
-                  id="resetBtn"
-                >
-                  <i class="fas fa-undo me-1"></i>Reset Changes
-                </button>
                 <div>
-                  <button
-                    type="button"
-                    class="btn btn-outline-primary me-2"
-                    id="previewBtn2"
-                  >
-                    <i class="fas fa-eye me-1"></i>Preview
-                  </button>
                   <button type="submit" class="btn btn-primary px-4">
                     <i class="fas fa-save me-1"></i>Save Changes
                   </button>

@@ -20,7 +20,13 @@ GO -- Create pg_list table
         pg_images VARCHAR(200) NULL,
         password VARCHAR(128) NOT NULL
     );
-GO -- ===== Add new address fields =====
+GO 
+-- ===== Add new address fields =====
+
+ALTER TABLE pg_list
+ADD created_at DATETIME DEFAULT GETDATE(),
+    updated_at DATETIME DEFAULT GETDATE();
+
 ALTER TABLE pg_list
 ADD town_city VARCHAR(100) NOT NULL DEFAULT(''),
     pincode VARCHAR(10) NOT NULL DEFAULT(''),
@@ -388,3 +394,7 @@ WHERE bed_id NOT IN (
     );
 
 SELECT resident_id, name, rent_amount, security_paid, total_paid FROM past_residents;
+
+SELECT DATA_TYPE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'payments' AND COLUMN_NAME = 'payment_date';
