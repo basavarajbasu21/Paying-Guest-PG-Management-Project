@@ -1,24 +1,208 @@
-{% extends "base.html" %} {% block title %}Food Menu{% endblock %} {% block
-content %}
-
+{% extends "base.html" %} {% block title %}Food Menu Management{% endblock %} {%
+block content %}
 <style>
+  .menu-card {
+    transition: transform 0.3s, box-shadow 0.3s;
+    border-radius: 12px;
+    overflow: hidden;
+    border: none;
+    margin-bottom: 20px;
+  }
+
+  .menu-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  }
+
+  .card-header {
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+    color: white;
+    font-weight: 600;
+    border-bottom: none;
+    padding: 15px 20px;
+  }
+
+  .form-section {
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .form-label {
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #495057;
+  }
+
+  .meal-section {
+    background-color: white;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-left: 4px solid #6a11cb;
+  }
+
+  .meal-title {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+  }
+
+  .meal-title i {
+    margin-right: 8px;
+    color: #6a11cb;
+  }
+
+  .menu-table {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .menu-table thead th {
+    background-color: #6a11cb;
+    color: white;
+    font-weight: 600;
+    border: none;
+    padding: 12px 15px;
+  }
+
+  .menu-table tbody td {
+    padding: 12px 15px;
+    vertical-align: top;
+  }
+
+  .menu-table tbody tr:nth-child(even) {
+    background-color: #f8f9fa;
+  }
+
+  .veg-indicator {
+    color: #28a745;
+    font-weight: 600;
+  }
+
+  .nonveg-indicator {
+    color: #dc3545;
+    font-weight: 600;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-edit {
+    background-color: #6a11cb;
+    border-color: #6a11cb;
+    color: white;
+  }
+
+  .btn-edit:hover {
+    background-color: #5a0db3;
+    border-color: #5a0db3;
+  }
+
+  .weekday-checkbox-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .weekday-checkbox {
+    flex: 0 0 calc(50% - 10px);
+  }
+
+  .form-check-input:checked {
+    background-color: #6a11cb;
+    border-color: #6a11cb;
+  }
+
   .disabled-select {
     pointer-events: none;
     background-color: #e9ecef;
   }
+
+  .page-title {
+    color: #343a40;
+    font-weight: 700;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+  }
+
+  .page-title i {
+    color: #6a11cb;
+    margin-right: 12px;
+    font-size: 1.8rem;
+  }
+
+  .badge-veg {
+    background-color: #28a745;
+  }
+
+  .badge-nonveg {
+    background-color: #dc3545;
+  }
+
+  .badge-both {
+    background-color: #6a11cb;
+  }
+
+  .menu-type-tabs {
+    display: flex;
+    border-bottom: 1px solid #dee2e6;
+    margin-bottom: 20px;
+  }
+
+  .menu-type-tab {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    font-weight: 500;
+    color: #6c757d;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s;
+  }
+
+  .menu-type-tab.active {
+    color: #6a11cb;
+    border-bottom: 3px solid #6a11cb;
+  }
+
+  .menu-type-tab:hover:not(.active) {
+    color: #495057;
+  }
+
+  @media (max-width: 768px) {
+    .weekday-checkbox {
+      flex: 0 0 100%;
+    }
+
+    .action-buttons {
+      flex-direction: column;
+    }
+  }
 </style>
 
-<div class="page-header">
-  <h2 class="page-title"><i class="fas fa-utensils me-2"></i>Food Menu</h2>
+<div class="page-header mb-4">
+  <h2 class="page-title">
+    <i class="fas fa-utensils me-2"></i>Food Menu Management
+  </h2>
+  <p class="text-muted">
+    Create and manage your regular weekly menus and special occasion menus
+  </p>
 </div>
 
 <div class="row">
   <!-- ADD / EDIT MENU FORM -->
   <div class="col-lg-4">
-    <div class="card">
+    <div class="card menu-card">
       <div class="card-header">
         <span id="formTitle"
-          ><i class="fas fa-plus-circle me-2"></i>Add Menu</span
+          ><i class="fas fa-plus-circle me-2"></i>Add New Menu</span
         >
       </div>
 
@@ -31,25 +215,34 @@ content %}
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <input type="hidden" id="menuId" name="menu_id" />
 
-          <!-- Menu Type -->
-          <div class="mb-3">
-            <label class="form-label">Menu Type</label>
-            <select class="form-select" id="menuType" name="menu_type" required>
-              <option value="">-- Select Menu Type --</option>
-              <option value="regular">Regular</option>
-              <option value="special">Special</option>
-            </select>
-          </div>
+          <div class="form-section">
+            <h5 class="mb-3">
+              <i class="fas fa-cog me-2"></i>Menu Configuration
+            </h5>
 
-          <!-- Regular: weekdays -->
-          <div id="regularDays" class="d-none mb-3">
-            <label class="form-label">Weekday</label>
-            <div class="row">
-              {% for d in
-              ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
-              %}
-              <div class="col-6">
-                <div class="form-check">
+            <!-- Menu Type -->
+            <div class="mb-3">
+              <label class="form-label">Menu Type</label>
+              <select
+                class="form-select"
+                id="menuType"
+                name="menu_type"
+                required
+              >
+                <option value="">-- Select Menu Type --</option>
+                <option value="regular">Regular Weekly Menu</option>
+                <option value="special">Special Occasion Menu</option>
+              </select>
+            </div>
+
+            <!-- Regular: weekdays -->
+            <div id="regularDays" class="d-none mb-3">
+              <label class="form-label">Select Weekday(s)</label>
+              <div class="weekday-checkbox-container">
+                {% for d in
+                ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+                %}
+                <div class="form-check weekday-checkbox">
                   <input
                     type="checkbox"
                     class="form-check-input weekday-checkbox"
@@ -61,136 +254,205 @@ content %}
                     >{{ d }}</label
                   >
                 </div>
+                {% endfor %}
               </div>
-              {% endfor %}
+              <small class="text-muted"
+                >In edit mode only one weekday will be used.</small
+              >
             </div>
-            <small class="text-muted"
-              >In edit mode only one weekday will be used.</small
-            >
+
+            <!-- Special Fields -->
+            <div id="specialFields" class="d-none mb-3">
+              <div class="mb-3">
+                <label class="form-label">Special Date</label>
+                <input
+                  type="date"
+                  class="form-control"
+                  id="specificDate"
+                  name="specific_date"
+                />
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Occasion</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="occasion"
+                  name="occasion"
+                  placeholder="Example: Diwali Special"
+                />
+              </div>
+            </div>
+
+            <!-- Meal Type -->
+            <div class="mb-3">
+              <label class="form-label">Meal Type</label>
+              <select
+                class="form-select"
+                id="mealType"
+                name="meal_type"
+                required
+              >
+                <option value="">-- Select Meal Type --</option>
+                <option value="Veg">Vegetarian Only</option>
+                <option value="Non-Veg">Non-Vegetarian Only</option>
+                <option value="Both">Both Vegetarian & Non-Vegetarian</option>
+              </select>
+            </div>
           </div>
 
-          <!-- Special Fields -->
-          <div id="specialFields" class="d-none mb-3">
-            <label class="form-label">Special Date</label>
-            <input
-              type="date"
-              class="form-control mb-2"
-              id="specificDate"
-              name="specific_date"
-            />
-            <label class="form-label">Occasion</label>
-            <input
-              type="text"
-              class="form-control"
-              id="occasion"
-              name="occasion"
-              placeholder="Example: Diwali Special"
-            />
+          <!-- Menu Items Section -->
+          <div class="form-section">
+            <h5 class="mb-3"><i class="fas fa-list-alt me-2"></i>Menu Items</h5>
+
+            <!-- BOTH -->
+            <div id="bothFields" class="d-none">
+              <div class="meal-section">
+                <div class="meal-title">
+                  <i class="fas fa-coffee"></i> Breakfast
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small">Vegetarian Breakfast</label>
+                  <input
+                    type="text"
+                    id="breakfastVeg"
+                    name="breakfast_veg"
+                    class="form-control"
+                    placeholder="Enter vegetarian breakfast items"
+                  />
+                </div>
+                <div>
+                  <label class="form-label small"
+                    >Non-Vegetarian Breakfast</label
+                  >
+                  <input
+                    type="text"
+                    id="breakfastNonveg"
+                    name="breakfast_nonveg"
+                    class="form-control"
+                    placeholder="Enter non-vegetarian breakfast items"
+                  />
+                </div>
+              </div>
+
+              <div class="meal-section">
+                <div class="meal-title">
+                  <i class="fas fa-utensils"></i> Lunch
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small">Vegetarian Lunch</label>
+                  <input
+                    type="text"
+                    id="lunchVeg"
+                    name="lunch_veg"
+                    class="form-control"
+                    placeholder="Enter vegetarian lunch items"
+                  />
+                </div>
+                <div>
+                  <label class="form-label small">Non-Vegetarian Lunch</label>
+                  <input
+                    type="text"
+                    id="lunchNonveg"
+                    name="lunch_nonveg"
+                    class="form-control"
+                    placeholder="Enter non-vegetarian lunch items"
+                  />
+                </div>
+              </div>
+
+              <div class="meal-section">
+                <div class="meal-title"><i class="fas fa-moon"></i> Dinner</div>
+                <div class="mb-2">
+                  <label class="form-label small">Vegetarian Dinner</label>
+                  <input
+                    type="text"
+                    id="dinnerVeg"
+                    name="dinner_veg"
+                    class="form-control"
+                    placeholder="Enter vegetarian dinner items"
+                  />
+                </div>
+                <div>
+                  <label class="form-label small">Non-Vegetarian Dinner</label>
+                  <input
+                    type="text"
+                    id="dinnerNonveg"
+                    name="dinner_nonveg"
+                    class="form-control"
+                    placeholder="Enter non-vegetarian dinner items"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- SINGLE TYPE -->
+            <div id="singleFields" class="d-none">
+              <div class="meal-section">
+                <div class="meal-title">
+                  <i class="fas fa-coffee"></i> Breakfast
+                </div>
+                <input
+                  type="text"
+                  id="breakfastSingle"
+                  name="breakfast_single"
+                  class="form-control"
+                  placeholder="Enter breakfast items"
+                />
+              </div>
+
+              <div class="meal-section">
+                <div class="meal-title">
+                  <i class="fas fa-utensils"></i> Lunch
+                </div>
+                <input
+                  type="text"
+                  id="lunchSingle"
+                  name="lunch_single"
+                  class="form-control"
+                  placeholder="Enter lunch items"
+                />
+              </div>
+
+              <div class="meal-section">
+                <div class="meal-title"><i class="fas fa-moon"></i> Dinner</div>
+                <input
+                  type="text"
+                  id="dinnerSingle"
+                  name="dinner_single"
+                  class="form-control"
+                  placeholder="Enter dinner items"
+                />
+              </div>
+            </div>
+
+            <!-- Sweets -->
+            <div class="meal-section">
+              <div class="meal-title">
+                <i class="fas fa-cookie-bite"></i> Sweets (Optional)
+              </div>
+              <input
+                type="text"
+                id="sweets"
+                name="sweets"
+                class="form-control"
+                placeholder="Enter sweet items"
+              />
+            </div>
           </div>
 
-          <!-- Meal Type -->
-          <div class="mb-3">
-            <label class="form-label">Meal Type</label>
-            <select class="form-select" id="mealType" name="meal_type" required>
-              <option value="">-- Select --</option>
-              <option value="Veg">Veg</option>
-              <option value="Non-Veg">Non-Veg</option>
-              <option value="Both">Both</option>
-            </select>
-          </div>
-
-          <!-- BOTH -->
-          <div id="bothFields" class="d-none">
-            <label class="fw-bold">Breakfast</label>
-            <input
-              type="text"
-              id="breakfastVeg"
-              name="breakfast_veg"
-              class="form-control mb-2"
-              placeholder="Veg Breakfast"
-            />
-            <input
-              type="text"
-              id="breakfastNonveg"
-              name="breakfast_nonveg"
-              class="form-control mb-3"
-              placeholder="Non-Veg Breakfast"
-            />
-
-            <label class="fw-bold">Lunch</label>
-            <input
-              type="text"
-              id="lunchVeg"
-              name="lunch_veg"
-              class="form-control mb-2"
-              placeholder="Veg Lunch"
-            />
-            <input
-              type="text"
-              id="lunchNonveg"
-              name="lunch_nonveg"
-              class="form-control mb-3"
-              placeholder="Non-Veg Lunch"
-            />
-
-            <label class="fw-bold">Dinner</label>
-            <input
-              type="text"
-              id="dinnerVeg"
-              name="dinner_veg"
-              class="form-control mb-2"
-              placeholder="Veg Dinner"
-            />
-            <input
-              type="text"
-              id="dinnerNonveg"
-              name="dinner_nonveg"
-              class="form-control mb-3"
-              placeholder="Non-Veg Dinner"
-            />
-          </div>
-
-          <!-- SINGLE TYPE -->
-          <div id="singleFields" class="d-none">
-            <label class="fw-bold">Breakfast</label>
-            <input
-              type="text"
-              id="breakfastSingle"
-              name="breakfast_single"
-              class="form-control mb-3"
-            />
-
-            <label class="fw-bold">Lunch</label>
-            <input
-              type="text"
-              id="lunchSingle"
-              name="lunch_single"
-              class="form-control mb-3"
-            />
-
-            <label class="fw-bold">Dinner</label>
-            <input
-              type="text"
-              id="dinnerSingle"
-              name="dinner_single"
-              class="form-control mb-3"
-            />
-          </div>
-
-          <!-- Sweets -->
-          <div class="mb-3">
-            <label class="form-label">Sweets (optional)</label>
-            <input type="text" id="sweets" name="sweets" class="form-control" />
-          </div>
-
-          <button type="submit" id="submitBtn" class="btn btn-primary w-100">
+          <button
+            type="submit"
+            id="submitBtn"
+            class="btn btn-primary w-100 py-2"
+          >
             <i class="fas fa-save me-1"></i> Save Menu
           </button>
 
           <button
             id="cancelEditBtn"
             type="button"
-            class="btn btn-secondary w-100 mt-2 d-none"
+            class="btn btn-outline-secondary w-100 mt-2 py-2 d-none"
           >
             Cancel Edit
           </button>
@@ -201,184 +463,262 @@ content %}
 
   <!-- RIGHT SIDE TABLES -->
   <div class="col-lg-8">
+    <!-- Menu Type Tabs -->
+    <div class="menu-type-tabs">
+      <button class="menu-type-tab active" data-tab="regular">
+        Regular Weekly Menu
+      </button>
+      <button class="menu-type-tab" data-tab="special">Special Menus</button>
+    </div>
+
     <!-- REGULAR -->
-    <div class="card mb-4">
-      <div class="card-header">
-        <i class="fas fa-calendar-week me-2"></i>Regular Weekly Menu
-      </div>
-      <div class="card-body table-responsive">
-        <table class="table table-bordered">
-          <thead>
-            <tr>
-              <th>Day</th>
-              <th>Meal Type</th>
-              <th>Menu</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for m in regular_menus %}
-            <tr>
-              <td>{{ m.day }}</td>
-              <td>{{ m.meal_type }}</td>
-              <td>
-                <strong>Breakfast:</strong><br />
-                {% if m.breakfast_veg %}<span class="text-success">Veg:</span>
-                {{ m.breakfast_veg }}<br />{% endif %} {% if m.breakfast_nonveg
-                %}<span class="text-danger">Non-Veg:</span> {{
-                m.breakfast_nonveg }}<br />{% endif %}
+    <div id="regular-tab" class="tab-content">
+      <div class="card menu-card">
+        <div class="card-header">
+          <i class="fas fa-calendar-week me-2"></i>Regular Weekly Menu
+        </div>
+        <div class="card-body table-responsive p-0">
+          <table class="table table-hover menu-table mb-0">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Meal Type</th>
+                <th>Menu</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in regular_menus %}
+              <tr>
+                <td class="fw-bold">{{ m.day }}</td>
+                <td>
+                  {% if m.meal_type == 'Veg' %}
+                  <span class="badge badge-veg">Vegetarian</span>
+                  {% elif m.meal_type == 'Non-Veg' %}
+                  <span class="badge badge-nonveg">Non-Vegetarian</span>
+                  {% else %}
+                  <span class="badge badge-both">Both</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="mb-2">
+                    <span class="fw-bold">Breakfast:</span>
+                    {% if m.breakfast_veg %}
+                    <div>
+                      <span class="veg-indicator">Veg:</span> {{ m.breakfast_veg
+                      }}
+                    </div>
+                    {% endif %} {% if m.breakfast_nonveg %}
+                    <div>
+                      <span class="nonveg-indicator">Non-Veg:</span> {{
+                      m.breakfast_nonveg }}
+                    </div>
+                    {% endif %}
+                  </div>
 
-                <strong>Lunch:</strong><br />
-                {% if m.lunch_veg %}<span class="text-success">Veg:</span> {{
-                m.lunch_veg }}<br />{% endif %} {% if m.lunch_nonveg %}<span
-                  class="text-danger"
-                  >Non-Veg:</span
-                >
-                {{ m.lunch_nonveg }}<br />{% endif %}
+                  <div class="mb-2">
+                    <span class="fw-bold">Lunch:</span>
+                    {% if m.lunch_veg %}
+                    <div>
+                      <span class="veg-indicator">Veg:</span> {{ m.lunch_veg }}
+                    </div>
+                    {% endif %} {% if m.lunch_nonveg %}
+                    <div>
+                      <span class="nonveg-indicator">Non-Veg:</span> {{
+                      m.lunch_nonveg }}
+                    </div>
+                    {% endif %}
+                  </div>
 
-                <strong>Dinner:</strong><br />
-                {% if m.dinner_veg %}<span class="text-success">Veg:</span> {{
-                m.dinner_veg }}<br />{% endif %} {% if m.dinner_nonveg %}<span
-                  class="text-danger"
-                  >Non-Veg:</span
-                >
-                {{ m.dinner_nonveg }}<br />{% endif %} {% if m.sweets %}<strong
-                  >Sweets:</strong
-                >
-                {{ m.sweets }}{% endif %}
-              </td>
-              <td>
-                <button
-                  class="btn btn-sm btn-outline-primary btn-edit"
-                  data-id="{{ m.menu_id }}"
-                  data-type="regular"
-                  data-day="{{ m.day }}"
-                  data-meal="{{ m.meal_type }}"
-                  data-bveg="{{ m.breakfast_veg }}"
-                  data-bnonveg="{{ m.breakfast_nonveg }}"
-                  data-lveg="{{ m.lunch_veg }}"
-                  data-lnonveg="{{ m.lunch_nonveg }}"
-                  data-dveg="{{ m.dinner_veg }}"
-                  data-dnonveg="{{ m.dinner_nonveg }}"
-                  data-sweets="{{ m.sweets }}"
-                >
-                  <i class="fas fa-edit"></i>
-                </button>
+                  <div class="mb-2">
+                    <span class="fw-bold">Dinner:</span>
+                    {% if m.dinner_veg %}
+                    <div>
+                      <span class="veg-indicator">Veg:</span> {{ m.dinner_veg }}
+                    </div>
+                    {% endif %} {% if m.dinner_nonveg %}
+                    <div>
+                      <span class="nonveg-indicator">Non-Veg:</span> {{
+                      m.dinner_nonveg }}
+                    </div>
+                    {% endif %}
+                  </div>
 
-                <form
-                  action="{{ url_for('delete_menu', owner_mobile=owner_mobile, menu_id=m.menu_id) }}"
-                  method="POST"
-                  style="display: inline-block"
-                >
-                  <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="{{ csrf_token() }}"
-                  />
-                  <button
-                    class="btn btn-sm btn-danger"
-                    onclick="return confirm('Delete this?')"
-                  >
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+                  {% if m.sweets %}
+                  <div><span class="fw-bold">Sweets:</span> {{ m.sweets }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button
+                      class="btn btn-sm btn-edit btn-edit-regular"
+                      data-id="{{ m.menu_id }}"
+                      data-type="regular"
+                      data-day="{{ m.day }}"
+                      data-meal="{{ m.meal_type }}"
+                      data-bveg="{{ m.breakfast_veg }}"
+                      data-bnonveg="{{ m.breakfast_nonveg }}"
+                      data-lveg="{{ m.lunch_veg }}"
+                      data-lnonveg="{{ m.lunch_nonveg }}"
+                      data-dveg="{{ m.dinner_veg }}"
+                      data-dnonveg="{{ m.dinner_nonveg }}"
+                      data-sweets="{{ m.sweets }}"
+                    >
+                      <i class="fas fa-edit me-1"></i> Edit
+                    </button>
+
+                    <form
+                      action="{{ url_for('delete_menu', owner_mobile=owner_mobile, menu_id=m.menu_id) }}"
+                      method="POST"
+                      style="display: inline-block"
+                    >
+                      <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                      />
+                      <button
+                        class="btn btn-sm btn-outline-danger"
+                        onclick="return confirm('Are you sure you want to delete this menu?')"
+                      >
+                        <i class="fas fa-trash me-1"></i> Delete
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- SPECIAL ONLY (NO UPCOMING) -->
-    <div class="card">
-      <div class="card-header">
-        <i class="fas fa-star me-2"></i>Special Menus
-      </div>
-      <div class="card-body table-responsive">
-        <table class="table table-bordered">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Occasion</th>
-              <th>Meal Type</th>
-              <th>Menu</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for m in special_menus %}
-            <tr>
-              <td>{{ m.specific_date.strftime("%d-%m-%Y") }}</td>
-              <td>{{ m.occasion }}</td>
-              <td>{{ m.meal_type }}</td>
-              <td>
-                <strong>Breakfast:</strong><br />
-                {% if m.breakfast_veg %}<span class="text-success">Veg:</span>
-                {{ m.breakfast_veg }}<br />{% endif %} {% if m.breakfast_nonveg
-                %}<span class="text-danger">Non-Veg:</span> {{
-                m.breakfast_nonveg }}<br />{% endif %}
+    <!-- SPECIAL -->
+    <div id="special-tab" class="tab-content d-none">
+      <div class="card menu-card">
+        <div class="card-header">
+          <i class="fas fa-star me-2"></i>Special Menus
+        </div>
+        <div class="card-body table-responsive p-0">
+          <table class="table table-hover menu-table mb-0">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Occasion</th>
+                <th>Meal Type</th>
+                <th>Menu</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in special_menus %}
+              <tr>
+                <td class="fw-bold">
+                  {{ m.specific_date.strftime("%d-%m-%Y") }}
+                </td>
+                <td>{{ m.occasion }}</td>
+                <td>
+                  {% if m.meal_type == 'Veg' %}
+                  <span class="badge badge-veg">Vegetarian</span>
+                  {% elif m.meal_type == 'Non-Veg' %}
+                  <span class="badge badge-nonveg">Non-Vegetarian</span>
+                  {% else %}
+                  <span class="badge badge-both">Both</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="mb-2">
+                    <span class="fw-bold">Breakfast:</span>
+                    {% if m.breakfast_veg %}
+                    <div>
+                      <span class="veg-indicator">Veg:</span> {{ m.breakfast_veg
+                      }}
+                    </div>
+                    {% endif %} {% if m.breakfast_nonveg %}
+                    <div>
+                      <span class="nonveg-indicator">Non-Veg:</span> {{
+                      m.breakfast_nonveg }}
+                    </div>
+                    {% endif %}
+                  </div>
 
-                <strong>Lunch:</strong><br />
-                {% if m.lunch_veg %}<span class="text-success">Veg:</span> {{
-                m.lunch_veg }}<br />{% endif %} {% if m.lunch_nonveg %}<span
-                  class="text-danger"
-                  >Non-Veg:</span
-                >
-                {{ m.lunch_nonveg }}<br />{% endif %}
+                  <div class="mb-2">
+                    <span class="fw-bold">Lunch:</span>
+                    {% if m.lunch_veg %}
+                    <div>
+                      <span class="veg-indicator">Veg:</span> {{ m.lunch_veg }}
+                    </div>
+                    {% endif %} {% if m.lunch_nonveg %}
+                    <div>
+                      <span class="nonveg-indicator">Non-Veg:</span> {{
+                      m.lunch_nonveg }}
+                    </div>
+                    {% endif %}
+                  </div>
 
-                <strong>Dinner:</strong><br />
-                {% if m.dinner_veg %}<span class="text-success">Veg:</span> {{
-                m.dinner_veg }}<br />{% endif %} {% if m.dinner_nonveg %}<span
-                  class="text-danger"
-                  >Non-Veg:</span
-                >
-                {{ m.dinner_nonveg }}<br />{% endif %} {% if m.sweets %}<strong
-                  >Sweets:</strong
-                >
-                {{ m.sweets }}{% endif %}
-              </td>
-              <td>
-                <button
-                  class="btn btn-sm btn-outline-primary btn-edit"
-                  data-id="{{ m.menu_id }}"
-                  data-type="special"
-                  data-date="{{ m.specific_date.isoformat() }}"
-                  data-occasion="{{ m.occasion }}"
-                  data-meal="{{ m.meal_type }}"
-                  data-bveg="{{ m.breakfast_veg }}"
-                  data-bnonveg="{{ m.breakfast_nonveg }}"
-                  data-lveg="{{ m.lunch_veg }}"
-                  data-lnonveg="{{ m.lunch_nonveg }}"
-                  data-dveg="{{ m.dinner_veg }}"
-                  data-dnonveg="{{ m.dinner_nonveg }}"
-                  data-sweets="{{ m.sweets }}"
-                >
-                  <i class="fas fa-edit"></i>
-                </button>
+                  <div class="mb-2">
+                    <span class="fw-bold">Dinner:</span>
+                    {% if m.dinner_veg %}
+                    <div>
+                      <span class="veg-indicator">Veg:</span> {{ m.dinner_veg }}
+                    </div>
+                    {% endif %} {% if m.dinner_nonveg %}
+                    <div>
+                      <span class="nonveg-indicator">Non-Veg:</span> {{
+                      m.dinner_nonveg }}
+                    </div>
+                    {% endif %}
+                  </div>
 
-                <form
-                  action="{{ url_for('delete_menu', owner_mobile=owner_mobile, menu_id=m.menu_id) }}"
-                  method="POST"
-                  style="display: inline-block"
-                >
-                  <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="{{ csrf_token() }}"
-                  />
-                  <button
-                    class="btn btn-sm btn-danger"
-                    onclick="return confirm('Delete this?')"
-                  >
-                    <i class="fas fa-trash"></i>
-                  </button>
-                </form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+                  {% if m.sweets %}
+                  <div><span class="fw-bold">Sweets:</span> {{ m.sweets }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button
+                      class="btn btn-sm btn-edit btn-edit-special"
+                      data-id="{{ m.menu_id }}"
+                      data-type="special"
+                      data-date="{{ m.specific_date.isoformat() }}"
+                      data-occasion="{{ m.occasion }}"
+                      data-meal="{{ m.meal_type }}"
+                      data-bveg="{{ m.breakfast_veg }}"
+                      data-bnonveg="{{ m.breakfast_nonveg }}"
+                      data-lveg="{{ m.lunch_veg }}"
+                      data-lnonveg="{{ m.lunch_nonveg }}"
+                      data-dveg="{{ m.dinner_veg }}"
+                      data-dnonveg="{{ m.dinner_nonveg }}"
+                      data-sweets="{{ m.sweets }}"
+                    >
+                      <i class="fas fa-edit me-1"></i> Edit
+                    </button>
+
+                    <form
+                      action="{{ url_for('delete_menu', owner_mobile=owner_mobile, menu_id=m.menu_id) }}"
+                      method="POST"
+                      style="display: inline-block"
+                    >
+                      <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                      />
+                      <button
+                        class="btn btn-sm btn-outline-danger"
+                        onclick="return confirm('Are you sure you want to delete this menu?')"
+                      >
+                        <i class="fas fa-trash me-1"></i> Delete
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -400,10 +740,29 @@ content %}
 
     const weekdayCheckboxes = document.querySelectorAll(".weekday-checkbox");
 
+    // Tab functionality
+    const menuTypeTabs = document.querySelectorAll(".menu-type-tab");
+    const tabContents = document.querySelectorAll(".tab-content");
+
+    menuTypeTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const tabId = tab.getAttribute("data-tab");
+
+        // Update active tab
+        menuTypeTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+
+        // Show corresponding content
+        tabContents.forEach((content) => content.classList.add("d-none"));
+        document.getElementById(`${tabId}-tab`).classList.remove("d-none");
+      });
+    });
+
     function resetForm() {
       document.getElementById("menuForm").reset();
       menuIdInput.value = "";
-      formTitle.innerHTML = "<i class='fas fa-plus-circle me-2'></i>Add Menu";
+      formTitle.innerHTML =
+        "<i class='fas fa-plus-circle me-2'></i>Add New Menu";
       submitBtn.innerHTML = "<i class='fas fa-save me-1'></i>Save Menu";
       cancelEditBtn.classList.add("d-none");
       menuType.classList.remove("disabled-select");
@@ -434,7 +793,8 @@ content %}
 
     cancelEditBtn.addEventListener("click", resetForm);
 
-    document.querySelectorAll(".btn-edit").forEach((btn) => {
+    // Edit buttons for regular menus
+    document.querySelectorAll(".btn-edit-regular").forEach((btn) => {
       btn.addEventListener("click", function () {
         resetForm();
 
@@ -462,7 +822,59 @@ content %}
         }
 
         mealType.value = data.meal;
+        mealType.dispatchEvent(new Event("change"));
 
+        if (data.meal === "Both") {
+          document.getElementById("breakfastVeg").value = data.bveg || "";
+          document.getElementById("breakfastNonveg").value = data.bnonveg || "";
+          document.getElementById("lunchVeg").value = data.lveg || "";
+          document.getElementById("lunchNonveg").value = data.lnonveg || "";
+          document.getElementById("dinnerVeg").value = data.dveg || "";
+          document.getElementById("dinnerNonveg").value = data.dnonveg || "";
+        } else {
+          document.getElementById("breakfastSingle").value =
+            data.bveg || data.bnonveg || "";
+          document.getElementById("lunchSingle").value =
+            data.lveg || data.lnonveg || "";
+          document.getElementById("dinnerSingle").value =
+            data.dveg || data.dnonveg || "";
+        }
+
+        document.getElementById("sweets").value = data.sweets || "";
+
+        window.scrollTo({ top: 120, behavior: "smooth" });
+      });
+    });
+
+    // Edit buttons for special menus
+    document.querySelectorAll(".btn-edit-special").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        resetForm();
+
+        const data = this.dataset;
+        menuIdInput.value = data.id;
+        formTitle.innerHTML = "<i class='fas fa-edit me-2'></i>Edit Menu";
+        submitBtn.innerHTML = "<i class='fas fa-save me-1'></i>Update Menu";
+        cancelEditBtn.classList.remove("d-none");
+
+        // Menu type
+        menuType.value = data.type;
+        menuType.classList.add("disabled-select");
+
+        if (data.type === "regular") {
+          regularDays.classList.remove("d-none");
+          weekdayCheckboxes.forEach(
+            (cb) => (cb.checked = cb.value === data.day)
+          );
+        }
+
+        if (data.type === "special") {
+          specialFields.classList.remove("d-none");
+          document.getElementById("specificDate").value = data.date;
+          document.getElementById("occasion").value = data.occasion;
+        }
+
+        mealType.value = data.meal;
         mealType.dispatchEvent(new Event("change"));
 
         if (data.meal === "Both") {
