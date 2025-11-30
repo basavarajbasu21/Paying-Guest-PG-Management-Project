@@ -2448,7 +2448,7 @@ def get_payment_statistics(pg_id, period='month', year=None, month=None, for_exp
         logger.error(f"Payment statistics error: {str(e)}")
         return {}
 
-def get_all_payments_data(pg_id, period='all', year=None, month=None):
+def get_all_payments_data(pg_id, period, year, month, export=False, **kwargs):
     """Get comprehensive payments data"""
     try:
         logger.info(f"Getting payments data for PG {pg_id}")

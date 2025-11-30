@@ -539,21 +539,30 @@ $(document).ready(function() {
         }
     });
 
-    // Export functionality
-    $('#exportBtn').click(function() {
-        const period = $('#period').val();
-        const year = $('#year').val();
-        const month = $('#month').val();
-        
-        $('#loadingModal').modal('show');
-        
-        const url = `{{ url_for('export_payments', owner_mobile=owner_mobile) }}?period=${period}&year=${year}&month=${month}`;
-        window.location.href = url;
-        
-        setTimeout(() => {
-            $('#loadingModal').modal('hide');
-        }, 2000);
-    });
+    // ---- FIXED Export Functionality ----
+$('#exportBtn').off('click').on('click', function () {
+    const period = $('#period').val();
+    const year = $('#year').val();
+    const month = $('#month').val();
+
+    const url = `{{ url_for('export_payments', owner_mobile=pg.owner_mobile) }}?period=${period}&year=${year}&month=${month}`;
+
+
+    // Show loading modal
+    $('#loadingModal').modal('show');
+
+    // Force direct download (browser-safe)
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Hide loader after 1 second
+    setTimeout(() => $('#loadingModal').modal('hide'), 1000);
+});
+
 
     // Initialize pagination for tables with data
     function initializePagination(tableBodyId, itemsPerPage = 10) {
