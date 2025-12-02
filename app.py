@@ -35,6 +35,8 @@ import pandas as pd
 from collections import defaultdict
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from dateutil import parser as dateutil_parser
+from twilio.rest import Client
+
 
 
 
@@ -725,112 +727,194 @@ def index():
     
     try:
         pgs = PGList.query.filter_by(owner_mobile=session['owner_mobile']).all()
-        if pgs:
-            pg = pgs[0]
+        if not pgs:
+            return render_template('index.html', pgs=pgs)
 
-            # ✅ Collect PG images dynamically from folder
-            pg_images = []
-            if pg.pg_images_folder and os.path.exists(pg.pg_images_folder):
-                for file_name in os.listdir(pg.pg_images_folder):
-                    if file_name.lower().endswith(('.jpg', '.jpeg', '.png')):
-                        rel_path = os.path.relpath(
-                            os.path.join(pg.pg_images_folder, file_name),
-                            start=os.path.join(app.root_path, 'static')
-                        )
-                        pg_images.append(rel_path.replace("\\", "/"))
+        pg = pgs[0]
 
-            # Fetch rooms and organize by floor
-            rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
-            rooms_by_floor = {}
-            resident_details = {}
-            total_rooms = 0
-            total_available_beds = 0
-            total_occupied_beds = 0
+        # ---------------------------------------------------------
+        # 1️⃣  PERIOD FILTERS (same as Business Report)
+        # ---------------------------------------------------------
+        period = request.args.get('period', 'year')   # month / year / all
+        year = request.args.get('year', datetime.now().year, type=int)
+        month = request.args.get('month', datetime.now().month, type=int)
 
-            for room in rooms:
-                floor = room.floor_no
-                if floor not in rooms_by_floor:
-                    rooms_by_floor[floor] = []
-                rooms_by_floor[floor].append(room)
-                total_rooms += 1
-                total_available_beds += room.available_beds
-                total_occupied_beds += (room.total_beds - room.available_beds)
+        today = datetime.now().date()
+        start_date = None
+        end_date = None
 
-                residents = Residents.query.filter(
-                    Residents.bed_id.in_(
-                        db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
+        if period == 'month' and year and month:
+            start_date = date(int(year), int(month), 1)
+            end_date = (start_date + relativedelta(months=1)) - timedelta(days=1)
+
+        elif period == 'year' and year:
+            start_date = date(int(year), 1, 1)
+            end_date = date(int(year), 12, 31)
+        # else: 'all' → NO DATE FILTER
+
+        # ---------------------------------------------------------
+        # 2️⃣  PAYMENT STATISTICS (same helper as report)
+        # ---------------------------------------------------------
+        stats = get_payment_statistics(pg.pg_id, period, year, month, for_export=True)
+
+        total_rent_collected = float(stats.get('total_rent_collected', 0) or 0)
+        total_security_deposit = float(stats.get('total_security_deposit', 0) or 0)
+        total_advance_deposit = float(stats.get('total_advance_deposit', 0) or 0)
+
+        # ---------------------------------------------------------
+        # 3️⃣  EXPENSES (same logic as report)
+        # ---------------------------------------------------------
+        expenses_query = db.session.query(func.sum(Expenses.amount)).filter(
+            Expenses.pg_id == pg.pg_id
+        )
+
+        if start_date and end_date:
+            expenses_query = expenses_query.filter(Expenses.date.between(start_date, end_date))
+
+        total_expenses = float(expenses_query.scalar() or 0)
+
+        # ---------------------------------------------------------
+        # 4️⃣  PROFIT (same logic)
+        # ---------------------------------------------------------
+        profit = total_rent_collected - total_expenses
+
+        financial_overview = {
+            "revenue": total_rent_collected,
+            "expenses": total_expenses,
+            "profit": profit
+        }
+
+        # ---------------------------------------------------------
+        # 5️⃣  PG IMAGES
+        # ---------------------------------------------------------
+        pg_images = []
+        if pg.pg_images_folder and os.path.exists(pg.pg_images_folder):
+            for file_name in os.listdir(pg.pg_images_folder):
+                if file_name.lower().endswith(('.jpg', '.jpeg', '.png')):
+                    rel_path = os.path.relpath(
+                        os.path.join(pg.pg_images_folder, file_name),
+                        start=os.path.join(app.root_path, 'static')
                     )
-                ).all()
-                resident_details[(floor, room.room_no)] = residents
+                    pg_images.append(rel_path.replace("\\", "/"))
 
-            # Financials
-            financials = OwnerFinancials.query.filter_by(pg_id=pg.pg_id).all()
+        # ---------------------------------------------------------
+        # 6️⃣  ROOM / BED DETAILS
+        # ---------------------------------------------------------
+        rooms = PGRooms.query.filter_by(pg_id=pg.pg_id).all()
+        rooms_by_floor = {}
+        resident_details = {}
 
-            # Monthly payments
-            payments = Payments.query.filter_by(pg_id=pg.pg_id).all()
-            monthly_payments = {}
-            for payment in payments:
-                payment_date = parser.parse(str(payment.payment_date)).date()
-                month_key = f"{payment_date.year}-{payment_date.month}"
-                if month_key not in monthly_payments:
-                    monthly_payments[month_key] = {
-                        'month_name': month_name[payment_date.month],
-                        'year': payment_date.year,
-                        'month': payment_date.month,
-                        'total': 0.0
-                    }
-                monthly_payments[month_key]['total'] += float(payment.amount)
+        total_rooms = 0
+        total_available_beds = 0
+        total_occupied_beds = 0
 
-            monthly_payments = {
-                k: v for k, v in sorted(
-                    monthly_payments.items(),
-                    key=lambda x: (x[1]['year'], x[1]['month']),
-                    reverse=True
+        for room in rooms:
+            floor = room.floor_no
+            if floor not in rooms_by_floor:
+                rooms_by_floor[floor] = []
+
+            rooms_by_floor[floor].append(room)
+
+            total_rooms += 1
+            total_available_beds += room.available_beds
+            total_occupied_beds += (room.total_beds - room.available_beds)
+
+            # residents in room
+            residents = Residents.query.filter(
+                Residents.bed_id.in_(
+                    db.session.query(Beds.bed_id).filter(Beds.room_id == room.room_id)
                 )
-            }
+            ).all()
 
-            # Pending payments
-            today = date.today()
-            residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
-            pending_payments = {'total': 0.0, 'residents': []}
-            for resident in residents:
-                if not resident.is_rent_paid_this_month:
-                    is_overdue = False
-                    if resident.next_rent_due_date:
-                        try:
-                            due_date = parser.parse(str(resident.next_rent_due_date)).date()
-                            if due_date < today:
-                                is_overdue = True
-                        except ValueError:
-                            logger.warning(f"Invalid due date for resident {resident.resident_id}")
-                    room = PGRooms.query.filter_by(room_id=resident.bed.room_id).first() if resident.bed else None
-                    pending_payments['residents'].append({
-                        'name': resident.name,
-                        'rent_amount': resident.rent_amount,
-                        'room_no': room.room_no if room else 'N/A',
-                        'is_overdue': is_overdue
-                    })
-                    pending_payments['total'] += float(resident.rent_amount)
+            resident_details[(floor, room.room_no)] = residents
 
-            return render_template(
-                'index.html',
-                pgs=pgs,
-                financials=financials,
-                rooms_by_floor=rooms_by_floor,
-                resident_details=resident_details,
-                monthly_payments=monthly_payments,
-                pending_payments=pending_payments,
-                pg_images=pg_images,  # ✅ pass new pg_images list
-                total_rooms=total_rooms,
-                total_available_beds=total_available_beds,
-                total_occupied_beds=total_occupied_beds
+        # ---------------------------------------------------------
+        # 7️⃣  MONTHLY PAYMENTS (not period-filtered – dashboard logic)
+        # ---------------------------------------------------------
+        payments = Payments.query.filter_by(pg_id=pg.pg_id).all()
+        monthly_payments = {}
+
+        for payment in payments:
+            payment_date = parser.parse(str(payment.payment_date)).date()
+            month_key = f"{payment_date.year}-{payment_date.month}"
+
+            if month_key not in monthly_payments:
+                monthly_payments[month_key] = {
+                    'month_name': month_name[payment_date.month],
+                    'year': payment_date.year,
+                    'month': payment_date.month,
+                    'total': 0.0
+                }
+
+            monthly_payments[month_key]['total'] += float(payment.amount)
+
+        # sort by date desc
+        monthly_payments = {
+            k: v for k, v in sorted(
+                monthly_payments.items(),
+                key=lambda x: (x[1]['year'], x[1]['month']),
+                reverse=True
             )
-        return render_template('index.html', pgs=pgs)
+        }
+
+        # ---------------------------------------------------------
+        # 8️⃣ PENDING PAYMENTS
+        # ---------------------------------------------------------
+        today = date.today()
+        residents = Residents.query.filter_by(pg_id=pg.pg_id).all()
+
+        pending_payments = {'total': 0.0, 'residents': []}
+
+        for resident in residents:
+            if not resident.is_rent_paid_this_month:
+                is_overdue = False
+
+                if resident.next_rent_due_date:
+                    try:
+                        due_date = parser.parse(str(resident.next_rent_due_date)).date()
+                        if due_date < today:
+                            is_overdue = True
+                    except ValueError:
+                        logger.warning(f"Invalid due date for resident {resident.resident_id}")
+
+                room = PGRooms.query.filter_by(room_id=resident.bed.room_id).first() if resident.bed else None
+                
+                pending_payments['residents'].append({
+                    'name': resident.name,
+                    'rent_amount': resident.rent_amount,
+                    'room_no': room.room_no if room else 'N/A',
+                    'is_overdue': is_overdue
+                })
+
+                pending_payments['total'] += float(resident.rent_amount)
+
+        # ---------------------------------------------------------
+        # 9️⃣ RENDER DASHBOARD
+        # ---------------------------------------------------------
+        return render_template(
+            'index.html',
+            pgs=pgs,
+            financial_overview=financial_overview,
+            rooms_by_floor=rooms_by_floor,
+            resident_details=resident_details,
+            monthly_payments=monthly_payments,
+            pending_payments=pending_payments,
+            pg_images=pg_images,
+            total_rooms=total_rooms,
+            total_available_beds=total_available_beds,
+            total_occupied_beds=total_occupied_beds,
+            period=period,
+            year=year,
+            month=month,
+            today=today,
+            month_name=month_name 
+        )
 
     except Exception as e:
-        logger.error(f"Index error: {str(e)}")
-        flash('Error loading PG listings.', 'danger')
+        logger.error(f"Dashboard error: {str(e)}", exc_info=True)
+        flash('Error loading Dashboard.', 'danger')
         return redirect(url_for('login'))
+
 
 @app.route('/pg/<owner_mobile>', methods=['GET', 'POST'])
 def pg_details(owner_mobile):
@@ -2059,6 +2143,7 @@ def payments(owner_mobile):
         return render_template(
             'payments.html',
             pg=pg,
+            owner_mobile=owner_mobile, 
             stats=stats,
             payments_data=payments_data,
             period=period,
@@ -3433,7 +3518,25 @@ def dashboard(owner_mobile):
         if not pg:
             flash('PG not found.', 'danger')
             return "PG not found", 404
-        financials = OwnerFinancials.query.filter_by(pg_id=pg.pg_id).all()
+        # --- Calculate Revenue ---
+        total_revenue = db.session.query(func.sum(Payments.amount)).filter(
+            Payments.pg_id == pg.pg_id,
+            Payments.payment_type == "rent"
+        ).scalar() or 0.0
+
+        # --- Calculate Expenses ---
+        total_expenses = db.session.query(func.sum(Expenses.amount)).filter(
+            Expenses.pg_id == pg.pg_id
+        ).scalar() or 0.0
+
+        # --- Profit ---
+        profit_loss = total_revenue - total_expenses
+
+        financials = [{
+            "revenue": float(total_revenue),
+            "spent_amount": float(total_expenses),
+            "profit_loss": float(profit_loss)
+        }]
         return render_template('dashboard.html', owner_mobile=owner_mobile, financials=financials)
     except Exception as e:
         logger.error(f"Dashboard error: {str(e)}")
@@ -4504,69 +4607,104 @@ def save_notification_attachment(file, pg):
 
 
 def send_email_notification(recipient_email, subject, body, attachment_path=None):
-    """Use Flask-Mail to send email; SMS/WhatsApp are stubs."""
     if not recipient_email:
         return
 
     try:
-        msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[recipient_email])
+        msg = Message(
+            subject,
+            sender=app.config['MAIL_USERNAME'],
+            recipients=[recipient_email]
+        )
         msg.body = body
 
-        # attach file if exists & reachable under static/
         if attachment_path:
             abs_path = os.path.join(app.root_path, 'static', attachment_path)
             if os.path.exists(abs_path):
                 with open(abs_path, 'rb') as f:
-                    data = f.read()
-                filename = os.path.basename(abs_path)
-                msg.attach(filename=filename, content_type='application/octet-stream', data=data)
+                    msg.attach(
+                        filename=os.path.basename(abs_path),
+                        content_type='application/octet-stream',
+                        data=f.read()
+                    )
 
         mail.send(msg)
-        logger.info(f"Email notification sent to {recipient_email}")
-    except Exception as e:
-        logger.error(f"Email notification error: {str(e)}")
+        logger.info(f"Email sent → {recipient_email}")
 
+    except Exception as e:
+        logger.error(f"Email send error: {str(e)}")
 
 def send_sms_notification(phone, body):
-    """Stub for SMS. Integrate with real SMS provider (e.g. Twilio) here."""
     if not phone:
         return
-    logger.info(f"[SMS STUB] To {phone}: {body}")
-    # TODO: integrate actual SMS API
+
+    try:
+        client = Client(app.config['TWILIO_SID'], app.config['TWILIO_AUTH'])
+        client.messages.create(
+            body=body,
+            from_=app.config['TWILIO_SMS_NUMBER'],
+            to=f"+91{phone}"   # India format
+        )
+        logger.info(f"SMS sent → {phone}")
+
+    except Exception as e:
+        logger.error(f"SMS error: {str(e)}")
 
 
 def send_whatsapp_notification(phone, body):
-    """Stub for WhatsApp. Integrate with real WhatsApp API here."""
     if not phone:
         return
-    logger.info(f"[WhatsApp STUB] To {phone}: {body}")
-    # TODO: integrate actual WhatsApp API
 
+    try:
+        url = f"https://graph.facebook.com/v18.0/{app.config['WHATSAPP_PHONE_ID']}/messages"
+        headers = {
+            "Authorization": f"Bearer {app.config['WHATSAPP_TOKEN']}",
+            "Content-Type": "application/json"
+        }
+
+        data = {
+            "messaging_product": "whatsapp",
+            "to": f"91{phone}",
+            "type": "text",
+            "text": {"body": body}
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        logger.info(f"WhatsApp sent → {phone}, API Response: {response.text}")
+
+    except Exception as e:
+        logger.error(f"WhatsApp error: {str(e)}")
 
 def dispatch_notification_to_resident(pg, resident, notification, settings):
-    """
-    Actually send notification to resident (email / sms / whatsapp) based
-    on settings and selected channels.
-    """
     channels = (notification.channel or 'in_app').split(',')
 
-    # In-app is just DB record, already done.
-    # Email
+    # EMAIL
     if 'email' in channels and settings.email_enabled:
-        send_email_notification(
-            resident.email,
-            notification.title,
-            notification.message,
-            attachment_path=notification.attachment_path
-        )
+        try:
+            send_email_notification(
+                recipient_email=resident.email,
+                subject=notification.title,
+                body=notification.message,
+                attachment_path=notification.attachment_path
+            )
+        except Exception as e:
+            logger.error(f"Email notify error: {str(e)}")
 
     # SMS
     if 'sms' in channels and settings.sms_enabled:
-        send_sms_notification(resident.contact_no, notification.message)
+        try:
+            send_sms_notification(resident.contact_no, notification.message)
+        except Exception as e:
+            logger.error(f"SMS notify error: {str(e)}")
 
-    # WhatsApp
+    # WHATSAPP
     if 'whatsapp' in channels and settings.whatsapp_enabled:
-        send_whatsapp_notification(resident.contact_no, notification.message)
+        try:
+            send_whatsapp_notification(resident.contact_no, notification.message)
+        except Exception as e:
+            logger.error(f"WhatsApp notify error: {str(e)}")
+
+
 
 @app.route('/pg/<owner_mobile>/communications', methods=['GET', 'POST'])
 def communications(owner_mobile):

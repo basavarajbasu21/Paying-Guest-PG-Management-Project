@@ -3,7 +3,27 @@
 {% block title %}Payments Management - {{ pg.pg_name }}{% endblock %}
 
 {% block content %}
+
+<style>
+    /* Stat row becomes a true flex row */
+.stats-row {
+    display: flex;
+    flex-wrap: wrap !important;   /* Stop going to next line */
+    justify-content: space-between;
+    gap: auto;
+}
+
+/* Each card auto-adjusts width but stays on same row */
+.stats-row .stat-card {
+    flex: 1;                        /* Equal width cards */
+    min-width: 180px;               /* Prevent too-small cards */
+    white-space: nowrap;            /* Prevent number wrapping */
+}
+
+</style>
+
 <div class="container-fluid">
+    
     <!-- Debug Info (remove in production) -->
     <div class="alert alert-info d-none">
         <strong>Debug Info:</strong><br>
@@ -67,7 +87,7 @@
     </div>
 
     <!-- Payment Statistics -->
-    <div class="row mb-4">
+    <div class="row mb-4 stats-row">
         <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
             <div class="card stat-card h-100">
                 <div class="card-body text-center">
@@ -214,7 +234,7 @@
                                             <span class="badge bg-success">Paid</span>
                                         </td>
                                         <td>
-                                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=payment.resident_id) }}" 
+                                            <a href="{{ url_for('resident_details', owner_mobile=owner_mobile, resident_id=payment.resident_id) }}"
                                                class="btn btn-sm btn-outline-primary">
                                                 <i class="fas fa-eye"></i> View
                                             </a>

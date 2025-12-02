@@ -12,3 +12,11 @@ class Config:
     MAIL_USERNAME = 'basavarajmagadum548@gmail.com'  # Replace with your email
     MAIL_PASSWORD = 'pkzk alju mppn ywbm'  # Replace with your email password or app-specific password
 
+# Twilio (SMS + WhatsApp optional)
+TWILIO_SID = 'ACxxxxxxxxxxxxxxxxxxxx'
+TWILIO_AUTH = 'your_twilio_auth_token'
+TWILIO_SMS_NUMBER = '+1xxxxxxxxxx'  # Your Twilio SMS number
+
+# WhatsApp Cloud API (Meta)
+WHATSAPP_TOKEN = 'EAAGxxxxxxxxxxxxxxxx'
+WHATSAPP_PHONE_ID = '123456789012345'   # from Meta dashboard

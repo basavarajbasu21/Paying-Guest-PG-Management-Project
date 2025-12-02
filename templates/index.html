@@ -3,7 +3,10 @@
 <div class="container-fluid dashboard-container">
   <!-- Header Section -->
   <div class="dashboard-header mb-4">
+
+
     <div class="d-flex justify-content-between align-items-center">
+
       <div>
         <h1 class="dashboard-title">
           <i class="fas fa-tachometer-alt me-2"></i>Dashboard
@@ -12,23 +15,7 @@
           {{ pg.pg_name if pg else 'Overview' }} - Welcome back!
         </p>
       </div>
-      <div class="header-actions">
-        <div class="btn-group">
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-primary dropdown-toggle"
-            data-bs-toggle="dropdown"
-          >
-            <i class="fas fa-calendar-alt me-1"></i> This Month
-          </button>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="#">This Week</a></li>
-            <li><a class="dropdown-item" href="#">This Month</a></li>
-            <li><a class="dropdown-item" href="#">This Quarter</a></li>
-            <li><a class="dropdown-item" href="#">This Year</a></li>
-          </ul>
-        </div>
-      </div>
+      
     </div>
   </div>
 
@@ -204,50 +191,84 @@
           <h5 class="mb-0">
             <i class="fas fa-chart-pie me-2"></i>Financial Summary
           </h5>
+          <a
+            href="{{ url_for('business_report', owner_mobile=pg.owner_mobile) }}"
+            class="btn btn-sm btn-outline-primary position-absolute top-0 end-0 m-3"
+          >
+            <i class="fas fa-chart-pie me-1"></i>Financial Report
+          </a>
+          <!-- PERIOD FILTER BAR (Paste this block) -->
+          <div class="mt-3" align-item="right">
+            <form method="GET" class="dashboard-filter-form d-flex gap-3 mb-3">
+
+                <!-- Period Dropdown -->
+                <select name="period" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                    <option value="month" {{ 'selected' if period == 'month' else '' }}>This Month </option>
+                    <option value="year" {{ 'selected' if period == 'year' else '' }}>This Year </option>
+                    <option value="all"  {{ 'selected' if period == 'all'  else '' }}>All Time </option>
+                </select>
+
+                {% if period != 'all' %}
+                <!-- Year -->
+                <select name="year" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                    {% for y in range(today.year, today.year - 6, -1) %}
+                    <option value="{{ y }}" {{ 'selected' if year == y else '' }}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+
+                {% if period == 'month' %}
+                <!-- Month -->
+                <select name="month" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                    {% for m in range(1, 13) %}
+                    <option value="{{ m }}" {{ 'selected' if month == m else '' }}>
+                        {{ month_name[m] }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+            </form>
+            <!-- 📌 END FILTER BAR -->
+          </div>
         </div>
+
         <div class="card-body">
-          {% if financials %}
+          <!-- ALWAYS SHOW because financial_overview always exists -->
           <div class="row mb-4">
-            {% for financial in financials %}
             <div class="col-md-4">
               <div class="mb-3">
                 <h6 class="text-muted small mb-1">Revenue</h6>
                 <h4 class="mb-0 text-success">
-                  ₹{{ "%.2f"|format(financial.revenue|float) }}
+                  ₹{{ "%.2f"|format(financial_overview.revenue) }}
                 </h4>
               </div>
             </div>
+
             <div class="col-md-4">
               <div class="mb-3">
                 <h6 class="text-muted small mb-1">Expenses</h6>
                 <h4 class="mb-0 text-danger">
-                  ₹{{ "%.2f"|format(financial.spent_amount|float) }}
+                  ₹{{ "%.2f"|format(financial_overview.expenses) }}
                 </h4>
               </div>
             </div>
+
             <div class="col-md-4">
               <div class="mb-3">
                 <h6 class="text-muted small mb-1">Profit/Loss</h6>
                 <h4
-                  class="mb-0 {% if financial.profit_loss >= 0 %}text-success{% else %}text-danger{% endif %}"
+                  class="mb-0 {% if financial_overview.profit >= 0 %} text-success {% else %} text-danger {% endif %}"
                 >
-                  ₹{{ "%.2f"|format(financial.profit_loss|float) }}
+                  ₹{{ "%.2f"|format(financial_overview.profit) }}
                 </h4>
               </div>
             </div>
-            {% endfor %}
           </div>
 
-          <!-- Mini Chart -->
+          <!-- Chart -->
           <div class="mt-3">
             <canvas id="financeChart" height="100"></canvas>
           </div>
-          {% else %}
-          <div class="text-center py-4">
-            <i class="fas fa-coins fa-3x text-muted mb-3"></i>
-            <p class="text-muted">No financial data available</p>
-          </div>
-          {% endif %}
         </div>
       </div>
     </div>
@@ -382,7 +403,7 @@
         {% for floor in rooms_by_floor.keys()|sort %}
         <div class="col-md-6">
           <div class="card border">
-            <div class="card-header bg-light">
+            <div class="card-header bg-light text-black">
               <h6 class="mb-0">Floor {{ floor }}</h6>
             </div>
             <div class="card-body p-0">
@@ -509,66 +530,50 @@
 <!-- Chart.js for Financial Summary -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-  document.addEventListener("DOMContentLoaded", function() {
-    // Initialize tooltips
-    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-    tooltipTriggerList.map(function (tooltipTriggerEl) {
-      return new bootstrap.Tooltip(tooltipTriggerEl)
-    });
+  document.addEventListener("DOMContentLoaded", function () {
 
-    // Financial Chart
-    const financeCtx = document.getElementById('financeChart');
-    if (financeCtx) {
+      const financeCtx = document.getElementById('financeChart');
+      if (!financeCtx) return;
+
+      const revenue = {{ financial_overview.revenue }};
+      const expenses = {{ financial_overview.expenses }};
+      const profit = {{ financial_overview.profit }};
+
       new Chart(financeCtx, {
-        type: 'bar',
-        data: {
-          labels: ['Revenue', 'Expenses', 'Profit/Loss'],
-          datasets: [{
-            data: [
-              {{ financials[0].revenue|float if financials else 0 }},
-              {{ financials[0].spent_amount|float if financials else 0 }},
-              {{ financials[0].profit_loss|float if financials else 0 }}
-            ],
-            backgroundColor: [
-              'rgba(40, 167, 69, 0.7)',
-              'rgba(220, 53, 69, 0.7)',
-              '{% if financials and financials[0].profit_loss >= 0 %}rgba(40, 167, 69, 0.7){% else %}rgba(220, 53, 69, 0.7){% endif %}'
-            ],
-            borderColor: [
-              'rgba(40, 167, 69, 1)',
-              'rgba(220, 53, 69, 1)',
-              '{% if financials and financials[0].profit_loss >= 0 %}rgba(40, 167, 69, 1){% else %}rgba(220, 53, 69, 1){% endif %}'
-            ],
-            borderWidth: 1
-          }]
-        },
-        options: {
-          responsive: true,
-          plugins: {
-            legend: {
-              display: false
-            },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  return '₹' + context.raw.toFixed(2);
-                }
-              }
-            }
+          type: 'bar',
+          data: {
+              labels: ['Revenue', 'Expenses', 'Profit/Loss'],
+              datasets: [{
+                  data: [revenue, expenses, profit],
+                  backgroundColor: [
+                      'rgba(40,167,69,0.7)',     // Revenue
+                      'rgba(220,53,69,0.7)',     // Expenses
+                      profit >= 0 ? 'rgba(40,167,69,0.7)' : 'rgba(220,53,69,0.7)'   // Profit
+                  ],
+                  borderColor: [
+                      'rgba(40,167,69,1)',
+                      'rgba(220,53,69,1)',
+                      profit >= 0 ? 'rgba(40,167,69,1)' : 'rgba(220,53,69,1)'
+                  ],
+                  borderWidth: 2
+              }]
           },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                callback: function(value) {
-                  return '₹' + value;
-                }
+          options: {
+              responsive: true,
+              plugins: {
+                  legend: { display: false }
+              },
+              scales: {
+                  y: {
+                      beginAtZero: true,
+                      ticks: {
+                          callback: (value) => '₹ ' + value
+                      }
+                  }
               }
-            }
           }
-        }
       });
-    }
+
   });
 </script>
 
