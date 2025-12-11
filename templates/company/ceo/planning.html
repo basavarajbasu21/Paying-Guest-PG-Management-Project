@@ -1,0 +1,135 @@
+{% extends 'company/ceo/base.html' %}
+{% block title %}Planning{% endblock %}
+
+{% block content %}
+
+<h2 class="mb-4">🗓 Planning & Tasks</h2>
+
+<!-- Create Task -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-primary text-white">
+        <strong>Create New Task</strong>
+    </div>
+    <div class="card-body">
+
+        <form method="POST">
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Title</label>
+                    <input type="text" name="title" class="form-control" required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Assignee (Manager / Employee)</label>
+                    <select name="assignee_id" class="form-select">
+                        <option value="">-- Unassigned (general task) --</option>
+                        {% for a in assignees %}
+                            <option value="{{ a.id }}">
+                                {{ a.full_name }} ({{ a.role }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Due Date</label>
+                    <input type="date" name="due_date" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <!-- placeholder for future priority if you want -->
+                </div>
+
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-control" rows="3"></textarea>
+            </div>
+
+            <button class="btn btn-success">Create Task</button>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- Tasks List -->
+<div class="card shadow">
+    <div class="card-header bg-light">
+        <strong>All Tasks</strong>
+    </div>
+    <div class="card-body">
+
+        {% if tasks %}
+            <table class="table table-bordered table-striped align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Assignee</th>
+                    <th>Status</th>
+                    <th>Due Date</th>
+                    <th>Created</th>
+                    <th>Last Updated</th>
+                    <th>Description</th>
+                    <th>Update Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for t in tasks %}
+                    <tr>
+                        <td>{{ t.id }}</td>
+                        <td>{{ t.title }}</td>
+                        <td>
+                            {% if t.assignee %}
+                                {{ t.assignee.full_name }} ({{ t.assignee.role }})
+                            {% else %}
+                                <span class="text-muted">Unassigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if t.status == 'PENDING' %}
+                                <span class="badge bg-secondary">PENDING</span>
+                            {% elif t.status == 'IN_PROGRESS' %}
+                                <span class="badge bg-info text-dark">IN PROGRESS</span>
+                            {% elif t.status == 'DONE' %}
+                                <span class="badge bg-success">DONE</span>
+                            {% elif t.status == 'CANCELLED' %}
+                                <span class="badge bg-danger">CANCELLED</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark">{{ t.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ t.due_date if t.due_date else '-' }}</td>
+                        <td>{{ t.created_at }}</td>
+                        <td>{{ t.updated_at }}</td>
+                        <td style="max-width: 250px; white-space: pre-wrap;">{{ t.description }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('ceo.ceo_update_task', task_id=t.id) }}">
+                                {{ form.csrf_token() }}
+                                <select name="status" class="form-select form-select-sm mb-1">
+                                    <option value="PENDING" {{ 'selected' if t.status == 'PENDING' else '' }}>PENDING</option>
+                                    <option value="IN_PROGRESS" {{ 'selected' if t.status == 'IN_PROGRESS' else '' }}>IN PROGRESS</option>
+                                    <option value="DONE" {{ 'selected' if t.status == 'DONE' else '' }}>DONE</option>
+                                    <option value="CANCELLED" {{ 'selected' if t.status == 'CANCELLED' else '' }}>CANCELLED</option>
+                                </select>
+                                <button class="btn btn-sm btn-primary w-100">Update</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="text-muted mb-0">No tasks created yet.</p>
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}

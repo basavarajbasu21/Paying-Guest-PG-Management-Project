@@ -1,0 +1,65 @@
+{% extends 'company/manager/base.html' %}
+{% block title %}Tickets{% endblock %}
+
+{% block content %}
+
+<h2 class="mb-4">🎫 Complaints / Tickets</h2>
+
+{% if tickets %}
+<table class="table table-bordered table-striped align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>PG</th>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Work State</th>
+            <th>Employee</th>
+            <th>Assign</th>
+            <th>Manager Decision</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for t in tickets %}
+        <tr>
+            <td>{{ t.tracking_id }}</td>
+            <td>{{ t.pg.pg_name if t.pg else t.pg_id }}</td>
+            <td>{{ t.subject }}</td>
+            <td>{{ t.status }}</td>
+            <td>{{ t.work_state }}</td>
+            <td>
+                {% if t.employee %}
+                    {{ t.employee.full_name }} ({{ t.employee.id }})
+                {% else %}
+                    <span class="text-muted">Not assigned</span>
+                {% endif %}
+            </td>
+            <td>
+                <form method="POST" action="{{ url_for('manager.manager_assign_ticket') }}">
+                    <input type="hidden" name="complaint_id" value="{{ t.id }}">
+                    <select name="employee_id" class="form-select form-select-sm mb-1">
+                        {% for e in employees %}
+                            <option value="{{ e.id }}" {% if t.assigned_employee_id == e.id %}selected{% endif %}>
+                                {{ e.full_name }} ({{ e.id }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-sm btn-primary w-100">Assign</button>
+                </form>
+            </td>
+            <td>
+                <form method="POST" action="{{ url_for('manager.manager_ticket_decision') }}" class="d-flex flex-column gap-1">
+                    <input type="hidden" name="complaint_id" value="{{ t.id }}">
+                    <button name="decision" value="APPROVE" class="btn btn-sm btn-success mb-1">Approve</button>
+                    <button name="decision" value="REJECT" class="btn btn-sm btn-danger">Reject</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+    <p class="text-muted">No tickets found for your PGs.</p>
+{% endif %}
+
+{% endblock %}

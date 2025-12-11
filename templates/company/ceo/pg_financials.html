@@ -1,0 +1,55 @@
+{% extends 'company/ceo/base.html' %} {% block title %}PG Financials{% endblock
+%} {% block content %}
+
+<h2 class="mb-3">PG Financial Overview</h2>
+
+<div class="card p-3 mb-4 shadow">
+  <h4>{{ pg.pg_name }}</h4>
+  <p><strong>Owner:</strong> {{ pg.owner_name }} ({{ pg.owner_mobile }})</p>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card p-3 shadow text-center">
+      <h5>Total Rent</h5>
+      <h2 class="text-primary">₹{{ total_rent }}</h2>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3 shadow text-center">
+      <h5>Total Expenses</h5>
+      <h2 class="text-danger">₹{{ total_expenses }}</h2>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3 shadow text-center">
+      <h5>Net Profit</h5>
+      <h2 class="text-success">₹{{ net_profit }}</h2>
+    </div>
+  </div>
+</div>
+
+<h4>Monthly Breakdown</h4>
+
+<table class="table table-bordered table-striped">
+  <thead class="table-dark">
+    <tr>
+      <th>Month</th>
+      <th>Total Rent</th>
+      <th>Total Expenses</th>
+      <th>Profit</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in monthly_summaries %}
+    <tr>
+      <td>{{ m.month }}</td>
+      <td>{{ m.total_rent }}</td>
+      <td>{{ m.total_expenses }}</td>
+      <td>{{ m.net_profit }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

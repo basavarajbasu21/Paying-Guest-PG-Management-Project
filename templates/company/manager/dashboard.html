@@ -1,0 +1,79 @@
+{% extends 'company/manager/base.html' %} {% block title %}Manager Dashboard{%
+endblock %} {% block content %}
+
+<h2 class="mb-4">📊 Manager Dashboard</h2>
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>Employees</h6>
+      <h2>{{ employees|length }}</h2>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>PGs (Accessible)</h6>
+      <h2>{{ pg_count }}</h2>
+      <div>Active: {{ active_pgs }} | Inactive: {{ inactive_pgs }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>Total Tickets</h6>
+      <h2>{{ total_tickets }}</h2>
+      <div>Open: {{ open_tickets }} | Closed: {{ closed_tickets }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>Tickets Assigned to Employees</h6>
+      <h2>{{ employee_tickets }}</h2>
+    </div>
+  </div>
+</div>
+
+<h4>Complaints per PG</h4>
+<table class="table table-bordered table-striped mb-4">
+  <thead class="table-dark">
+    <tr>
+      <th>PG ID</th>
+      <th>Complaints Count</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in complaints_per_pg %}
+    <tr>
+      <td>{{ row.pg_id }}</td>
+      <td>{{ row.cnt }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h4>Recent Employee Logs</h4>
+{% if logs %}
+<table class="table table-bordered table-striped">
+  <thead class="table-dark">
+    <tr>
+      <th>Employee</th>
+      <th>Action</th>
+      <th>Target</th>
+      <th>Details</th>
+      <th>Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for log in logs %}
+    <tr>
+      <td>{{ log.staff.full_name if log.staff else '-' }}</td>
+      <td>{{ log.action }}</td>
+      <td>{{ log.target_type }} ({{ log.target_id }})</td>
+      <td>{{ log.details }}</td>
+      <td>{{ log.created_at }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-muted">No logs found for your employees.</p>
+{% endif %} {% endblock %}

@@ -20,13 +20,10 @@ GO -- Create pg_list table
         pg_images VARCHAR(200) NULL,
         password VARCHAR(128) NOT NULL
     );
-GO 
--- ===== Add new address fields =====
-
+GO -- ===== Add new address fields =====
 ALTER TABLE pg_list
 ADD created_at DATETIME DEFAULT GETDATE(),
     updated_at DATETIME DEFAULT GETDATE();
-
 ALTER TABLE pg_list
 ADD town_city VARCHAR(100) NOT NULL DEFAULT(''),
     pincode VARCHAR(10) NOT NULL DEFAULT(''),
@@ -167,10 +164,10 @@ CREATE TABLE past_residents (
     total_paid FLOAT NULL,
     CONSTRAINT FK_past_residents_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
 );
-
-ALTER TABLE past_residents ADD advance_refunded FLOAT DEFAULT 0;
-ALTER TABLE past_residents ADD refund_method NVARCHAR(50) NULL;
-
+ALTER TABLE past_residents
+ADD advance_refunded FLOAT DEFAULT 0;
+ALTER TABLE past_residents
+ADD refund_method NVARCHAR(50) NULL;
 -- Create payments table
 CREATE TABLE payments (
     payment_id INT IDENTITY(1, 1) PRIMARY KEY,
@@ -194,8 +191,6 @@ ALTER COLUMN payment_date DATE NOT NULL;
 ALTER TABLE payments
 ADD transaction_id VARCHAR(100) NULL,
     remarks VARCHAR(255) NULL;
-
-
 SELECT *
 FROM information_schema.tables
 WHERE table_name = 'past_payments';
@@ -237,25 +232,26 @@ GO CREATE TABLE expenses (
         CONSTRAINT FK_expenses_category FOREIGN KEY (category_id) REFERENCES expense_categories(category_id) ON DELETE
         SET NULL
     );
-GO 
-
+GO
 ALTER TABLE expenses
 ADD receipt_path NVARCHAR(255) NULL;
-
-ALTER TABLE expenses ADD payment_method VARCHAR(50) NULL;
-ALTER TABLE expenses ADD reference_no VARCHAR(100) NULL;
-ALTER TABLE expenses ADD owner_mobile VARCHAR(15) NOT NULL;
-ALTER TABLE expenses ADD CONSTRAINT FK_expenses_owner_mobile FOREIGN KEY (owner_mobile) REFERENCES pg_list(owner_mobile);
-
+ALTER TABLE expenses
+ADD payment_method VARCHAR(50) NULL;
+ALTER TABLE expenses
+ADD reference_no VARCHAR(100) NULL;
+ALTER TABLE expenses
+ADD owner_mobile VARCHAR(15) NOT NULL;
+ALTER TABLE expenses
+ADD CONSTRAINT FK_expenses_owner_mobile FOREIGN KEY (owner_mobile) REFERENCES pg_list(owner_mobile);
 -- Create announcements table
-    CREATE TABLE announcements (
-        announcement_id INT IDENTITY(1, 1) PRIMARY KEY,
-        pg_id INT NOT NULL,
-        title VARCHAR(100) NOT NULL,
-        description VARCHAR(500) NOT NULL,
-        date_posted VARCHAR(10) NOT NULL,
-        CONSTRAINT FK_announcements_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
-    );
+CREATE TABLE announcements (
+    announcement_id INT IDENTITY(1, 1) PRIMARY KEY,
+    pg_id INT NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    description VARCHAR(500) NOT NULL,
+    date_posted VARCHAR(10) NOT NULL,
+    CONSTRAINT FK_announcements_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
+);
 GO -- Create complaints table
     CREATE TABLE complaints (
         complaint_id INT IDENTITY(1, 1) PRIMARY KEY,
@@ -305,96 +301,159 @@ GO -- Create owner_financials table
         CONSTRAINT FK_owner_financials_pg_list FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id) ON DELETE CASCADE
     );
 GO
-SELECT *
-FROM pg_list
-WHERE pg_id = 1;
-Select *
-from residents
-SELECT *
-FROM past_residents
-SELECT *
-FROM pg_rooms
-WHERE pg_id = 3;
-SELECT *
-FROM beds
-SELECT *
-FROM payments
-SELECT *
-FROM announcements
-SELECT *
-FROM complaints
-SELECT *
-FROM meal_menu
-SELECT *
-FROM owner_financials
-SELECT *
-FROM pg_list
-WHERE pg_id = 1;
-SELECT *
-FROM residents
-WHERE resident_id = 1;
-SELECT *
-FROM past_residents
-WHERE past_resident_id = 1;
-SELECT *
-FROM payments
-WHERE resident_id = 3
-    AND payment_date = '2025-04-01';
--- Example: Update a specific row in pg_list
-UPDATE pg_list
-SET password = '123456789'
-WHERE pg_id = 2;
-SELECT *
-FROM residents
-WHERE leaving_date IS NULL;
-SELECT *
-FROM past_payments;
-SELECT r.resident_id,
-    r.name,
-    r.bed_id,
-    b.bed_number,
-    b.room_id
-FROM residents r
-    LEFT JOIN beds b ON r.bed_id = b.bed_id
-WHERE r.resident_id = 2;
--- Replace the mobile number below with the actual value you want to query
-SELECT *
-FROM pg_list
-WHERE owner_mobile = '1234567890';
--- Replace '9876543210' with the actual mobile number you want to query
-SELECT pg_id,
-    owner_mobile,
-    sharing_prices
-FROM pg_list
-WHERE owner_mobile = '1234567890';
-DELETE pg_list
-SET sharing_prices = '{"1": 15000, "2": 12000, "3": 10000}'
-WHERE pg_id = 3;
-UPDATE pg_list
-SET sharing_prices = NULL
-WHERE pg_id = 3;
-UPDATE pg_list
-SET sharing_prices = NULL
-WHERE pg_id = 3;
-SELECT *
-FROM pg_list
-WHERE owner_mobile = '1234567890';
-SELECT r.resident_id,
-    r.bed_id,
-    b.room_id,
-    b.bed_number
-FROM residents r
-    LEFT JOIN beds b ON r.bed_id = b.bed_id
-WHERE b.bed_id IS NULL;
-UPDATE residents
-SET bed_id = NULL
-WHERE bed_id NOT IN (
-        SELECT bed_id
-        FROM beds
-    );
 
-SELECT resident_id, name, rent_amount, security_paid, total_paid FROM past_residents;
 
-SELECT DATA_TYPE
-FROM INFORMATION_SCHEMA.COLUMNS
-WHERE TABLE_NAME = 'payments' AND COLUMN_NAME = 'payment_date';
+
+-- ==============================================
+-- Company-side staff (CEO / Manager / Employee)
+-- ==============================================
+CREATE TABLE staff_users (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    full_name VARCHAR(100) NOT NULL,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    mobile VARCHAR(15) NOT NULL UNIQUE,
+    role VARCHAR(20) NOT NULL,              -- 'CEO', 'MANAGER', 'EMPLOYEE'
+    password_hash VARCHAR(255) NOT NULL,
+    is_active BIT NOT NULL DEFAULT(1),
+    base_salary FLOAT NULL,
+    created_at DATETIME NOT NULL DEFAULT(GETDATE()),
+    updated_at DATETIME NOT NULL DEFAULT(GETDATE())
+);
+GO
+
+-- ==============================================
+-- Company-wide transactions (non-PG specific)
+-- ==============================================
+CREATE TABLE company_transactions (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    tx_type VARCHAR(10) NOT NULL,           -- 'INCOME' or 'EXPENSE'
+    category VARCHAR(100) NOT NULL,
+    amount FLOAT NOT NULL,
+    tx_date DATE NOT NULL DEFAULT(GETDATE()),
+    description NVARCHAR(MAX) NULL,
+    created_by_id INT NULL,
+    created_at DATETIME NOT NULL DEFAULT(GETDATE()),
+    CONSTRAINT FK_company_transactions_staff
+        FOREIGN KEY (created_by_id) REFERENCES staff_users(id)
+);
+GO
+
+-- ==============================================
+-- Staff activity logs (for audit / tracking)
+-- ==============================================
+CREATE TABLE staff_activity_logs (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    staff_id INT NOT NULL,
+    staff_role VARCHAR(20) NOT NULL,
+    action VARCHAR(100) NOT NULL,
+    target_type VARCHAR(50) NULL,
+    target_id INT NULL,
+    details NVARCHAR(MAX) NULL,
+    created_at DATETIME NOT NULL DEFAULT(GETDATE()),
+    CONSTRAINT FK_staff_activity_logs_staff
+        FOREIGN KEY (staff_id) REFERENCES staff_users(id)
+);
+GO
+
+INSERT INTO staff_users(full_name, email, mobile, role, password_hash, is_active)
+VALUES ('Main CEO', 'ceo@example.com', '9999999999', 'CEO',
+        'PasswordCEO', 1);
+
+-- ==============================================
+-- Requests from managers/employees to CEO
+-- ==============================================
+CREATE TABLE staff_requests (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    requester_id INT NOT NULL,
+    requester_role VARCHAR(20) NOT NULL,
+    request_type VARCHAR(50) NOT NULL,
+    payload NVARCHAR(MAX) NULL,
+    status VARCHAR(20) NOT NULL DEFAULT('PENDING'),    -- PENDING/APPROVED/REJECTED
+    created_at DATETIME NOT NULL DEFAULT(GETDATE()),
+    decided_at DATETIME NULL,
+    decided_by_id INT NULL,
+    CONSTRAINT FK_staff_requests_requester FOREIGN KEY (requester_id) REFERENCES staff_users(id),
+    CONSTRAINT FK_staff_requests_decider FOREIGN KEY (decided_by_id) REFERENCES staff_users(id)
+);
+GO
+
+-- ==============================================
+-- Planning tasks (CEO -> Managers/Employees)
+-- ==============================================
+CREATE TABLE planning_tasks (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    title VARCHAR(150) NOT NULL,
+    description NVARCHAR(MAX) NULL,
+    assignee_id INT NULL,
+    created_by_id INT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT('PENDING'),    -- PENDING/IN_PROGRESS/DONE/CANCELLED
+    due_date DATE NULL,
+    created_at DATETIME NOT NULL DEFAULT(GETDATE()),
+    updated_at DATETIME NOT NULL DEFAULT(GETDATE()),
+    CONSTRAINT FK_planning_tasks_assignee FOREIGN KEY (assignee_id) REFERENCES staff_users(id),
+    CONSTRAINT FK_planning_tasks_creator FOREIGN KEY (created_by_id) REFERENCES staff_users(id)
+);
+GO
+
+-- Manager PG access mapping
+CREATE TABLE manager_pg_access (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    manager_id INT NOT NULL,
+    pg_id INT NOT NULL,
+    can_impersonate BIT NOT NULL DEFAULT(1),
+    CONSTRAINT FK_manager_pg_access_manager FOREIGN KEY (manager_id) REFERENCES staff_users(id),
+    CONSTRAINT FK_manager_pg_access_pg FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id)
+);
+GO
+
+-- Manager -> Employee assignment
+CREATE TABLE employee_assignments (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    manager_id INT NOT NULL,
+    employee_id INT NOT NULL,
+    pg_id INT NULL,
+    created_at DATETIME NOT NULL DEFAULT(GETDATE()),
+    CONSTRAINT FK_employee_assignments_manager FOREIGN KEY (manager_id) REFERENCES staff_users(id),
+    CONSTRAINT FK_employee_assignments_employee FOREIGN KEY (employee_id) REFERENCES staff_users(id),
+    CONSTRAINT FK_employee_assignments_pg FOREIGN KEY (pg_id) REFERENCES pg_list(pg_id)
+);
+GO
+
+-- Extend owner_complaints (only run once; if columns already exist, skip)
+ALTER TABLE owner_complaints
+ADD assigned_manager_id INT NULL,
+    assigned_employee_id INT NULL,
+    work_state VARCHAR(30) NOT NULL DEFAULT('CREATED');
+GO
+
+ALTER TABLE owner_complaints
+ADD CONSTRAINT FK_complaints_manager FOREIGN KEY (assigned_manager_id) REFERENCES staff_users(id);
+GO
+
+ALTER TABLE owner_complaints
+ADD CONSTRAINT FK_complaints_employee FOREIGN KEY (assigned_employee_id) REFERENCES staff_users(id);
+GO
+
+
+CREATE TABLE ticket_chat (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    complaint_id INT NOT NULL,
+    sender_role VARCHAR(20) NOT NULL,
+    sender_id INT NOT NULL,
+    message NVARCHAR(MAX) NOT NULL,
+    created_at DATETIME DEFAULT(GETDATE()),
+    FOREIGN KEY(complaint_id) REFERENCES owner_complaints(id)
+);
+
+CREATE TABLE employee_pg_requests (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    employee_id INT NOT NULL,
+    pg_name VARCHAR(200),
+    owner_name VARCHAR(100),
+    owner_mobile VARCHAR(20),
+    address NVARCHAR(MAX),
+    city VARCHAR(50),
+    status VARCHAR(20) DEFAULT 'PENDING',
+    created_at DATETIME DEFAULT(GETDATE()),
+    FOREIGN KEY(employee_id) REFERENCES staff_users(id)
+);

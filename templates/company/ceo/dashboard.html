@@ -1,0 +1,86 @@
+{% extends 'company/ceo/base.html' %} {% block title %}CEO Dashboard{% endblock
+%} {% block content %}
+
+<h2 class="mb-4">📊 CEO Dashboard</h2>
+
+<div class="row mb-4">
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>Total PGs</h6>
+      <h2>{{ total_pgs }}</h2>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>Active PGs</h6>
+      <h2 class="text-success">{{ active_pgs }}</h2>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>Managers</h6>
+      <h2>{{ total_managers }}</h2>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow p-3 text-center">
+      <h6>Employees</h6>
+      <h2>{{ total_employees }}</h2>
+    </div>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card shadow p-3 text-center">
+      <h6>Tickets (Total)</h6>
+      <h2>{{ total_tickets }}</h2>
+      <div>Open: {{ open_tickets }} | Closed: {{ closed_tickets }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow p-3 text-center">
+      <h6>Total Income (PG + Company)</h6>
+      <h2 class="text-primary">₹{{ total_income }}</h2>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow p-3 text-center">
+      <h6>Total Expenses (PG + Company)</h6>
+      <h2 class="text-danger">₹{{ total_expenses }}</h2>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow p-3 mb-4 text-center">
+  <h5>Overall Profit / Loss</h5>
+  <h2 class="{{ 'text-success' if profit >= 0 else 'text-danger' }}">
+    ₹{{ profit }}
+  </h2>
+</div>
+
+<h4>Recent PG Monthly Financials</h4>
+<table class="table table-striped table-bordered">
+  <thead class="table-dark">
+    <tr>
+      <th>PG ID</th>
+      <th>Month</th>
+      <th>Total Rent</th>
+      <th>Total Expenses</th>
+      <th>Net Profit</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for x in recent_owner_financials %}
+    <tr>
+      <td>{{ x.pg_id }}</td>
+      <td>{{ x.month }}</td>
+      <td>{{ x.total_rent }}</td>
+      <td>{{ x.total_expenses }}</td>
+      <td>{{ x.net_profit }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endblock %}

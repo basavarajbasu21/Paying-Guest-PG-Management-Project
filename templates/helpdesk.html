@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Service Helpdesk & FAQ – PG Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Bootstrap 5 -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        background-color: #f5f7fb;
+      }
+      .helpdesk-hero {
+        background: linear-gradient(135deg, #4c6fff, #6a9bff);
+        color: #fff;
+        border-radius: 1rem;
+        padding: 1.8rem;
+        margin-bottom: 1.5rem;
+      }
+      .helpdesk-hero h1 {
+        font-size: 1.8rem;
+        margin-bottom: 0.5rem;
+      }
+      .helpdesk-hero p {
+        margin-bottom: 0.25rem;
+      }
+      .helpdesk-card {
+        border-radius: 1rem;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+        border: none;
+      }
+      .chat-window {
+        height: 380px;
+        overflow-y: auto;
+        background: #f9fafb;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid #e5e7eb;
+      }
+      .chat-message {
+        margin-bottom: 0.75rem;
+        display: flex;
+      }
+      .chat-message.user {
+        justify-content: flex-end;
+      }
+      .chat-bubble {
+        max-width: 80%;
+        padding: 0.6rem 0.9rem;
+        border-radius: 0.8rem;
+        font-size: 0.9rem;
+      }
+      .chat-message.user .chat-bubble {
+        background: #4c6fff;
+        color: #fff;
+        border-bottom-right-radius: 0.2rem;
+      }
+      .chat-message.bot .chat-bubble {
+        background: #e5e7eb;
+        border-bottom-left-radius: 0.2rem;
+      }
+      .suggestion-pill {
+        font-size: 0.8rem;
+        padding: 0.3rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid #d1d5db;
+        cursor: pointer;
+        margin: 0.15rem;
+        background-color: #fff;
+      }
+      .suggestion-pill:hover {
+        background-color: #eef2ff;
+      }
+      .faq-item {
+        border-radius: 0.6rem !important;
+        margin-bottom: 0.5rem;
+        border: 1px solid #e5e7eb !important;
+      }
+      .tag-badge {
+        font-size: 0.7rem;
+        background-color: #eef2ff;
+        color: #4c6fff;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm mb-3">
+      <div class="container">
+        <a class="navbar-brand fw-semibold" href="{{ url_for('index') }}">
+          PG Management
+        </a>
+        <div class="d-flex">
+          <a
+            href="{{ url_for('index') }}"
+            class="btn btn-outline-primary btn-sm me-2"
+          >
+            Dashboard
+          </a>
+          <a
+            href="{{ url_for('login') }}"
+            class="btn btn-outline-secondary btn-sm"
+          >
+            Login
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container mb-4">
+      <!-- Hero / Intro Section -->
+      <div class="helpdesk-hero">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h1>Service Helpdesk & Smart FAQ</h1>
+            <p class="mb-1">
+              One place for all questions about your PG Management system –
+              registration, rooms, residents, payments, reports, and more.
+            </p>
+            <p class="mb-1">
+              Ask the Helpdesk Bot on the left, or browse the knowledge base on
+              the right.
+            </p>
+            <p class="mb-0 small opacity-75">
+              {% if owner_mobile %} Logged in as:
+              <strong>{{ owner_mobile }}</strong>
+              {% else %} You are viewing the public help page. Log in for full
+              access. {% endif %}
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <div class="small">
+              <div class="fw-semibold">Support Channels</div>
+              <div>Email: support@pg-management.local</div>
+              <div>Phone / WhatsApp: +91-90000-00000</div>
+              <div class="mt-1">Mon–Sat, 10 AM – 7 PM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Left: Bot Chat -->
+        <div class="col-lg-6">
+          <div class="card helpdesk-card">
+            <div
+              class="card-header bg-white border-0 d-flex justify-content-between align-items-center"
+            >
+              <div>
+                <h5 class="mb-0">Ask Helpdesk Bot</h5>
+                <small class="text-muted"
+                  >Instant answers from predefined Q&A for this project</small
+                >
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="chatWindow" class="chat-window mb-3">
+                <div class="chat-message bot">
+                  <div class="chat-bubble">
+                    👋 Hi! I’m your PG Helpdesk Bot.<br />
+                    You can ask things like:
+                    <ul class="mb-1 mt-1 ps-3">
+                      <li>How do I register a new PG?</li>
+                      <li>How do I add rooms and beds?</li>
+                      <li>How do I record rent payments?</li>
+                      <li>What financial reports are available?</li>
+                    </ul>
+                    Type your question below or click a suggestion.
+                  </div>
+                </div>
+              </div>
+
+              <label class="form-label small text-muted mb-1"
+                >Quick suggestions</label
+              >
+              <div class="mb-3">
+                <span
+                  class="suggestion-pill"
+                  data-question="How do I register a new PG in this system?"
+                >
+                  Register new PG
+                </span>
+                <span
+                  class="suggestion-pill"
+                  data-question="How do I add or edit rooms and beds?"
+                >
+                  Manage rooms & beds
+                </span>
+                <span
+                  class="suggestion-pill"
+                  data-question="How do I record rent payments and generate invoices?"
+                >
+                  Rent payments & invoices
+                </span>
+                <span
+                  class="suggestion-pill"
+                  data-question="How do I reset my password if I forget it?"
+                >
+                  Reset password
+                </span>
+              </div>
+
+              <div class="input-group">
+                <input
+                  id="userQuestion"
+                  type="text"
+                  class="form-control"
+                  placeholder="Type your question here..."
+                  aria-label="Question"
+                />
+                <button id="sendBtn" class="btn btn-primary">Send</button>
+              </div>
+              <small
+                id="helpdeskStatus"
+                class="text-muted d-block mt-2"
+              ></small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: FAQ / Knowledge Base -->
+        <div class="col-lg-6">
+          <div class="card helpdesk-card">
+            <div class="card-header bg-white border-0">
+              <h5 class="mb-0">Knowledge Base & FAQ</h5>
+              <small class="text-muted">
+                Project information that you can share directly with your
+                customers.
+              </small>
+            </div>
+            <div class="card-body">
+              <p class="small">This PG Management project includes:</p>
+              <ul class="small">
+                <li>
+                  PG registration with owner details, address, documents, and
+                  branding (logo, banner, photos).
+                </li>
+                <li>
+                  Room & bed management with floor-wise layout and sharing-type
+                  validation.
+                </li>
+                <li>
+                  Resident onboarding with bed assignment, rent amount, and due
+                  date tracking.
+                </li>
+                <li>
+                  Rent & payment tracking, including advance and security
+                  deposits.
+                </li>
+                <li>
+                  Automatic invoice generation (monthly and full history) in PDF
+                  format.
+                </li>
+                <li>
+                  Financial dashboard: revenue, expenses, profit, and monthly
+                  trends.
+                </li>
+                <li>
+                  Meal menu planning: regular weekly menus + special occasion
+                  menus.
+                </li>
+                <li>
+                  Notifications and reminders using SMS / WhatsApp (Twilio &
+                  WhatsApp Cloud API).
+                </li>
+                <li>
+                  Complaint & service request handling and this Helpdesk Q&A
+                  module.
+                </li>
+              </ul>
+
+              <hr />
+
+              <div
+                class="mb-2 d-flex justify-content-between align-items-center"
+              >
+                <span class="small text-uppercase text-muted fw-semibold"
+                  >FAQs</span
+                >
+                <span class="badge bg-light text-dark border small">
+                  {{ faqs|length }} questions
+                </span>
+              </div>
+
+              <div class="accordion" id="faqAccordion">
+                {% for faq in faqs %}
+                <div class="accordion-item faq-item">
+                  <h2 class="accordion-header" id="heading{{ faq.id }}">
+                    <button
+                      class="accordion-button collapsed"
+                      type="button"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#collapse{{ faq.id }}"
+                      aria-expanded="false"
+                      aria-controls="collapse{{ faq.id }}"
+                    >
+                      <div class="d-flex flex-column w-100">
+                        <div
+                          class="d-flex justify-content-between align-items-center"
+                        >
+                          <span>{{ faq.question }}</span>
+                          <span class="badge tag-badge ms-2">
+                            {{ faq.category }}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </h2>
+                  <div
+                    id="collapse{{ faq.id }}"
+                    class="accordion-collapse collapse"
+                    aria-labelledby="heading{{ faq.id }}"
+                    data-bs-parent="#faqAccordion"
+                  >
+                    <div class="accordion-body small">
+                      {{ faq.answer }}
+                      <div class="mt-2">
+                        <button
+                          class="btn btn-sm btn-outline-primary"
+                          onclick="askFromFAQ({{ faq.question|tojson }})"
+                        >
+                          Ask Bot this question
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap & JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      const chatWindow = document.getElementById("chatWindow");
+      const userQuestionInput = document.getElementById("userQuestion");
+      const sendBtn = document.getElementById("sendBtn");
+      const statusLabel = document.getElementById("helpdeskStatus");
+
+      function appendMessage(text, sender) {
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("chat-message", sender);
+        const bubble = document.createElement("div");
+        bubble.classList.add("chat-bubble");
+
+        // Simple formatting for suggestions
+        if (Array.isArray(text)) {
+          bubble.innerHTML = text.join("<br>");
+        } else {
+          bubble.innerHTML = text;
+        }
+
+        wrapper.appendChild(bubble);
+        chatWindow.appendChild(wrapper);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+      }
+
+      async function sendQuestion(questionText) {
+        const question = (questionText || userQuestionInput.value).trim();
+        if (!question) return;
+
+        // Show user message
+        appendMessage(question, "user");
+        userQuestionInput.value = "";
+        statusLabel.textContent = "Thinking...";
+
+        try {
+          const resp = await fetch('{{ url_for("helpdesk.helpdesk_ask") }}', {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ question }),
+          });
+
+          const data = await resp.json();
+          statusLabel.textContent = "";
+
+          if (!data.success) {
+            appendMessage(
+              "Sorry, there was a problem: " +
+                (data.message || "Unknown error."),
+              "bot"
+            );
+            return;
+          }
+
+          let botText = "";
+          if (data.matched_question) {
+            botText +=
+              "<strong>Matched question:</strong> " +
+              data.matched_question +
+              "<br><br>";
+          }
+          botText += data.answer || "I do not have an answer for that yet.";
+
+          const extraLines = [];
+          if (data.suggestions && data.suggestions.length > 0) {
+            extraLines.push(
+              '<br><span class="small text-muted">You can also ask:</span>'
+            );
+            data.suggestions.forEach((q) => {
+              extraLines.push("• " + q);
+            });
+          }
+
+          appendMessage(
+            botText +
+              (extraLines.length ? "<br>" + extraLines.join("<br>") : ""),
+            "bot"
+          );
+        } catch (err) {
+          statusLabel.textContent = "";
+          appendMessage(
+            "An error occurred while contacting the Helpdesk. Please try again later.",
+            "bot"
+          );
+          console.error(err);
+        }
+      }
+
+      sendBtn.addEventListener("click", () => sendQuestion());
+      userQuestionInput.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          sendQuestion();
+        }
+      });
+
+      // Quick suggestion pills
+      document.querySelectorAll(".suggestion-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const q = pill.getAttribute("data-question");
+          sendQuestion(q);
+        });
+      });
+
+      // Called from FAQ buttons
+      function askFromFAQ(question) {
+        sendQuestion(question);
+      }
+    </script>
+  </body>
+</html>

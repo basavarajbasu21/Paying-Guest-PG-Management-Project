@@ -1,0 +1,112 @@
+<!-- templates/company/employee/employee_register.html -->
+{% extends 'company/employee/base.html' %} {% block content %}
+<!-- This template intentionally mirrors owner register.html -->
+<form
+  method="POST"
+  enctype="multipart/form-data"
+  id="pgForm"
+  action="{{ url_for('employee.employee_register_full') }}"
+>
+  <input type="hidden" name="action" id="form_action" value="" />
+  <!-- STEP 1 - Owner & PG Details -->
+  <div
+    id="step-1"
+    class="form-section {% if active_step==1 %}active{% endif %}"
+  >
+    <h3>Owner & PG Details</h3>
+    <input
+      type="text"
+      name="owner_name"
+      class="form-control"
+      placeholder="Owner Name"
+      required
+    />
+    <input
+      type="text"
+      name="owner_mobile"
+      class="form-control"
+      placeholder="Owner Mobile"
+      required
+    />
+    <input
+      type="text"
+      name="pg_name"
+      class="form-control"
+      placeholder="PG Name"
+      required
+    />
+    <input
+      type="password"
+      name="password"
+      class="form-control"
+      placeholder="PG Password"
+      required
+    />
+    <button type="button" onclick="submitSavePg()" class="btn btn-primary">
+      Save & Next (Add Rooms)
+    </button>
+  </div>
+
+  <!-- STEP 5 - Rooms (render when active_step==5) -->
+  <div
+    id="step-5"
+    class="form-section {% if active_step==5 %}active{% endif %}"
+  >
+    <h3>Rooms</h3>
+    <!-- Simple fields to add a room -->
+    <input
+      type="text"
+      name="room_no"
+      placeholder="Room No"
+      class="form-control"
+    />
+    <input
+      type="number"
+      name="floor_no"
+      placeholder="Floor No"
+      class="form-control"
+    />
+    <input
+      type="number"
+      name="total_beds"
+      placeholder="Total Beds"
+      class="form-control"
+    />
+    <input
+      type="number"
+      name="available_beds"
+      placeholder="Available Beds"
+      class="form-control"
+    />
+    <select name="sharing_type" class="form-control">
+      <option value="1">1-Sharing</option>
+      <option value="2">2-Sharing</option>
+      <option value="3">3-Sharing</option>
+    </select>
+    <button type="button" onclick="submitAddRoom()" class="btn btn-secondary">
+      Add Room
+    </button>
+
+    <hr />
+    <button type="button" onclick="submitFinalize()" class="btn btn-success">
+      Submit for Manager Approval
+    </button>
+  </div>
+</form>
+
+<script>
+  function submitSavePg() {
+    document.getElementById("form_action").value = "save_pg";
+    document.getElementById("pgForm").submit();
+  }
+  function submitAddRoom() {
+    document.getElementById("form_action").value = "add_room";
+    document.getElementById("pgForm").submit();
+  }
+  function submitFinalize() {
+    if (!confirm("Submit PG registration to manager for approval?")) return;
+    document.getElementById("form_action").value = "finalize";
+    document.getElementById("pgForm").submit();
+  }
+</script>
+{% endblock %}

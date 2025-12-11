@@ -1,0 +1,113 @@
+{% extends 'company/ceo/base.html' %} {% block title %}Staff Requests{% endblock
+%} {% block content %}
+
+<h2 class="mb-4">📥 Staff Requests</h2>
+
+<!-- Pending Requests -->
+<div class="card shadow mb-4">
+  <div class="card-header bg-warning text-dark">
+    <strong>Pending Requests</strong>
+  </div>
+  <div class="card-body">
+    {% if pending %}
+    <table class="table table-bordered table-striped">
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Requester</th>
+          <th>Role</th>
+          <th>Type</th>
+          <th>Details</th>
+          <th>Created At</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in pending %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.requester.full_name if r.requester else '-' }}</td>
+          <td>{{ r.requester_role }}</td>
+          <td>{{ r.request_type }}</td>
+          <td style="max-width: 300px; white-space: pre-wrap">
+            {{ r.payload }}
+          </td>
+          <td>{{ r.created_at }}</td>
+          <td>
+            <form method="POST" class="d-inline">
+              {{ form.csrf_token() }}
+              <input type="hidden" name="request_id" value="{{ r.id }}" />
+              <input type="hidden" name="action" value="APPROVE" />
+              <button class="btn btn-sm btn-success mb-1">Approve</button>
+            </form>
+            <form method="POST" class="d-inline">
+              {{ form.csrf_token() }}
+              <input type="hidden" name="request_id" value="{{ r.id }}" />
+              <input type="hidden" name="action" value="REJECT" />
+              <button class="btn btn-sm btn-danger mb-1">Reject</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted mb-0">No pending requests.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Processed Requests -->
+<div class="card shadow">
+  <div class="card-header bg-light">
+    <strong>Processed Requests (Last 200)</strong>
+  </div>
+  <div class="card-body">
+    {% if processed %}
+    <table class="table table-bordered table-striped">
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Requester</th>
+          <th>Role</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Details</th>
+          <th>Created At</th>
+          <th>Decided By</th>
+          <th>Decided At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in processed %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.requester.full_name if r.requester else '-' }}</td>
+          <td>{{ r.requester_role }}</td>
+          <td>{{ r.request_type }}</td>
+          <td>
+            {% if r.status == 'APPROVED' %}
+            <span class="badge bg-success">APPROVED</span>
+            {% elif r.status == 'REJECTED' %}
+            <span class="badge bg-danger">REJECTED</span>
+            {% else %}
+            <span class="badge bg-secondary">{{ r.status }}</span>
+            {% endif %}
+          </td>
+          <td style="max-width: 300px; white-space: pre-wrap">
+            {{ r.payload }}
+          </td>
+          <td>{{ r.created_at }}</td>
+          <td>{{ r.decided_by.full_name if r.decided_by else '-' }}</td>
+          <td>{{ r.decided_at if r.decided_at else '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted mb-0">No processed requests yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'company/employee/base.html' %} {% block title %}Employee Dashboard{%
+endblock %} {% block content %}
+<h2>Employee Dashboard</h2>
+
+<h4 class="mt-4">Assigned Tickets</h4>
+<table class="table table-bordered">
+  <tr>
+    <th>ID</th>
+    <th>Subject</th>
+    <th>Status</th>
+    <th>Work State</th>
+    <th>Action</th>
+  </tr>
+  {% for t in tickets %}
+  <tr>
+    <td>{{ t.tracking_id }}</td>
+    <td>{{ t.subject }}</td>
+    <td>{{ t.status }}</td>
+    <td>{{ t.work_state }}</td>
+    <td>
+      <a
+        href="{{ url_for('employee.employee_ticket_chat', ticket_id=t.id) }}"
+        class="btn btn-sm btn-primary"
+        >Open</a
+      >
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h4 class="mt-4">My Tasks</h4>
+<table class="table table-bordered">
+  <tr>
+    <th>ID</th>
+    <th>Title</th>
+    <th>Status</th>
+    <th>Due</th>
+  </tr>
+  {% for t in tasks %}
+  <tr>
+    <td>{{ t.id }}</td>
+    <td>{{ t.title }}</td>
+    <td>{{ t.status }}</td>
+    <td>{{ t.due_date }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% endblock %}

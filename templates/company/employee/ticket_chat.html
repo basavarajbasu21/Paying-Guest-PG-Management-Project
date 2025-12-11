@@ -1,0 +1,35 @@
+{% extends 'company/employee/base.html' %} {% block content %}
+<h2>Ticket #{{ ticket.tracking_id }}</h2>
+
+<div class="border p-3 mb-3" style="height: 300px; overflow-y: scroll">
+  {% for c in chats %}
+  <div class="mb-2">
+    <strong>{{ c.sender_role }}:</strong>
+    <span>{{ c.message }}</span><br />
+    <small class="text-muted">{{ c.created_at }}</small>
+  </div>
+  {% endfor %}
+</div>
+
+<form method="POST">
+  <textarea name="message" class="form-control mb-2" required></textarea>
+  <button class="btn btn-success">Send</button>
+</form>
+
+<hr />
+
+<h4>Update Work State</h4>
+
+<form
+  method="POST"
+  action="{{ url_for('employee.employee_update_ticket_state') }}"
+>
+  <input type="hidden" name="ticket_id" value="{{ ticket.id }}" />
+  <select name="state" class="form-select mb-2">
+    <option value="IN_PROGRESS">In Progress</option>
+    <option value="SUBMITTED">Submitted for Review</option>
+  </select>
+  <button class="btn btn-primary">Update</button>
+</form>
+
+{% endblock %}

@@ -131,3 +131,10 @@ class MenuForm(FlaskForm):
     dinner = StringField('Dinner', validators=[DataRequired()])
     sweets = StringField('Sweets', validators=[Optional()])
     submit = SubmitField('Save Menu')
+    
+#------------- CEO Forms for Company Side --------------
+
+class CEOLoginForm(FlaskForm):
+    login_id = StringField('Email / Mobile', validators=[DataRequired()])
+    password = PasswordField('Password', validators=[DataRequired()])
+    submit = SubmitField('Login')

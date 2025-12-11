@@ -1,8 +1,0 @@
-{% extends "base.html" %} {% block content %}
-<h1>Complaints for PG {{ pg_id }}</h1>
-<ul>
-  {% for complaint in complaints %}
-  <li>{{ complaint.complaint_text }} - Status: {{ complaint.status }}</li>
-  {% endfor %}
-</ul>
-{% endblock %}

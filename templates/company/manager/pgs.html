@@ -1,0 +1,48 @@
+{% extends 'company/manager/base.html' %} {% block title %}PGs{% endblock %} {%
+block content %}
+
+<h2 class="mb-4">🏘️ PGs (You Have Access)</h2>
+
+{% if pgs %}
+<table class="table table-bordered table-striped">
+  <thead class="table-dark">
+    <tr>
+      <th>PG ID</th>
+      <th>Name</th>
+      <th>Owner</th>
+      <th>Mobile</th>
+      <th>Status</th>
+      <th>Complaints</th>
+      <th>Impersonate</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for pg in pgs %}
+    <tr>
+      <td>{{ pg.pg_id }}</td>
+      <td>{{ pg.pg_name }}</td>
+      <td>{{ pg.owner_name }}</td>
+      <td>{{ pg.owner_mobile }}</td>
+      <td>
+        {% if pg.is_active %}
+        <span class="badge bg-success">Active</span>
+        {% else %}
+        <span class="badge bg-danger">Inactive</span>
+        {% endif %}
+      </td>
+      <td>{{ stats_map.get(pg.pg_id, 0) }}</td>
+      <td>
+        <a
+          class="btn btn-sm btn-primary"
+          href="{{ url_for('manager.manager_impersonate_pg', pg_id=pg.pg_id) }}"
+        >
+          Login as PG
+        </a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-muted">No PGs assigned to you. CEO must grant access.</p>
+{% endif %} {% endblock %}

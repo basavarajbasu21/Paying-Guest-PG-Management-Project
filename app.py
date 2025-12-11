@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import LoginManager, login_required
 from config import Config
-from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments, ExpenseCategory, Expenses, Notification, NotificationSettings
+from models import db, PGList, PGRooms, Residents, Payments, Announcements, Complaints, MealMenu, OwnerFinancials, Beds, PastResidents, PastPayments, ExpenseCategory, Expenses, Notification, NotificationSettings, OwnerComplaint, OwnerComplaintMessage, OwnerComplaintAttachment, CEOLoginForm, StaffUser, CompanyTransaction, StaffActivityLog, StaffRequest, PlanningTask
 from forms import PGForm, RoomForm, DeleteRoomForm, LoginForm, ResidentForm, ForgotPasswordForm, ResetPasswordForm, MenuForm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -36,18 +36,44 @@ from collections import defaultdict
 from flask_wtf.csrf import CSRFProtect, generate_csrf
 from dateutil import parser as dateutil_parser
 from twilio.rest import Client
+from helpdesk.routes import helpdesk_bp
+from extensions import csrf
+from flask_wtf import CSRFProtect
 
+from flask_login import LoginManager
+from company_side.ceo.routes import ceo_bp
+from company_side.manager.routes import manager_bp
+from company_side.employee.routes import employee_bp
 
-
+login_manager = LoginManager()
 
 app = Flask(__name__)
+app.config['SECRET_KEY'] = 'supersecret123'
+
+csrf = CSRFProtect(app)
+csrf.exempt(employee_bp)
+app.register_blueprint(helpdesk_bp)
+app.register_blueprint(ceo_bp)
+app.register_blueprint(manager_bp)
+app.register_blueprint(employee_bp)
+
+# safety defaults
+app.config.setdefault('SESSION_COOKIE_HTTPONLY', True)
+app.config.setdefault('SESSION_COOKIE_SAMESITE', 'Lax')
+
 app.config.from_object(Config)
 db.init_app(app)
 mail = Mail(app)
-csrf = CSRFProtect(app)  # Add CSRF protection
-app.secret_key = "Basu"
-login_manager = LoginManager(app)
+login_manager.init_app(app)
+
 login_manager.login_view = 'login'
+
+@app.template_filter('nl2br')
+def nl2br_filter(value):
+    if not value:
+        return ""
+    return value.replace("\n", "<br>")
+
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -467,150 +493,369 @@ def login():
             flash('An error occurred during login.', 'danger')
     return render_template('login.html', form=form)
 
+
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
-    form = PGForm()
-    if form.validate_on_submit():
-        try:
-            if PGList.query.filter_by(owner_mobile=form.owner_mobile.data).first():
-                flash('Mobile number already registered.', 'warning')
+    """
+    Single-page PG registration:
+    - Step 1–4: PG details (front-end wizard)
+    - Step 5: Add rooms + finalize
+    Controlled by hidden input 'action':
+        - 'save_pg'   → save PG details into session and show Step 5
+        - 'add_room'  → add room into session['rooms'] and stay on Step 5
+        - 'finalize'  → create PG, rooms, beds in DB and redirect to login
+    """
+    try:
+        # --------- IF NO POST: handle GET ---------
+        if request.method == 'GET':
+            pending_pg = session.get('pending_pg')
+            rooms_session = session.get('rooms', [])
+
+            if not pending_pg:
+                # Fresh registration – show steps 1–4
+                return render_template(
+                    'register.html',
+                    active_step=1,
+                    form=None,
+                    owner_mobile=None,
+                    no_of_floors=None,
+                    floors=[],
+                    rooms_by_floor={},
+                    resident_details={}
+                )
+
+            # If pending_pg exists → user is in Step 5 (rooms)
+            owner_mobile = pending_pg['owner_mobile']
+            no_of_floors = pending_pg['no_of_floors']
+
+            form = RoomForm()
+            # Floor choices
+            form.floor_no.choices = [(i, f'Floor {i}') for i in range(1, no_of_floors + 1)]
+
+            # Dynamic sharing choices based on sharing_prices from session
+            sharing_prices = json.loads(pending_pg['sharing_prices'])
+            max_sharing = len(sharing_prices)
+            form.sharing_type.choices = [(str(i), f"{i}-Sharing") for i in range(1, max_sharing + 1)]
+
+            # Organize rooms by floor (from session)
+            floors = list(range(1, no_of_floors + 1))
+            rooms_by_floor = {}
+            resident_details = {}
+
+            for room in rooms_session:
+                floor = room['floor_no']
+                if floor not in rooms_by_floor:
+                    rooms_by_floor[floor] = []
+                rooms_by_floor[floor].append(room)
+                resident_details[(floor, room['room_no'])] = []
+
+            return render_template(
+                'register.html',
+                active_step=5,
+                form=form,
+                owner_mobile=owner_mobile,
+                no_of_floors=no_of_floors,
+                floors=floors,
+                rooms_by_floor=rooms_by_floor,
+                resident_details=resident_details
+            )
+
+        # --------- POST: decide what action is requested ---------
+        action = request.form.get('action')
+
+        # ============ ACTION 1: SAVE PG (from Step 4) ============
+        if action == 'save_pg':
+            owner_mobile = request.form.get('owner_mobile')
+
+            # Prevent duplicate PG registration
+            if PGList.query.filter_by(owner_mobile=owner_mobile).first():
+                flash("Mobile number already registered.", "warning")
                 return redirect(url_for('register'))
 
+            # --------- SHARING PRICES ----------
+            sharing_count = int(request.form.get('sharing_count', 0))
             sharing_prices = {}
-            for i in range(1, form.sharing_count.data + 1):
+
+            for i in range(1, sharing_count + 1):
                 price = request.form.get(f'price_{i}_sharing')
                 if not price:
-                    flash(f'Price for {i}-sharing is missing.', 'danger')
+                    flash(f"Price for {i}-sharing is missing.", "danger")
                     return redirect(url_for('register'))
                 sharing_prices[str(i)] = float(price)
 
-            pg_logo_path = save_pg_file(form.pg_logo.data, form.pg_name.data, form.owner_mobile.data, "photos")
-            pg_banner_path = save_pg_file(form.pg_banner.data, form.pg_name.data, form.owner_mobile.data, "photos")
-            
+            # --------- FILE UPLOADS ----------
+            # Logo
+            pg_logo_path = None
+            if 'pg_logo' in request.files:
+                pg_logo_file = request.files['pg_logo']
+                if pg_logo_file and pg_logo_file.filename:
+                    pg_logo_path = save_pg_file(
+                        pg_logo_file,
+                        request.form.get('pg_name'),
+                        owner_mobile,
+                        "photos"
+                    )
+
+            # Banner
+            pg_banner_path = None
+            if 'pg_banner' in request.files:
+                pg_banner_file = request.files['pg_banner']
+                if pg_banner_file and pg_banner_file.filename:
+                    pg_banner_path = save_pg_file(
+                        pg_banner_file,
+                        request.form.get('pg_name'),
+                        owner_mobile,
+                        "photos"
+                    )
+
+            # Gallery Images
             pg_images_folder = None
-            if form.pg_images.data:
-                folder_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(form.pg_name.data.replace(" ", "_")), "photos")
-                os.makedirs(folder_path, exist_ok=True)
-                for img in form.pg_images.data:
-                    save_pg_file(img, form.pg_name.data, form.owner_mobile.data, "photos")
-                pg_images_folder = folder_path
+            if 'pg_images' in request.files:
+                pg_images = request.files.getlist('pg_images')
+                if pg_images:
+                    folder_path = os.path.join(
+                        app.config['UPLOAD_FOLDER'],
+                        secure_filename(request.form.get('pg_name').replace(" ", "_")),
+                        "photos"
+                    )
+                    os.makedirs(folder_path, exist_ok=True)
+                    for img in pg_images:
+                        if img and img.filename:
+                            save_pg_file(img, request.form.get('pg_name'), owner_mobile, "photos")
+                    pg_images_folder = folder_path
 
-            owner_pan_path = save_pg_file(form.owner_pan.data, form.pg_name.data, form.owner_mobile.data, "documents")
-            owner_aadhar_path = save_pg_file(form.owner_aadhar.data, form.pg_name.data, form.owner_mobile.data, "documents")
+            # Documents
+            owner_pan_path = None
+            if 'owner_pan' in request.files:
+                pan_file = request.files['owner_pan']
+                if pan_file and pan_file.filename:
+                    owner_pan_path = save_pg_file(
+                        pan_file,
+                        request.form.get('pg_name'),
+                        owner_mobile,
+                        "documents"
+                    )
 
-            new_pg = PGList(
-                owner_mobile=form.owner_mobile.data,
-                owner_name=form.owner_name.data,
-                pg_name=form.pg_name.data,
-                address=form.address.data,
-                town_city=form.town_city.data,
-                pincode=form.pincode.data,
-                district=form.district.data,
-                state=form.state.data,
-                google_map_link=form.google_map_link.data,
-                manager_mobile=form.manager_mobile.data,
-                manager_name=form.manager_name.data,
-                manager_email=form.manager_email.data,
-                pg_for=form.pg_for.data,
-                accommodation_type=form.accommodation_type.data,
-                sharing_prices=json.dumps(sharing_prices),
-                advance_amount=form.advance_amount.data,
-                security_amount=form.security_amount.data,
-                no_of_floors=form.no_of_floors.data,
-                owner_pan_path=owner_pan_path,
-                owner_aadhar_path=owner_aadhar_path,
-                pg_logo_path=pg_logo_path,
-                pg_banner_path=pg_banner_path,
-                pg_images_folder=pg_images_folder,
-                is_active=form.is_active.data,
-                password=generate_password_hash(form.password.data)
+            owner_aadhar_path = None
+            if 'owner_aadhar' in request.files:
+                aadhaar_file = request.files['owner_aadhar']
+                if aadhaar_file and aadhaar_file.filename:
+                    owner_aadhar_path = save_pg_file(
+                        aadhaar_file,
+                        request.form.get('pg_name'),
+                        owner_mobile,
+                        "documents"
+                    )
+
+            # --------- SAVE EVERYTHING IN SESSION ----------
+            session['pending_pg'] = {
+                'owner_mobile': owner_mobile,
+                'owner_name': request.form.get('owner_name'),
+                'pg_name': request.form.get('pg_name'),
+                'address': request.form.get('address'),
+                'town_city': request.form.get('town_city'),
+                'pincode': request.form.get('pincode'),
+                'district': request.form.get('district'),
+                'state': request.form.get('state'),
+                'google_map_link': request.form.get('google_map_link'),
+                'manager_mobile': request.form.get('manager_mobile'),
+                'manager_name': request.form.get('manager_name'),
+                'manager_email': request.form.get('manager_email'),
+                'pg_for': request.form.get('pg_for'),
+                'accommodation_type': request.form.get('accommodation_type'),
+                'sharing_prices': json.dumps(sharing_prices),
+                'advance_amount': request.form.get('advance_amount'),
+                'security_amount': request.form.get('security_amount'),
+                'no_of_floors': int(request.form.get('no_of_floors')),
+                'owner_pan_path': owner_pan_path,
+                'owner_aadhar_path': owner_aadhar_path,
+                'pg_logo_path': pg_logo_path,
+                'pg_banner_path': pg_banner_path,
+                'pg_images_folder': pg_images_folder,
+                'is_active': bool(request.form.get('is_active')),
+                'password': request.form.get('password'),
+            }
+            session.setdefault('rooms', [])
+            session.modified = True
+
+            # After saving PG, directly show Step 5 (Rooms) on same page
+            pending_pg = session['pending_pg']
+            no_of_floors = pending_pg['no_of_floors']
+
+            form = RoomForm()
+            form.floor_no.choices = [(i, f'Floor {i}') for i in range(1, no_of_floors + 1)]
+            sharing_prices = json.loads(pending_pg['sharing_prices'])
+            max_sharing = len(sharing_prices)
+            form.sharing_type.choices = [(str(i), f"{i}-Sharing") for i in range(1, max_sharing + 1)]
+
+            floors = list(range(1, no_of_floors + 1))
+            rooms_by_floor = {}
+            resident_details = {}
+            for room in session['rooms']:
+                floor = room['floor_no']
+                if floor not in rooms_by_floor:
+                    rooms_by_floor[floor] = []
+                rooms_by_floor[floor].append(room)
+                resident_details[(floor, room['room_no'])] = []
+
+            flash("PG details saved. Please add rooms.", "success")
+
+            return render_template(
+                'register.html',
+                active_step=5,
+                form=form,
+                owner_mobile=pending_pg['owner_mobile'],
+                no_of_floors=no_of_floors,
+                floors=floors,
+                rooms_by_floor=rooms_by_floor,
+                resident_details=resident_details
             )
 
-            db.session.add(new_pg)
-            db.session.commit()
+        # Need PG in session for remaining actions
+        if 'pending_pg' not in session:
+            flash('Session expired. Please start registration again.', 'warning')
+            return redirect(url_for('register'))
 
-            flash('PG registered successfully! Please add rooms.', 'success')
-            return redirect(url_for('register_rooms', owner_mobile=form.owner_mobile.data))
+        pg_data = session['pending_pg']
+        owner_mobile = pg_data['owner_mobile']
+        no_of_floors = pg_data['no_of_floors']
 
-        except Exception as e:
-            logger.error(f"Registration error: {str(e)}")
-            db.session.rollback()
-            flash('Error occurred while registering PG.', 'danger')
+        # ======== prepare RoomForm & common context for Step 5 ========
+        form = RoomForm()
+        form.floor_no.choices = [(i, f'Floor {i}') for i in range(1, no_of_floors + 1)]
 
-    return render_template('register.html', form=form)
+        sharing_prices = json.loads(pg_data['sharing_prices'])
+        max_sharing = len(sharing_prices)
+        form.sharing_type.choices = [(str(i), f"{i}-Sharing") for i in range(1, max_sharing + 1)]
 
+        # ============ ACTION 2: ADD ROOM ============
+        if action == 'add_room':
+            if not form.validate_on_submit():
+                flash('Please correct the errors in the room form.', 'danger')
+            else:
+                floor_no = form.floor_no.data
+                room_no = form.room_no.data
+                sharing_type = form.sharing_type.data
+                total_beds = form.total_beds.data
+                available_beds = form.available_beds.data
 
-@app.route('/register/rooms/<owner_mobile>', methods=['GET', 'POST'])
-def register_rooms(owner_mobile):
-    if 'pending_pg' not in session or session['pending_pg']['owner_mobile'] != owner_mobile:
-        flash('Session expired. Please start registration again.', 'warning')
-        logger.warning(f"Invalid session for owner_mobile: {owner_mobile}")
-        return redirect(url_for('register'))
+                expected_beds = int(sharing_type)
+                if total_beds != expected_beds:
+                    flash(f'Total beds must be {expected_beds} for {sharing_type}-sharing.', 'danger')
+                elif available_beds > total_beds:
+                    flash('Available beds cannot exceed total beds.', 'danger')
+                else:
+                    if 'rooms' not in session:
+                        session['rooms'] = []
+                    session['rooms'].append({
+                        'floor_no': floor_no,
+                        'room_no': room_no,
+                        'sharing_type': sharing_type,
+                        'total_beds': total_beds,
+                        'available_beds': available_beds
+                    })
+                    session.modified = True
+                    flash(f'Room {room_no} on floor {floor_no} added.', 'success')
+                    logger.info(f"Added room {room_no} for {owner_mobile}")
 
-    no_of_floors = session['pending_pg']['no_of_floors']
-    form = RoomForm()
-    form.floor_no.choices = [(i, f'Floor {i}') for i in range(1, no_of_floors + 1)]
+            # rebuild lists for template
+            floors = list(range(1, no_of_floors + 1))
+            rooms_by_floor = {}
+            resident_details = {}
+            for room in session.get('rooms', []):
+                floor = room['floor_no']
+                if floor not in rooms_by_floor:
+                    rooms_by_floor[floor] = []
+                rooms_by_floor[floor].append(room)
+                resident_details[(floor, room['room_no'])] = []
 
-    if request.method == 'POST' and form.validate_on_submit():
-        try:
-            floor_no = form.floor_no.data
-            room_no = form.room_no.data
-            sharing_type = form.sharing_type.data
-            total_beds = form.total_beds.data
-            available_beds = form.available_beds.data
+            return render_template(
+                'register.html',
+                active_step=5,
+                form=form,
+                owner_mobile=owner_mobile,
+                no_of_floors=no_of_floors,
+                floors=floors,
+                rooms_by_floor=rooms_by_floor,
+                resident_details=resident_details
+            )
 
-            expected_beds = int(sharing_type)
-            if total_beds != expected_beds:
-                flash(f'Total beds must be {expected_beds} for {sharing_type}-sharing.', 'danger')
-                return redirect(url_for('register_rooms', owner_mobile=owner_mobile))
-
-            if available_beds > total_beds:
-                flash('Available beds cannot exceed total beds.', 'danger')
-                return redirect(url_for('register_rooms', owner_mobile=owner_mobile))
-
-            if 'rooms' not in session:
-                session['rooms'] = []
-            session['rooms'].append({
-                'floor_no': floor_no,
-                'room_no': room_no,
-                'sharing_type': sharing_type,
-                'total_beds': total_beds,
-                'available_beds': available_beds
-            })
-            session.modified = True
-            flash(f'Room {room_no} on floor {floor_no} added.', 'success')
-            logger.info(f"Added room {room_no} for {owner_mobile}")
-            return redirect(url_for('register_rooms', owner_mobile=owner_mobile))
-        except Exception as e:
-            logger.error(f"Room addition error: {str(e)}")
-            flash('Error adding room.', 'danger')
-            return redirect(url_for('register_rooms', owner_mobile=owner_mobile))
-
-    if request.method == 'POST' and 'finalize' in request.form:
-        try:
-            pg_data = session['pending_pg']
-            new_pg = PGList(
+        # ============ ACTION 3: FINALIZE REGISTRATION ============
+        if action == 'finalize':
+            try:
+                # Create PG record
+                new_pg = PGList(
                 owner_mobile=pg_data['owner_mobile'],
                 owner_name=pg_data['owner_name'],
                 pg_name=pg_data['pg_name'],
+
                 address=pg_data['address'],
+                town_city=pg_data['town_city'],
+                pincode=pg_data['pincode'],
+                district=pg_data['district'],
+                state=pg_data['state'],
+                google_map_link=pg_data['google_map_link'],
+
                 manager_mobile=pg_data['manager_mobile'],
                 manager_name=pg_data['manager_name'],
                 manager_email=pg_data['manager_email'],
+
                 pg_for=pg_data['pg_for'],
                 accommodation_type=pg_data['accommodation_type'],
                 sharing_prices=pg_data['sharing_prices'],
-                advance_amount=pg_data['advance_amount'],
-                security_amount=pg_data['security_amount'],
-                no_of_floors=pg_data['no_of_floors'],
-                pg_images=pg_data['pg_images'],
+                advance_amount=float(pg_data['advance_amount']),
+                security_amount=float(pg_data['security_amount']),
+                no_of_floors=int(pg_data['no_of_floors']),
+
+                # Documents
+                owner_pan_path=pg_data['owner_pan_path'],
+                owner_aadhar_path=pg_data['owner_aadhar_path'],
+
+                # No passport / other doc uploaded now
+                owner_passport_path=None,
+                owner_other_doc_path=None,
+
+                # Images
+                pg_logo_path=pg_data['pg_logo_path'],
+                pg_banner_path=pg_data['pg_banner_path'],
+                pg_images_folder=pg_data['pg_images_folder'],
+
+                is_active=pg_data['is_active'],
                 password=generate_password_hash(pg_data['password'])
             )
-            db.session.add(new_pg)
-            db.session.flush()
 
-            if 'rooms' in session and session['rooms']:
-                for room_data in session['rooms']:
+                db.session.add(new_pg)
+                db.session.flush()
+
+                rooms_data = session.get('rooms', [])
+                if not rooms_data:
+                    flash('No rooms added. Please add at least one room.', 'warning')
+                    # rebuild context for step 5
+                    floors = list(range(1, no_of_floors + 1))
+                    rooms_by_floor = {}
+                    resident_details = {}
+                    for room in rooms_data:
+                        floor = room['floor_no']
+                        if floor not in rooms_by_floor:
+                            rooms_by_floor[floor] = []
+                        rooms_by_floor[floor].append(room)
+                        resident_details[(floor, room['room_no'])] = []
+
+                    return render_template(
+                        'register.html',
+                        active_step=5,
+                        form=form,
+                        owner_mobile=owner_mobile,
+                        no_of_floors=no_of_floors,
+                        floors=floors,
+                        rooms_by_floor=rooms_by_floor,
+                        resident_details=resident_details
+                    )
+
+                # Create Rooms and Beds
+                for room_data in rooms_data:
                     room = PGRooms(
                         pg_id=new_pg.pg_id,
                         floor_no=room_data['floor_no'],
@@ -621,37 +866,56 @@ def register_rooms(owner_mobile):
                     )
                     db.session.add(room)
                     db.session.flush()
+
                     for i in range(1, room_data['total_beds'] + 1):
                         bed = Beds(room_id=room.room_id, bed_number=i)
                         db.session.add(bed)
-            else:
-                flash('No rooms added. Please add at least one room.', 'warning')
-                return redirect(url_for('register_rooms', owner_mobile=owner_mobile))
 
-            db.session.commit()
-            logger.info(f"PG registered: {new_pg.owner_mobile}")
-            flash('PG and rooms registered successfully! Please login.', 'success')
-            session.pop('pending_pg', None)
-            session.pop('rooms', None)
-            return redirect(url_for('login'))
-        except Exception as e:
-            db.session.rollback()
-            logger.error(f"Finalize error: {str(e)}")
-            flash(f'Error finalizing registration: {str(e)}', 'danger')
-            return redirect(url_for('register_rooms', owner_mobile=owner_mobile))
+                db.session.commit()
+                logger.info(f"PG registered: {new_pg.owner_mobile}")
+                flash('PG and rooms registered successfully! Please login.', 'success')
 
-    floors = list(range(1, no_of_floors + 1))
-    rooms_by_floor = {}
-    resident_details = {}
-    if 'rooms' in session:
-        for room in session['rooms']:
-            floor = room['floor_no']
-            if floor not in rooms_by_floor:
-                rooms_by_floor[floor] = []
-            rooms_by_floor[floor].append(room)
-            resident_details[(floor, room['room_no'])] = []
-    
-    return render_template('register_rooms.html', form=form, owner_mobile=owner_mobile, no_of_floors=no_of_floors, floors=floors, rooms_by_floor=rooms_by_floor, resident_details=resident_details)
+                # Clear session data
+                session.pop('pending_pg', None)
+                session.pop('rooms', None)
+
+                return redirect(url_for('login'))
+
+            except Exception as e:
+                db.session.rollback()
+                logger.error(f"Finalize error: {str(e)}")
+                flash(f'Error finalizing registration: {str(e)}', 'danger')
+
+                floors = list(range(1, no_of_floors + 1))
+                rooms_by_floor = {}
+                resident_details = {}
+                for room in session.get('rooms', []):
+                    floor = room['floor_no']
+                    if floor not in rooms_by_floor:
+                        rooms_by_floor[floor] = []
+                    rooms_by_floor[floor].append(room)
+                    resident_details[(floor, room['room_no'])] = []
+
+                return render_template(
+                    'register.html',
+                    active_step=5,
+                    form=form,
+                    owner_mobile=owner_mobile,
+                    no_of_floors=no_of_floors,
+                    floors=floors,
+                    rooms_by_floor=rooms_by_floor,
+                    resident_details=resident_details
+                )
+
+        # If action is unknown
+        flash('Invalid action.', 'danger')
+        return redirect(url_for('register'))
+
+    except Exception as e:
+        logger.error(f"Registration error: {str(e)}")
+        flash("Error occurred during registration.", "danger")
+        return redirect(url_for('register'))
+
 
 @app.route('/forgot_password', methods=['GET', 'POST'])
 def forgot_password():
@@ -4969,6 +5233,10 @@ def resident_notifications(owner_mobile, resident_id):
     except Exception as e:
         logger.error(f"Resident notifications error: {str(e)}", exc_info=True)
         return "Error loading notifications", 500
+
+
+####### Raise Complaints #######
+
 
 
 @app.errorhandler(Exception)

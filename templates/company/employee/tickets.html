@@ -1,0 +1,29 @@
+{% extends 'company/employee/base.html' %} {% block title %}My Tickets{%
+endblock %} {% block content %}
+<h2>My Tickets</h2>
+
+<table class="table table-bordered">
+  <tr>
+    <th>ID</th>
+    <th>Subject</th>
+    <th>Status</th>
+    <th>Work State</th>
+    <th>Chat</th>
+  </tr>
+  {% for t in tickets %}
+  <tr>
+    <td>{{ t.tracking_id }}</td>
+    <td>{{ t.subject }}</td>
+    <td>{{ t.status }}</td>
+    <td>{{ t.work_state }}</td>
+    <td>
+      <a
+        href="{{ url_for('employee.employee_ticket_chat', ticket_id=t.id) }}"
+        class="btn btn-sm btn-primary"
+        >Open Chat</a
+      >
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

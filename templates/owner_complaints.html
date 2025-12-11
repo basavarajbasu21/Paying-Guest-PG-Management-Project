@@ -1,0 +1,687 @@
+{% extends "base.html" %}
+
+{% block title %}Helpdesk - Complaints Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid fade-in">
+  <!-- Page Header -->
+  <div class="page-header mb-4 d-flex justify-content-between align-items-center">
+    <div>
+      <h2 class="page-title">
+        <i class="bi bi-life-preserver me-2"></i>Helpdesk - Ticket Management
+      </h2>
+      <p class="text-muted mb-0">Create, track, and manage your support tickets</p>
+    </div>
+    {% if not selected_complaint %}
+    <button class="btn btn-primary d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#newTicketModal">
+      <i class="bi bi-plus-circle me-2"></i>New Ticket
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Stats Overview Cards -->
+  <div class="row mb-4">
+    <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+      <div class="stat-card">
+        <div class="stat-value">{{ complaints|length }}</div>
+        <div class="stat-label">Total Tickets</div>
+      </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+      <div class="stat-card">
+        <div class="stat-value">{{ complaints|selectattr('status', 'equalto', 'Created')|list|length }}</div>
+        <div class="stat-label">Pending</div>
+      </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+      <div class="stat-card">
+        <div class="stat-value">{{ complaints|selectattr('status', 'equalto', 'In-Progress')|list|length }}</div>
+        <div class="stat-label">In Progress</div>
+      </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+      <div class="stat-card">
+        <div class="stat-value">{{ complaints|selectattr('status', 'equalto', 'Resolved')|list|length }}</div>
+        <div class="stat-label">Resolved</div>
+      </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+      <div class="stat-card">
+        <div class="stat-value">{{ complaints|selectattr('status', 'equalto', 'Closed')|list|length }}</div>
+        <div class="stat-label">Closed</div>
+      </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+      <div class="stat-card">
+        <div class="stat-value">{{ complaints|selectattr('status', 'equalto', 'Rejected')|list|length }}</div>
+        <div class="stat-label">Rejected</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- LEFT: Ticket List Panel -->
+    <div class="col-lg-4 mb-4">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-0"><i class="bi bi-ticket-detailed me-2"></i>My Tickets</h6>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <form method="get" class="d-flex align-items-center">
+              <input type="hidden" name="selected_id" value="{{ selected_complaint.id if selected_complaint }}">
+              <select name="status" class="form-select form-select-sm border-0 bg-light" onchange="this.form.submit()">
+                <option value="all" {{ 'selected' if status_filter=='all' }}>All Tickets</option>
+                <option value="Created" {{ 'selected' if status_filter=='Created' }}>Pending</option>
+                <option value="Accepted" {{ 'selected' if status_filter=='Accepted' }}>Accepted</option>
+                <option value="In-Progress" {{ 'selected' if status_filter=='In-Progress' }}>In Progress</option>
+                <option value="Committed" {{ 'selected' if status_filter=='Committed' }}>Committed</option>
+                <option value="Resolved" {{ 'selected' if status_filter=='Resolved' }}>Resolved</option>
+                <option value="Closed" {{ 'selected' if status_filter=='Closed' }}>Closed</option>
+                <option value="Rejected" {{ 'selected' if status_filter=='Rejected' }}>Rejected</option>
+              </select>
+            </form>
+            {% if selected_complaint %}
+            <a href="{{ url_for('helpdesk.owner_complaints', owner_mobile=owner_mobile, status=status_filter) }}" 
+               class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-x"></i>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        <div class="card-body p-0">
+          {% if complaints %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Ticket Details</th>
+                  <th>Status</th>
+                  <th>Last Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in complaints %}
+                <tr class="cursor-pointer {% if selected_complaint and c.id == selected_complaint.id %}table-active{% endif %}"
+                    onclick="window.location='{{ url_for('helpdesk.owner_complaints', owner_mobile=owner_mobile, selected_id=c.id, status=status_filter) }}'">
+                  <td>
+                    <div class="d-flex flex-column">
+                      <span class="fw-semibold small text-primary">{{ c.tracking_id }}</span>
+                      <span class="text-truncate-2 small mb-1">{{ c.subject }}</span>
+                      <div class="d-flex align-items-center gap-1">
+                        <span class="badge bg-light text-dark small">{{ c.category }}</span>
+                        <span class="text-muted small">•</span>
+                        <span class="small text-muted">{{ c.subcategory|truncate(20) }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    {% set status = c.status %}
+                    {% if status in ['Created'] %}
+                      <span class="badge bg-secondary-subtle text-secondary">{{ status }}</span>
+                    {% elif status in ['Accepted', 'In-Progress', 'Committed'] %}
+                      <span class="badge bg-warning-subtle text-warning">{{ status }}</span>
+                    {% elif status in ['Resolved'] %}
+                      <span class="badge bg-success-subtle text-success">{{ status }}</span>
+                    {% elif status in ['Closed'] %}
+                      <span class="badge bg-dark-subtle text-dark">{{ status }}</span>
+                    {% elif status in ['Rejected'] %}
+                      <span class="badge bg-danger-subtle text-danger">{{ status }}</span>
+                    {% else %}
+                      <span class="badge bg-light text-dark">{{ status }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="small text-muted">
+                      {{ c.updated_at.strftime('%d %b') if c.updated_at }}
+                    </div>
+                    <div class="very-small text-muted">
+                      {{ c.updated_at.strftime('%H:%M') if c.updated_at }}
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <i class="bi bi-inbox display-6 text-muted mb-3"></i>
+            <p class="text-muted mb-0">No tickets found</p>
+            <p class="small text-muted">Create your first support ticket to get started</p>
+            <button class="btn btn-primary btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#newTicketModal">
+              <i class="bi bi-plus-circle me-1"></i>Create Ticket
+            </button>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Ticket Details Panel -->
+    <div class="col-lg-8 mb-4">
+      {% if selected_complaint %}
+      <!-- Ticket Details Card -->
+      <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center gap-3">
+            <div class="bg-primary bg-opacity-10 p-2 rounded">
+              <i class="bi bi-ticket-detailed text-primary"></i>
+            </div>
+            <div>
+              <h6 class="mb-0">{{ selected_complaint.tracking_id }}</h6>
+              <small class="text-muted">Created {{ selected_complaint.created_at.strftime('%d %b %Y, %H:%M') if selected_complaint.created_at }}</small>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            {% set status = selected_complaint.status %}
+            {% if status in ['Created'] %}
+              <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">{{ status }}</span>
+            {% elif status in ['Accepted', 'In-Progress', 'Committed'] %}
+              <span class="badge bg-warning-subtle text-warning border border-warning-subtle">{{ status }}</span>
+            {% elif status in ['Resolved'] %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle">{{ status }}</span>
+            {% elif status in ['Closed'] %}
+              <span class="badge bg-dark-subtle text-dark border border-dark-subtle">{{ status }}</span>
+            {% elif status in ['Rejected'] %}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ status }}</span>
+            {% else %}
+              <span class="badge bg-light text-dark">{{ status }}</span>
+            {% endif %}
+            
+            {% if selected_complaint.status in ['Resolved', 'In-Progress'] %}
+            <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#closeComplaintModal">
+              <i class="bi bi-check2-circle me-1"></i>Close
+            </button>
+            {% endif %}
+          </div>
+        </div>
+        <div class="card-body">
+          <!-- Ticket Info Grid -->
+          <div class="row mb-4">
+            <div class="col-md-6 mb-3">
+              <label class="form-label small text-muted mb-1">Category</label>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary">{{ selected_complaint.category }}</span>
+                <span class="text-muted">→</span>
+                <span class="small">{{ selected_complaint.subcategory }}</span>
+              </div>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label small text-muted mb-1">Priority</label>
+              <div>
+                {% if selected_complaint.priority %}
+                <span class="badge bg-danger">{{ selected_complaint.priority }}</span>
+                {% else %}
+                <span class="badge bg-secondary">Normal</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Subject -->
+          <div class="mb-4">
+            <label class="form-label small text-muted mb-2">Subject</label>
+            <div class="p-3 bg-light rounded">
+              <h6 class="mb-0">{{ selected_complaint.subject }}</h6>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="mb-4">
+            <label class="form-label small text-muted mb-2">Description</label>
+            <div class="p-3 bg-light rounded">
+              {{ selected_complaint.description | nl2br }}
+            </div>
+          </div>
+
+          <!-- Attachments -->
+          {% if selected_complaint.attachments %}
+          <div class="mb-4">
+            <label class="form-label small text-muted mb-2">Attachments</label>
+            <div class="d-flex flex-wrap gap-2">
+              {% for att in selected_complaint.attachments %}
+              <a href="{{ url_for('static', filename=att.file_path) }}" target="_blank" 
+                 class="d-flex align-items-center gap-2 p-2 bg-light rounded text-decoration-none text-dark">
+                <i class="bi bi-paperclip text-primary"></i>
+                <span class="small">{{ att.original_name|truncate(20) }}</span>
+                <i class="bi bi-download ms-2 text-muted"></i>
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Timeline -->
+          <div class="mb-4">
+            <label class="form-label small text-muted mb-2">Ticket Timeline</label>
+            <div class="timeline">
+              <div class="timeline-item">
+                <div class="timeline-marker bg-primary"></div>
+                <div class="timeline-content">
+                  <h6 class="mb-1">Ticket Created</h6>
+                  <p class="small text-muted mb-0">{{ selected_complaint.created_at.strftime('%d %b %Y, %H:%M') if selected_complaint.created_at }}</p>
+                </div>
+              </div>
+              {% if selected_complaint.updated_at and selected_complaint.updated_at != selected_complaint.created_at %}
+              <div class="timeline-item">
+                <div class="timeline-marker bg-success"></div>
+                <div class="timeline-content">
+                  <h6 class="mb-1">Last Updated</h6>
+                  <p class="small text-muted mb-0">{{ selected_complaint.updated_at.strftime('%d %b %Y, %H:%M') if selected_complaint.updated_at }}</p>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conversation Section -->
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="bi bi-chat-left-text me-2"></i>Conversation</h6>
+          <span class="badge bg-primary">{{ selected_complaint.messages|length if selected_complaint.messages else 0 }} messages</span>
+        </div>
+        
+        {% if selected_complaint.status in ['In-Progress', 'Resolved', 'Closed'] %}
+        <!-- Conversation (Visible only for allowed statuses) -->
+        <div class="card-body p-0">
+          <div class="conversation-container" style="height: 300px; overflow-y: auto;">
+            <!-- Messages will be loaded here -->
+            <div class="p-3 text-center text-muted">
+              <i class="bi bi-chat-dots display-6 mb-2"></i>
+              <p class="mb-0">No messages yet. Start the conversation.</p>
+            </div>
+          </div>
+          
+          <!-- Message Input -->
+          <div class="card-footer">
+            <div class="input-group">
+              <input type="text" class="form-control" placeholder="Type your message...">
+              <button class="btn btn-primary" type="button">
+                <i class="bi bi-send"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <!-- Chat disabled message -->
+        <div class="card-body">
+          <div class="text-center py-4">
+            <i class="bi bi-chat-dots display-4 text-muted mb-3"></i>
+            <h6 class="text-muted">Conversation Locked</h6>
+            <p class="small text-muted mb-0">
+              Conversation will be enabled once customer care begins working on this ticket.
+            </p>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% else %}
+      <!-- Empty State with Welcome -->
+      <div class="card h-100">
+        <div class="card-body d-flex flex-column align-items-center justify-content-center py-5">
+          <div class="mb-4">
+            <i class="bi bi-life-preserver display-1 text-primary"></i>
+          </div>
+          <h4 class="mb-3">Welcome to Helpdesk</h4>
+          <p class="text-muted text-center mb-4" style="max-width: 400px;">
+            Select a ticket from the list to view details or create a new support ticket by clicking the button below.
+          </p>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newTicketModal">
+            <i class="bi bi-plus-circle me-2"></i>Create New Ticket
+          </button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- New Ticket Modal -->
+<div class="modal fade" id="newTicketModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Create New Ticket</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post"
+            action="{{ url_for('helpdesk.owner_complaints', owner_mobile=owner_mobile) }}"
+            enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Main Category</label>
+              <select name="category" id="category" class="form-select" required>
+                <option value="">-- Select Category --</option>
+                <option value="Login Issue">Login Issue</option>
+                <option value="Dashboard">Dashboard</option>
+                <option value="PG Details">PG Details</option>
+                <option value="Manage Rooms">Manage Rooms</option>
+                <option value="Add Resident">Add Resident</option>
+                <option value="Manage Residents">Manage Residents</option>
+                <option value="Past Residents">Past Residents</option>
+                <option value="Payments">Payments</option>
+                <option value="Expenses">Expenses</option>
+                <option value="Communications">Communications</option>
+                <option value="Food Menu">Food Menu</option>
+                <option value="Reports">Reports</option>
+                <option value="Other Issues">Other Issues</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Sub Category</label>
+              <select name="subcategory" id="subcategory" class="form-select" required>
+                <option value="">-- Select main category first --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Subject</label>
+            <input type="text" class="form-control" name="subject" maxlength="150" required placeholder="Brief summary of the issue">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" name="description" rows="6" required
+                      placeholder="Please describe your issue in detail. Include steps to reproduce, expected behavior, and any error messages you encountered."></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Attachments</label>
+            <div class="border rounded p-3">
+              <input type="file"
+                     class="form-control"
+                     name="attachments"
+                     multiple
+                     accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx">
+              <div class="form-text mt-2">
+                <i class="bi bi-info-circle me-1"></i>
+                You can upload PDFs, images or Excel sheets (Max 5 files, 5MB each)
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-send me-1"></i>Submit Ticket
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Close ticket modal -->
+{% if selected_complaint %}
+<div class="modal fade" id="closeComplaintModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post"
+          action="{{ url_for('helpdesk.owner_close_complaint', owner_mobile=owner_mobile, complaint_id=selected_complaint.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Close Ticket {{ selected_complaint.tracking_id }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <p class="small mb-2">
+              Are you sure you want to mark this ticket as <strong>Closed</strong>?
+            </p>
+            <div class="alert alert-info small">
+              <i class="bi bi-info-circle me-1"></i>
+              Once closed, you won't be able to add new comments to this ticket.
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Closing comments (optional)</label>
+            <textarea name="close_comment" class="form-control" rows="3" placeholder="Add any final comments or feedback..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">
+            <i class="bi bi-check2-circle me-1"></i>Confirm Close
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Category → Subcategory mapping
+  const CATEGORY_MAP = {
+    "Login Issue": [
+      "Unable to login",
+      "Wrong mobile / password",
+      "Forgot password not working",
+      "Reset link not received",
+      "Login page not loading",
+      "Logged out automatically"
+    ],
+    "Dashboard": [
+      "Dashboard data not updating",
+      "Rooms / beds count mismatch",
+      "Payments graph not loading",
+      "PG images not showing"
+    ],
+    "PG Details": [
+      "Unable to edit PG details",
+      "Google Map link not showing",
+      "Logo/banner not displaying",
+      "Document upload not working"
+    ],
+    "Manage Rooms": [
+      "Room add not working",
+      "Room update not saving",
+      "Beds not generating",
+      "Sharing type mismatch",
+      "Available beds wrong",
+      "Room delete issue"
+    ],
+    "Add Resident": [
+      "Resident registration not submitting",
+      "Photo upload not working",
+      "Document upload not working",
+      "Bed not assigning",
+      "Rent amount not calculating"
+    ],
+    "Manage Residents": [
+      "Update resident not working",
+      "Bed reallocation error",
+      "Resident details not opening",
+      "Photo/document not loading",
+      "Resident status not updating"
+    ],
+    "Past Residents": [
+      "Not moving to past residents",
+      "Past residents list incorrect",
+      "Past payments not showing"
+    ],
+    "Payments": [
+      "Payment not saving",
+      "Payment method not updating",
+      "Amount mismatch",
+      "Invoice not generating",
+      "PDF download not working"
+    ],
+    "Expenses": [
+      "Expense add not working",
+      "Category not saving",
+      "Receipt upload failing",
+      "Total expenses wrong"
+    ],
+    "Communications": [
+      "Announcement not sending",
+      "Residents not receiving message",
+      "Notification not showing",
+      "Attachment not sending"
+    ],
+    "Food Menu": [
+      "Add menu not working",
+      "Regular menu not showing",
+      "Special menu not saving",
+      "Upcoming menu wrong"
+    ],
+    "Reports": [
+      "Revenue report incorrect",
+      "Expense report empty",
+      "Profit mismatch",
+      "Export to Excel/PDF failing",
+      "Filters not working"
+    ],
+    "Other Issues": [
+      "Slow loading issue",
+      "Page stuck / reload loop",
+      "500 internal server error",
+      "404 page missing",
+      "UI design issue",
+      "Browser compatibility issue"
+    ]
+  };
+
+  function populateSubcategories() {
+    const categorySelect = document.getElementById("category");
+    const subcategorySelect = document.getElementById("subcategory");
+    const cat = categorySelect.value;
+
+    subcategorySelect.innerHTML = "<option value=''>-- Select Subcategory --</option>";
+
+    if (CATEGORY_MAP[cat]) {
+      CATEGORY_MAP[cat].forEach(function (sub) {
+        const opt = document.createElement("option");
+        opt.value = sub;
+        opt.textContent = sub;
+        subcategorySelect.appendChild(opt);
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    // Initialize category-subcategory mapping
+    const categorySelect = document.getElementById("category");
+    if (categorySelect) {
+      categorySelect.addEventListener("change", populateSubcategories);
+      // Trigger once on page load if there's a value
+      if (categorySelect.value) populateSubcategories();
+    }
+
+    // Auto-open new ticket modal if there's an error
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('show_new_ticket') === 'true') {
+      const modal = new bootstrap.Modal(document.getElementById('newTicketModal'));
+      modal.show();
+    }
+
+    // Highlight selected row in table
+    const selectedRow = document.querySelector('.table-active');
+    if (selectedRow) {
+      selectedRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // File upload preview (optional enhancement)
+    const fileInput = document.querySelector('input[name="attachments"]');
+    if (fileInput) {
+      fileInput.addEventListener('change', function(e) {
+        const files = e.target.files;
+        if (files.length > 5) {
+          alert('Maximum 5 files allowed');
+          e.target.value = '';
+        }
+      });
+    }
+  });
+</script>
+
+<style>
+  /* Additional Custom Styles */
+  .cursor-pointer {
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .cursor-pointer:hover {
+    background-color: rgba(67, 97, 238, 0.05) !important;
+    transform: translateX(2px);
+  }
+  
+  .text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  .very-small {
+    font-size: 0.75rem;
+  }
+  
+  /* Timeline */
+  .timeline {
+    position: relative;
+    padding-left: 20px;
+  }
+  
+  .timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+  }
+  
+  .timeline-marker {
+    position: absolute;
+    left: -20px;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: #dee2e6;
+  }
+  
+  .timeline-content {
+    padding-left: 10px;
+  }
+  
+  /* Conversation container */
+  .conversation-container {
+    background-color: #f8f9fa;
+  }
+  
+  /* Badge enhancements */
+  .bg-secondary-subtle {
+    background-color: rgba(108, 117, 125, 0.1) !important;
+  }
+  
+  .bg-warning-subtle {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+  }
+  
+  .bg-success-subtle {
+    background-color: rgba(40, 167, 69, 0.1) !important;
+  }
+  
+  .bg-danger-subtle {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+  }
+  
+  .bg-primary-subtle {
+    background-color: rgba(67, 97, 238, 0.1) !important;
+  }
+  
+  .bg-dark-subtle {
+    background-color: rgba(33, 37, 41, 0.1) !important;
+  }
+</style>
+{% endblock %}

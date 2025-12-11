@@ -375,9 +375,19 @@
           <div class="step-number">4</div>
           <div class="step-label">Documents & Images</div>
         </div>
+        <div class="step" data-step="5">
+          <div class="step-number">5</div>
+          <div class="step-label">Rooms</div>
+        </div>
       </div>
 
       <form method="POST" enctype="multipart/form-data" id="pgForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" id="form_action" value="" />
+        {% if owner_mobile %}
+        <input type="hidden" name="owner_mobile" value="{{ owner_mobile }}" />
+        {% endif %}
+
         <!-- Step 1: Owner & PG Details -->
         <div class="form-section active" id="step-1">
           <h3 class="section-title">
@@ -815,13 +825,107 @@
           </div>
         </div>
 
+        <!-- Step 5: Rooms -->
+        <div class="form-section" id="step-5">
+          <h3 class="section-title">
+            <i class="fas fa-bed me-2"></i>Room Details
+          </h3>
+
+          {% if not owner_mobile %}
+          <div class="alert alert-info">
+            Please complete Steps 1–4 and save PG details to configure rooms.
+          </div>
+          {% else %}
+          <div class="form-card">
+            <h5><i class="fas fa-door-open"></i> Add Room</h5>
+
+            {% if form %}
+            <div class="row">
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Floor No</label>
+                {{ form.floor_no(class_="form-select") }}
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Room No</label>
+                {{ form.room_no(class_="form-control") }}
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Sharing Type</label>
+                {{ form.sharing_type(class_="form-select") }}
+                <div class="form-text">Choose 1-sharing, 2-sharing, etc.</div>
+              </div>
+
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Total Beds</label>
+                {{ form.total_beds(class_="form-control") }}
+                <div class="form-text">Must equal selected sharing type.</div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-3 mb-3">
+                <label class="form-label">Available Beds</label>
+                {{ form.available_beds(class_="form-control") }}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              id="add-room-btn"
+            >
+              <i class="fas fa-plus me-2"></i>Add Room
+            </button>
+            {% else %}
+            <div class="alert alert-warning mb-0">
+              Room form is not available. Please refresh the page.
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="form-card">
+            <h5><i class="fas fa-list"></i> Rooms Added</h5>
+
+            {% if rooms_by_floor %} {% for floor in floors %}
+            <h6 class="mt-2">Floor {{ floor }}</h6>
+            {% if rooms_by_floor.get(floor) %}
+            <div class="table-responsive mb-3">
+              <table class="table table-sm table-bordered align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>Room No</th>
+                    <th>Sharing</th>
+                    <th>Total Beds</th>
+                    <th>Available Beds</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for room in rooms_by_floor.get(floor, []) %}
+                  <tr>
+                    <td>{{ room['room_no'] }}</td>
+                    <td>{{ room['sharing_type'] }}-Sharing</td>
+                    <td>{{ room['total_beds'] }}</td>
+                    <td>{{ room['available_beds'] }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <p class="text-muted small">No rooms added yet on this floor.</p>
+            {% endif %} {% endfor %} {% else %}
+            <p class="text-muted mb-0">
+              No rooms added yet. Use the form above to add rooms.
+            </p>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
         <div class="form-footer">
-          <button
-            type="button"
-            class="btn btn-outline-primary"
-            id="prev-btn"
-            disabled
-          >
+          <button type="button" class="btn btn-outline-primary" id="prev-btn">
             <i class="fas fa-arrow-left me-2"></i>Previous
           </button>
 
@@ -833,15 +937,28 @@
             >
               <i class="fas fa-save me-2"></i>Save Draft
             </button>
+
+            <!-- Next button (Steps 1–3) -->
             <button type="button" class="btn btn-primary" id="next-btn">
               Next<i class="fas fa-arrow-right ms-2"></i>
             </button>
+
+            <!-- Save PG & go to Rooms (Step 4) -->
             <button
-              type="submit"
+              type="button"
               class="btn btn-success d-none"
-              id="submit-btn"
+              id="submit-pg-btn"
             >
-              <i class="fas fa-check me-2"></i>Submit Registration
+              <i class="fas fa-check me-2"></i>Save PG & Continue to Rooms
+            </button>
+
+            <!-- Finalize (Step 5) -->
+            <button
+              type="button"
+              class="btn btn-success d-none"
+              id="finalize-btn"
+            >
+              <i class="fas fa-check me-2"></i>Finalize Registration
             </button>
           </div>
         </div>
@@ -850,278 +967,357 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-      document.addEventListener("DOMContentLoaded", function () {
-        // Step navigation
-        const steps = document.querySelectorAll(".step");
-        const formSections = document.querySelectorAll(".form-section");
-        const prevBtn = document.getElementById("prev-btn");
-        const nextBtn = document.getElementById("next-btn");
-        const submitBtn = document.getElementById("submit-btn");
-        const saveDraftBtn = document.getElementById("save-draft-btn");
-        let currentStep = 1;
 
-        // Initialize step navigation
-        function updateStepNavigation() {
-          // Update step indicators
-          steps.forEach((step) => {
-            const stepNum = parseInt(step.getAttribute("data-step"));
-            if (stepNum < currentStep) {
-              step.classList.remove("active");
-              step.classList.add("completed");
-            } else if (stepNum === currentStep) {
-              step.classList.add("active");
-              step.classList.remove("completed");
-            } else {
-              step.classList.remove("active", "completed");
-            }
+
+            // --- ENABLE FILE PREVIEW FOR ALL UPLOAD BOXES ---
+      document.querySelectorAll(".file-upload-area").forEach((area) => {
+          const fileInput = area.querySelector("input[type='file']");
+          const fileList = area.querySelector(".file-list");
+
+          // Open file dialog when clicking upload area
+          area.addEventListener("click", () => fileInput.click());
+
+          // When files selected
+          fileInput.addEventListener("change", () => {
+              fileList.innerHTML = ""; // Clear previous preview
+              [...fileInput.files].forEach((file) => {
+                  const item = document.createElement("div");
+                  item.classList.add("file-item");
+
+                  // Image preview
+                  if (file.type.startsWith("image/")) {
+                      const img = document.createElement("img");
+                      img.src = URL.createObjectURL(file);
+                      img.style.width = "60px";
+                      img.style.height = "60px";
+                      img.style.objectFit = "cover";
+                      img.style.borderRadius = "8px";
+                      item.appendChild(img);
+                  }
+                  else if (file.type === "application/pdf") {
+                      item.innerHTML = `<i class="fas fa-file-pdf text-danger"></i> ${file.name}`;
+                  }
+                  else {
+                      item.innerHTML = `<i class="fas fa-file text-primary"></i> ${file.name}`;
+                  }
+
+                  fileList.appendChild(item);
+              });
           });
-
-          // Update form sections
-          formSections.forEach((section) => {
-            const sectionId = section.getAttribute("id");
-            if (sectionId === `step-${currentStep}`) {
-              section.classList.add("active");
-            } else {
-              section.classList.remove("active");
-            }
-          });
-
-          // Update buttons
-          prevBtn.disabled = currentStep === 1;
-
-          if (currentStep === steps.length) {
-            nextBtn.classList.add("d-none");
-            submitBtn.classList.remove("d-none");
-          } else {
-            nextBtn.classList.remove("d-none");
-            submitBtn.classList.add("d-none");
-          }
-        }
-
-        nextBtn.addEventListener("click", function () {
-          if (validateStep(currentStep)) {
-            currentStep++;
-            updateStepNavigation();
-          }
-        });
-
-        prevBtn.addEventListener("click", function () {
-          currentStep--;
-          updateStepNavigation();
-        });
-
-        // File upload functionality
-        const fileUploadAreas = document.querySelectorAll(".file-upload-area");
-        fileUploadAreas.forEach((area) => {
-          const fileInput = area.querySelector('input[type="file"]');
-          const fileList =
-            area.nextElementSibling || area.querySelector(".file-list");
-
-          area.addEventListener("click", function () {
-            fileInput.click();
-          });
-
-          area.addEventListener("dragover", function (e) {
-            e.preventDefault();
-            area.style.borderColor = "var(--primary)";
-            area.style.backgroundColor = "rgba(67, 97, 238, 0.05)";
-          });
-
-          area.addEventListener("dragleave", function () {
-            area.style.borderColor = "#d1d5db";
-            area.style.backgroundColor = "";
-          });
-
-          area.addEventListener("drop", function (e) {
-            e.preventDefault();
-            area.style.borderColor = "#d1d5db";
-            area.style.backgroundColor = "";
-
-            if (e.dataTransfer.files.length) {
-              fileInput.files = e.dataTransfer.files;
-              handleFileSelection(fileInput);
-            }
-          });
-
-          fileInput.addEventListener("change", function () {
-            handleFileSelection(fileInput);
-          });
-        });
-
-        function handleFileSelection(fileInput) {
-          const fileListId = fileInput.id + "-list";
-          const fileList = document.getElementById(fileListId);
-
-          if (!fileList) return;
-
-          fileList.innerHTML = "";
-
-          for (let i = 0; i < fileInput.files.length; i++) {
-            const file = fileInput.files[i];
-            const fileItem = document.createElement("div");
-            fileItem.className = "file-item";
-
-            const fileIcon = document.createElement("i");
-            if (file.type.startsWith("image/")) {
-              fileIcon.className = "fas fa-file-image";
-            } else if (file.type === "application/pdf") {
-              fileIcon.className = "fas fa-file-pdf";
-            } else {
-              fileIcon.className = "fas fa-file";
-            }
-
-            const fileName = document.createElement("span");
-            fileName.textContent = file.name;
-
-            fileItem.appendChild(fileIcon);
-            fileItem.appendChild(fileName);
-            fileList.appendChild(fileItem);
-          }
-        }
-
-        // Dynamic price inputs based on sharing count
-        const sharingCountInput = document.getElementById("sharing_count");
-        const priceGrid = document.getElementById("price-grid");
-
-        sharingCountInput.addEventListener("change", updateSharingFields);
-
-        function updateSharingFields() {
-          const count = parseInt(sharingCountInput.value) || 0;
-          priceGrid.innerHTML = "";
-
-          if (count < 1 || count > 10) {
-            priceGrid.innerHTML =
-              '<div class="text-danger p-3 text-center">Please enter a number between 1 and 10.</div>';
-            return;
-          }
-
-          for (let i = 1; i <= count; i++) {
-            const priceCard = document.createElement("div");
-            priceCard.className = "price-card";
-            priceCard.innerHTML = `
-                        <label for="price_${i}_sharing" class="form-label small">${i}-Sharing Room</label>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text">₹</span>
-                            <input type="number" step="0.01" min="0" class="form-control" id="price_${i}_sharing" name="price_${i}_sharing" placeholder="0.00" required>
-                        </div>
-                        <div class="form-text small">Monthly rent</div>
-                    `;
-            priceGrid.appendChild(priceCard);
-          }
-        }
-
-        // Password strength indicator
-        const passwordInput = document.getElementById("password");
-        const strengthBar = document.getElementById("password-strength-bar");
-        const strengthText = document.getElementById("password-strength-text");
-
-        passwordInput.addEventListener("input", function () {
-          const password = passwordInput.value;
-          let strength = 0;
-          let feedback = "";
-
-          if (password.length >= 8) strength += 25;
-          if (/[a-z]/.test(password)) strength += 25;
-          if (/[A-Z]/.test(password)) strength += 25;
-          if (/[0-9]/.test(password)) strength += 25;
-
-          strengthBar.style.width = strength + "%";
-
-          if (strength < 25) {
-            strengthBar.style.backgroundColor = "#dc3545";
-            feedback = "Very Weak";
-          } else if (strength < 50) {
-            strengthBar.style.backgroundColor = "#fd7e14";
-            feedback = "Weak";
-          } else if (strength < 75) {
-            strengthBar.style.backgroundColor = "#ffc107";
-            feedback = "Medium";
-          } else {
-            strengthBar.style.backgroundColor = "#198754";
-            feedback = "Strong";
-          }
-
-          strengthText.textContent = feedback;
-          strengthText.className = "validation-message";
-
-          if (strength < 50) {
-            strengthText.classList.add("text-danger");
-          } else if (strength < 75) {
-            strengthText.classList.add("text-warning");
-          } else {
-            strengthText.classList.add("text-success");
-          }
-        });
-
-        // Form validation for each step
-        function validateStep(step) {
-          let isValid = true;
-          const currentSection = document.getElementById(`step-${step}`);
-          const requiredFields = currentSection.querySelectorAll("[required]");
-
-          requiredFields.forEach((field) => {
-            if (!field.value.trim()) {
-              field.classList.add("is-invalid");
-              isValid = false;
-            } else {
-              field.classList.remove("is-invalid");
-            }
-          });
-
-          // Additional validation for specific fields
-          if (step === 1) {
-            const mobileField = document.getElementById("owner_mobile");
-            if (mobileField.value && !/^\d{10}$/.test(mobileField.value)) {
-              mobileField.classList.add("is-invalid");
-              mobileField.nextElementSibling.textContent =
-                "Please enter a valid 10-digit mobile number";
-              isValid = false;
-            }
-          }
-
-          if (step === 3) {
-            const sharingCount = parseInt(sharingCountInput.value);
-            if (sharingCount < 1 || sharingCount > 10) {
-              sharingCountInput.classList.add("is-invalid");
-              isValid = false;
-            }
-          }
-
-          return isValid;
-        }
-
-        // Save draft functionality
-        saveDraftBtn.addEventListener("click", function () {
-          // In a real application, this would save form data to local storage or send to server
-          alert("Draft saved successfully! You can continue later.");
-        });
-
-        // Form submission
-        document
-          .getElementById("pgForm")
-          .addEventListener("submit", function (e) {
-            e.preventDefault();
-
-            if (validateStep(currentStep)) {
-              // Show loading state
-              submitBtn.innerHTML =
-                '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
-              submitBtn.disabled = true;
-
-              // Simulate form submission
-              setTimeout(function () {
-                alert(
-                  "PG registration submitted successfully! You will now be redirected to add room details."
-                );
-                // In a real application, this would redirect to the next page
-                // window.location.href = '/add-rooms';
-              }, 2000);
-            }
-          });
-
-        // Initialize sharing fields on page load
-        updateSharingFields();
       });
+
+            document.addEventListener("DOMContentLoaded", function () {
+              // Step navigation
+              const steps = document.querySelectorAll(".step");
+              const formSections = document.querySelectorAll(".form-section");
+              const prevBtn = document.getElementById("prev-btn");
+              const nextBtn = document.getElementById("next-btn");
+              const saveDraftBtn = document.getElementById("save-draft-btn");
+              const submitPgBtn = document.getElementById("submit-pg-btn");
+              const finalizeBtn = document.getElementById("finalize-btn");
+              const form = document.getElementById("pgForm");
+              const actionInput = document.getElementById("form_action");
+              const addRoomBtn = document.getElementById("add-room-btn");
+
+              let currentStep = {{ active_step or 1 }};
+
+              // Initialize step navigation
+              function updateStepNavigation() {
+                // Update step indicators
+                steps.forEach((step) => {
+                  const stepNum = parseInt(step.getAttribute("data-step"));
+                  if (stepNum < currentStep) {
+                    step.classList.remove("active");
+                    step.classList.add("completed");
+                  } else if (stepNum === currentStep) {
+                    step.classList.add("active");
+                    step.classList.remove("completed");
+                  } else {
+                    step.classList.remove("active", "completed");
+                  }
+                });
+
+                // Update form sections
+                formSections.forEach((section) => {
+                  const sectionId = section.getAttribute("id");
+                  if (sectionId === `step-${currentStep}`) {
+                    section.classList.add("active");
+                  } else {
+                    section.classList.remove("active");
+                  }
+                });
+
+                // Update buttons
+                prevBtn.disabled = currentStep === 1;
+
+                if (currentStep < 4) {
+                  nextBtn.classList.remove("d-none");
+                  submitPgBtn.classList.add("d-none");
+                  finalizeBtn.classList.add("d-none");
+                } else if (currentStep === 4) {
+                  nextBtn.classList.add("d-none");
+                  submitPgBtn.classList.remove("d-none");
+                  finalizeBtn.classList.add("d-none");
+                } else if (currentStep === 5) {
+                  nextBtn.classList.add("d-none");
+                  submitPgBtn.classList.add("d-none");
+                  finalizeBtn.classList.remove("d-none");
+                }
+              }
+
+              nextBtn.addEventListener("click", function () {
+                if (validateStep(currentStep)) {
+                  currentStep++;
+                  updateStepNavigation();
+                }
+              });
+
+              prevBtn.addEventListener("click", function () {
+                if (currentStep > 1) {
+                  currentStep--;
+                  updateStepNavigation();
+                }
+              });
+
+              // Save PG & go to rooms (Step 4 -> backend action = save_pg)
+              submitPgBtn.addEventListener("click", function () {
+                if (!validateStep(4)) return;
+                actionInput.value = "save_pg";
+                form.submit();
+              });
+
+              // Finalize registration (Step 5 -> backend action = finalize)
+              finalizeBtn.addEventListener("click", function () {
+                actionInput.value = "finalize";
+                form.submit();
+              });
+
+              // Add Room in Step 5 (backend action = add_room)
+              if (addRoomBtn) {
+                addRoomBtn.addEventListener("click", function () {
+                  actionInput.value = "add_room";
+                  form.submit();
+                });
+              }
+
+              // File upload functionality
+              const fileUploadAreas = document.querySelectorAll(".file-upload-area");
+              fileUploadAreas.forEach((area) => {
+                const fileInput = area.querySelector('input[type="file"]');
+                const fileList =
+                  area.nextElementSibling || area.querySelector(".file-list");
+
+                area.addEventListener("click", function () {
+                  fileInput.click();
+                });
+
+                area.addEventListener("dragover", function (e) {
+                  e.preventDefault();
+                  area.style.borderColor = "var(--primary)";
+                  area.style.backgroundColor = "rgba(67, 97, 238, 0.05)";
+                });
+
+                area.addEventListener("dragleave", function () {
+                  area.style.borderColor = "#d1d5db";
+                  area.style.backgroundColor = "";
+                });
+
+                area.addEventListener("drop", function (e) {
+                  e.preventDefault();
+                  area.style.borderColor = "#d1d5db";
+                  area.style.backgroundColor = "";
+
+                  if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleFileSelection(fileInput);
+                  }
+                });
+
+                fileInput.addEventListener("change", function () {
+                  handleFileSelection(fileInput);
+                });
+              });
+
+              function handleFileSelection(fileInput) {
+                const fileListId = fileInput.id + "-list";
+                const fileList = document.getElementById(fileListId);
+
+                if (!fileList) return;
+
+                fileList.innerHTML = "";
+
+                for (let i = 0; i < fileInput.files.length; i++) {
+                  const file = fileInput.files[i];
+                  const fileItem = document.createElement("div");
+                  fileItem.className = "file-item";
+
+                  const fileIcon = document.createElement("i");
+                  if (file.type.startsWith("image/")) {
+                    fileIcon.className = "fas fa-file-image";
+                  } else if (file.type === "application/pdf") {
+                    fileIcon.className = "fas fa-file-pdf";
+                  } else {
+                    fileIcon.className = "fas fa-file";
+                  }
+
+                  const fileName = document.createElement("span");
+                  fileName.textContent = file.name;
+
+                  fileItem.appendChild(fileIcon);
+                  fileItem.appendChild(fileName);
+                  fileList.appendChild(fileItem);
+                }
+              }
+
+              // Dynamic price inputs based on sharing count
+              const sharingCountInput = document.getElementById("sharing_count");
+              const priceGrid = document.getElementById("price-grid");
+
+              sharingCountInput.addEventListener("change", updateSharingFields);
+
+              function updateSharingFields() {
+                const count = parseInt(sharingCountInput.value) || 0;
+                priceGrid.innerHTML = "";
+
+                if (count < 1 || count > 10) {
+                  priceGrid.innerHTML =
+                    '<div class="text-danger p-3 text-center">Please enter a number between 1 and 10.</div>';
+                  return;
+                }
+
+                for (let i = 1; i <= count; i++) {
+                  const priceCard = document.createElement("div");
+                  priceCard.className = "price-card";
+                  priceCard.innerHTML = `
+                              <label for="price_${i}_sharing" class="form-label small">${i}-Sharing Room</label>
+                              <div class="input-group input-group-sm">
+                                  <span class="input-group-text">₹</span>
+                                  <input type="number" step="0.01" min="0" class="form-control" id="price_${i}_sharing" name="price_${i}_sharing" placeholder="0.00" required>
+                              </div>
+                              <div class="form-text small">Monthly rent</div>
+                          `;
+                  priceGrid.appendChild(priceCard);
+                }
+              }
+
+              // Auto-set beds based on sharing type
+              const sharingSelect = document.getElementById("sharing_type");
+              const totalBedsInput = document.getElementById("total_beds");
+              const availableBedsInput = document.getElementById("available_beds");
+
+              if (sharingSelect) {
+                  sharingSelect.addEventListener("change", function () {
+                      const selected = parseInt(this.value);
+
+                      if (!isNaN(selected)) {
+                          totalBedsInput.value = selected;
+                          availableBedsInput.value = selected;
+                      }
+                  });
+              }
+
+
+              // Password strength indicator
+              const passwordInput = document.getElementById("password");
+              const strengthBar = document.getElementById("password-strength-bar");
+              const strengthText = document.getElementById("password-strength-text");
+
+              passwordInput.addEventListener("input", function () {
+                const password = passwordInput.value;
+                let strength = 0;
+                let feedback = "";
+
+                if (password.length >= 8) strength += 25;
+                if (/[a-z]/.test(password)) strength += 25;
+                if (/[A-Z]/.test(password)) strength += 25;
+                if (/[0-9]/.test(password)) strength += 25;
+
+                strengthBar.style.width = strength + "%";
+
+                if (strength < 25) {
+                  strengthBar.style.backgroundColor = "#dc3545";
+                  feedback = "Very Weak";
+                } else if (strength < 50) {
+                  strengthBar.style.backgroundColor = "#fd7e14";
+                  feedback = "Weak";
+                } else if (strength < 75) {
+                  strengthBar.style.backgroundColor = "#ffc107";
+                  feedback = "Medium";
+                } else {
+                  strengthBar.style.backgroundColor = "#198754";
+                  feedback = "Strong";
+                }
+
+                strengthText.textContent = feedback;
+                strengthText.className = "validation-message";
+
+                if (strength < 50) {
+                  strengthText.classList.add("text-danger");
+                } else if (strength < 75) {
+                  strengthText.classList.add("text-warning");
+                } else {
+                  strengthText.classList.add("text-success");
+                }
+              });
+
+              // Form validation for each step
+              function validateStep(step) {
+                let isValid = true;
+                const currentSection = document.getElementById(`step-${step}`);
+                const requiredFields = currentSection.querySelectorAll("[required]");
+
+                requiredFields.forEach((field) => {
+                  if (!field.value.trim()) {
+                    field.classList.add("is-invalid");
+                    isValid = false;
+                  } else {
+                    field.classList.remove("is-invalid");
+                  }
+                });
+
+                // Additional validation for specific fields
+                if (step === 1) {
+                  const mobileField = document.getElementById("owner_mobile");
+                  if (mobileField.value && !/^\d{10}$/.test(mobileField.value)) {
+                    mobileField.classList.add("is-invalid");
+                    mobileField.nextElementSibling.textContent =
+                      "Please enter a valid 10-digit mobile number";
+                    isValid = false;
+                  }
+                }
+
+                if (step === 3) {
+                  const sharingCount = parseInt(sharingCountInput.value);
+                  if (sharingCount < 1 || sharingCount > 10) {
+                    sharingCountInput.classList.add("is-invalid");
+                    isValid = false;
+                  }
+                }
+
+                return isValid;
+              }
+
+              // Save draft functionality
+              saveDraftBtn.addEventListener("click", function () {
+                // In a real application, this would save form data to local storage or send to server
+                alert("Draft saved successfully! You can continue later.");
+              });
+
+              document
+                .getElementById("pgForm")
+                .addEventListener("submit", function (e) {
+                  // ensure some action is set
+                  if (!actionInput.value) {
+                    e.preventDefault();
+                    return;
+                  }
+                });
+
+              // Initialize sharing fields on page load
+              updateSharingFields();
+              // Initialize step navigation for initial active_step
+              updateStepNavigation();
+            });
     </script>
   </body>
 </html>

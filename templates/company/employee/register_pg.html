@@ -1,0 +1,32 @@
+{% extends 'company/employee/base.html' %} {% block content %}
+<h2>Register New PG</h2>
+
+<form method="POST">
+  <input
+    class="form-control mb-2"
+    name="pg_name"
+    placeholder="PG Name"
+    required
+  />
+  <input
+    class="form-control mb-2"
+    name="owner_name"
+    placeholder="Owner Name"
+    required
+  />
+  <input
+    class="form-control mb-2"
+    name="owner_mobile"
+    placeholder="Owner Mobile"
+    required
+  />
+  <textarea
+    class="form-control mb-2"
+    name="address"
+    placeholder="Address"
+  ></textarea>
+  <input class="form-control mb-2" name="city" placeholder="City" />
+  <button class="btn btn-success">Submit for Approval</button>
+</form>
+
+{% endblock %}

@@ -624,7 +624,7 @@
               <li class="nav-item">
                 <a
                   class="nav-link {% if request.path == url_for('index') %}active{% endif %}"
-                  href="{{ url_for('index', owner_mobile=session['owner_mobile']) }}) }}"
+                  href="{{ url_for('index') }}"
                 >
                   <i class="fas fa-tachometer-alt"></i> Dashboard
                 </a>
@@ -704,6 +704,23 @@
                   href="{{ url_for('business_report', owner_mobile=session['owner_mobile']) }}"
                 >
                   <i class="fas fa-chart-bar"></i> Reports
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link {% if 'helpdesk' in request.path %}active{% endif %}"
+                  href="{{ url_for('helpdesk.helpdesk_page') }}"
+                >
+                  <i class="fas fa-headset"></i> Help Desk
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="nav-link"
+                  href="{{ url_for('helpdesk.owner_complaints', owner_mobile=session['owner_mobile']) }}"
+                >
+                  <i class="bi bi-life-preserver me-2"></i>
+                  <span>Raise Complaints</span>
                 </a>
               </li>
             </ul>
