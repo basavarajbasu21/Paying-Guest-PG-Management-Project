@@ -73,6 +73,15 @@
             🏘️ PGs
           </a>
 
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              href="{{ url_for('manager.employee_pg_requests_list') }}"
+            >
+              <i class="fas fa-folder-plus me-2"></i>Employee PG Requests
+            </a>
+          </li>
+
           <a
             href="{{ url_for('manager.manager_planning') }}"
             class="{% if request.endpoint == 'manager.manager_planning' %}active{% endif %}"

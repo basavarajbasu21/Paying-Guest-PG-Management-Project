@@ -1,0 +1,69 @@
+{% extends "company/manager/base.html" %} {% block content %}
+
+<h2 class="mb-4">Employee PG Registration Requests</h2>
+
+{% if requests %}
+<table class="table table-bordered">
+  <thead class="table-light">
+    <tr>
+      <th>ID</th>
+      <th>PG Name</th>
+      <th>Owner</th>
+      <th>Employee</th>
+      <th>Submitted At</th>
+      <th>Status</th>
+      <th width="180">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in requests %}
+    <tr>
+      <td>{{ r.id }}</td>
+      <td>{{ r.pg_name }}</td>
+      <td>{{ r.owner_name }}<br /><small>{{ r.owner_mobile }}</small></td>
+      <td>
+        {% set emp = StaffUser.query.get(r.employee_id) %} {{ emp.full_name if
+        emp else "Unknown" }}
+      </td>
+      <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>
+        <span class="badge bg-warning text-dark">PENDING</span>
+      </td>
+      <td>
+        <a
+          href="{{ url_for('manager.employee_pg_request_details', req_id=r.id) }}"
+          class="btn btn-sm btn-info"
+          >View</a
+        >
+
+        <form
+          method="POST"
+          action="{{ url_for('manager.employee_pg_request_approve', req_id=r.id) }}"
+          style="display: inline-block"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button
+            class="btn btn-sm btn-success"
+            onclick="return confirm('Approve this PG registration?')"
+          >
+            Approve
+          </button>
+        </form>
+
+        <form
+          method="POST"
+          action="{{ url_for('manager.employee_pg_request_reject', req_id=r.id) }}"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% else %}
+<div class="alert alert-info">No pending employee PG requests found.</div>
+{% endif %} {% endblock %}

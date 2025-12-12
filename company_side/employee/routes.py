@@ -11,6 +11,7 @@ from models import (
     db, StaffUser, OwnerComplaint, TicketChat, EmployeePGRequest,
     PlanningTask, StaffActivityLog, PGList, PGRooms, Beds
 )
+from forms import RoomForm
 
 employee_bp = Blueprint('employee', __name__, url_prefix='/company/employee')
 
@@ -219,68 +220,125 @@ def employee_update_ticket_state():
     return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
 
 
-# -------------------- REGISTER NEW PG (by employee) --------------------
+# -------------------- EMPLOYEE PG REGISTRATION (FINAL VERSION) --------------------
 
 @employee_bp.route('/register', methods=['GET', 'POST'])
 @employee_login_required
 def employee_register_full():
+    """
+    Full multi-step PG registration flow for employees.
+    Identical to owner registration, but the final action stores a request for manager approval.
+    """
+
     try:
+        # -------------------- GET REQUEST = Load correct wizard step --------------------
         if request.method == 'GET':
+
             pending_pg = session.get('employee_pending_pg')
             rooms_session = session.get('employee_rooms', [])
+
+            # STEP 1 (no saved PG)
             if not pending_pg:
-                return render_template('company/employee/employee_register.html', active_step=1, form=None, owner_mobile=None, no_of_floors=None, floors=[], rooms_by_floor={}, resident_details={})
+                return render_template(
+                    'company/employee/employee_register.html',
+                    active_step=1,
+                    form=None,
+                    owner_mobile=None,
+                    no_of_floors=None,
+                    floors=[],
+                    rooms_by_floor={},
+                    resident_details={}
+                )
+
+            # STEP 5 (PG saved → load rooms)
             owner_mobile = pending_pg.get('owner_mobile')
             no_of_floors = int(pending_pg.get('no_of_floors', 1))
-            floors = list(range(1, no_of_floors+1))
+            floors = list(range(1, no_of_floors + 1))
+
             rooms_by_floor = {}
             resident_details = {}
+
             for r in rooms_session:
                 floor = r['floor_no']
                 rooms_by_floor.setdefault(floor, []).append(r)
                 resident_details[(floor, r['room_no'])] = []
-            return render_template('company/employee/employee_register.html', active_step=5, owner_mobile=owner_mobile, no_of_floors=no_of_floors, floors=floors, rooms_by_floor=rooms_by_floor, resident_details=resident_details)
 
+            room_form = RoomForm()
+            room_form.floor_no.choices = [(f, f"Floor {f}") for f in floors]
+
+            return render_template(
+                'company/employee/employee_register.html',
+                active_step=5,
+                owner_mobile=owner_mobile,
+                no_of_floors=no_of_floors,
+                floors=floors,
+                rooms_by_floor=rooms_by_floor,
+                resident_details=resident_details,
+                form=room_form
+            )
+        # -------------------- POST REQUEST = Handle form submissions --------------------  
+
+        # -------------------- POST REQUEST HANDLERS --------------------
         action = request.form.get('action')
 
+        # ------------------------------------------------------------------------
+        # ACTION 1: SAVE PG (Steps 1–4)
+        # ------------------------------------------------------------------------
         if action == 'save_pg':
+
             owner_mobile = (request.form.get('owner_mobile') or '').strip()
-            if PGList.query.filter_by(owner_mobile=owner_mobile).first():
-                flash("Mobile number already registered.", "warning")
+
+            # VALIDATE DUPLICATE OWNER ONLY ON FIRST SAVE
+            if not session.get('employee_pending_pg'):
+                if PGList.query.filter_by(owner_mobile=owner_mobile).first():
+                    flash("Mobile number already registered.", "warning")
+                    return redirect(url_for('employee.employee_register_full'))
+
+            # Validate PG Name
+            pg_name = (request.form.get('pg_name') or '').strip()
+            if not pg_name:
+                flash("PG Name cannot be empty.", "danger")
                 return redirect(url_for('employee.employee_register_full'))
 
-            sharing_count = int(request.form.get('sharing_count', 0) or 0)
+            # Validate floors
+            no_of_floors = int(request.form.get('no_of_floors', 0))
+            if no_of_floors < 1:
+                flash("Number of floors must be at least 1.", "danger")
+                return redirect(url_for('employee.employee_register_full'))
+
+            # Parse sharing prices
+            sharing_count = int(request.form.get('sharing_count', 0))
             sharing_prices = {}
-            for i in range(1, sharing_count+1):
+            for i in range(1, sharing_count + 1):
                 price = request.form.get(f'price_{i}_sharing')
-                if price is None or price=='':
-                    flash(f"Price for {i}-sharing is missing.", "danger")
+                if not price:
+                    flash(f"Price for {i}-sharing missing.", "danger")
                     return redirect(url_for('employee.employee_register_full'))
                 sharing_prices[str(i)] = float(price)
 
-            pg_name = request.form.get('pg_name') or 'temp_pg'
+            # Save uploaded files temporarily
             pg_logo_path = None
             if 'pg_logo' in request.files:
-                pg_logo_path = save_pg_file(request.files['pg_logo'], pg_name, 'photos')
+                pg_logo_path = save_pg_file(request.files['pg_logo'], pg_name, "photos")
+
             pg_banner_path = None
             if 'pg_banner' in request.files:
-                pg_banner_path = save_pg_file(request.files['pg_banner'], pg_name, 'photos')
+                pg_banner_path = save_pg_file(request.files['pg_banner'], pg_name, "photos")
 
             pg_images_paths = []
             if 'pg_images' in request.files:
-                files = request.files.getlist('pg_images')
-                for f in files:
-                    p = save_pg_file(f, pg_name, 'photos')
+                for f in request.files.getlist('pg_images'):
+                    p = save_pg_file(f, pg_name, "photos")
                     if p:
                         pg_images_paths.append(p)
 
-            owner_pan_path = None
-            if 'owner_pan' in request.files:
-                owner_pan_path = save_pg_file(request.files['owner_pan'], pg_name, 'documents')
-            owner_aadhar_path = None
-            if 'owner_aadhar' in request.files:
-                owner_aadhar_path = save_pg_file(request.files['owner_aadhar'], pg_name, 'documents')
+            owner_pan_path = save_pg_file(request.files.get('owner_pan'), pg_name, "documents") \
+                if 'owner_pan' in request.files else None
 
+            owner_aadhar_path = save_pg_file(request.files.get('owner_aadhar'), pg_name, "documents") \
+                if 'owner_aadhar' in request.files else None
+
+            # Build pending PG session object
             pending_pg = {
                 'owner_mobile': owner_mobile,
                 'owner_name': request.form.get('owner_name'),
@@ -299,7 +357,7 @@ def employee_register_full():
                 'sharing_prices': json.dumps(sharing_prices),
                 'advance_amount': request.form.get('advance_amount'),
                 'security_amount': request.form.get('security_amount'),
-                'no_of_floors': int(request.form.get('no_of_floors') or 1),
+                'no_of_floors': no_of_floors,
                 'owner_pan_path': owner_pan_path,
                 'owner_aadhar_path': owner_aadhar_path,
                 'pg_logo_path': pg_logo_path,
@@ -308,85 +366,145 @@ def employee_register_full():
                 'is_active': bool(request.form.get('is_active')),
                 'password': request.form.get('password'),
             }
+
             session['employee_pending_pg'] = pending_pg
-            session['employee_rooms'] = []
+            session['employee_rooms'] = []  # refresh rooms if PG data changed
             session.modified = True
+
             flash("PG details saved. Please add rooms.", "success")
             return redirect(url_for('employee.employee_register_full'))
 
+        # ------------------------------------------------------------------------
+        # ACTION 2: ADD ROOM (Step 5)
+        # ------------------------------------------------------------------------
         if action == 'add_room':
-            room_no = request.form.get('room_no')
-            floor_no = int(request.form.get('floor_no') or 1)
-            sharing_type = request.form.get('sharing_type')
-            total_beds = int(request.form.get('total_beds') or 1)
-            available_beds = int(request.form.get('available_beds') or 0)
+
             if 'employee_rooms' not in session:
                 session['employee_rooms'] = []
+
             session['employee_rooms'].append({
-                'floor_no': floor_no,
-                'room_no': room_no,
-                'sharing_type': sharing_type,
-                'total_beds': total_beds,
-                'available_beds': available_beds
+                'floor_no': int(request.form.get('floor_no') or 1),
+                'room_no': request.form.get('room_no'),
+                'sharing_type': request.form.get('sharing_type'),
+                'total_beds': int(request.form.get('total_beds') or 1),
+                'available_beds': int(request.form.get('available_beds') or 0),
             })
+
             session.modified = True
-            flash(f'Room {room_no} added.', 'success')
+
+            flash(f"Room {request.form.get('room_no')} added.", "success")
             return redirect(url_for('employee.employee_register_full'))
 
+        # ------------------------------------------------------------------------
+        # ACTION 3: FINALIZE (send request for manager approval)
+        # ------------------------------------------------------------------------
         if action == 'finalize':
             pending_pg = session.get('employee_pending_pg')
             rooms = session.get('employee_rooms', [])
+
             if not pending_pg:
-                flash('Session expired. Start registration again.', 'warning')
+                flash("Session expired. Restart registration.", "warning")
                 return redirect(url_for('employee.employee_register_full'))
+
             if not rooms:
-                flash('Add at least one room before finalizing.', 'warning')
+                flash("Add at least one room before submitting.", "warning")
                 return redirect(url_for('employee.employee_register_full'))
 
             try:
+                # Build JSON to store in manager approval table
                 data_blob = {
                     'pg': pending_pg,
                     'rooms': rooms,
                     'submitted_by_employee_id': session['staff_id'],
-                    'submitted_at': datetime.utcnow().isoformat()
+                    'submitted_at': datetime.utcnow().isoformat(),
+                    'files': {
+                        'pg_logo': pending_pg.get('pg_logo_path'),
+                        'pg_banner': pending_pg.get('pg_banner_path'),
+                        'pg_images': pending_pg.get('pg_images', []),
+                        'owner_pan': pending_pg.get('owner_pan_path'),
+                        'owner_aadhar': pending_pg.get('owner_aadhar_path'),
+                    }
                 }
-                data_blob['files'] = {
-                    'pg_logo': pending_pg.get('pg_logo_path'),
-                    'pg_banner': pending_pg.get('pg_banner_path'),
-                    'pg_images': pending_pg.get('pg_images', []),
-                    'owner_pan': pending_pg.get('owner_pan_path'),
-                    'owner_aadhar': pending_pg.get('owner_aadhar_path')
-                }
+
+                # Store into EmployeePGRequest
                 req = EmployeePGRequest(
-                    employee_id = session['staff_id'],
-                    pg_name = pending_pg.get('pg_name'),
-                    owner_name = pending_pg.get('owner_name'),
-                    owner_mobile = pending_pg.get('owner_mobile'),
-                    address = pending_pg.get('address'),
-                    city = pending_pg.get('town_city'),
-                    status = 'PENDING',
-                    pg_data_json = json.dumps(data_blob)
+                    employee_id=session['staff_id'],
+                    pg_name=pending_pg.get('pg_name'),
+                    owner_name=pending_pg.get('owner_name'),
+                    owner_mobile=pending_pg.get('owner_mobile'),
+                    address=pending_pg.get('address'),
+                    city=pending_pg.get('town_city'),
+                    status='PENDING',
+                    pg_data_json=json.dumps(data_blob)
                 )
+
                 db.session.add(req)
                 db.session.commit()
-                log_staff_action(session['staff_id'], 'EMPLOYEE', 'SUBMIT_PG_REG_FOR_APPROVAL', target_type='EMPLOYEE_PG_REQUEST', target_id=req.id, details=pending_pg.get('pg_name'))
+
+                log_staff_action(
+                    session['staff_id'], 'EMPLOYEE',
+                    'SUBMIT_PG_REG_FOR_APPROVAL',
+                    target_type='EMPLOYEE_PG_REQUEST',
+                    target_id=req.id,
+                    details=pending_pg.get('pg_name')
+                )
+
+                # Clear session
                 session.pop('employee_pending_pg', None)
                 session.pop('employee_rooms', None)
-                flash('PG registration submitted to manager for approval', 'success')
+
+                flash("PG registration submitted to manager for approval.", "success")
                 return redirect(url_for('employee.employee_dashboard'))
+
             except Exception as e:
                 db.session.rollback()
-                current_app.logger.error("Error saving EmployeePGRequest: %s", e)
-                flash('Error submitting PG request', 'danger')
+                current_app.logger.error(f"Error saving PG request: {e}", exc_info=True)
+                flash("Error submitting PG registration.", "danger")
                 return redirect(url_for('employee.employee_register_full'))
 
-        flash('Invalid action', 'danger')
+        # Invalid action fallback
+        flash("Invalid action.", "danger")
         return redirect(url_for('employee.employee_register_full'))
 
     except Exception as e:
-        current_app.logger.error("Registration flow error: %s", e)
-        flash('Error in registration flow', 'danger')
+        current_app.logger.error(f"Unexpected error in PG registration: {e}", exc_info=True)
+        flash("Unexpected error occurred.", "danger")
         return redirect(url_for('employee.employee_register_full'))
+
+@employee_bp.route("/pg-requests")
+@employee_login_required
+def employee_pg_requests():
+    requests = EmployeePGRequest.query.filter_by(
+        employee_id=session['staff_id']
+    ).order_by(EmployeePGRequest.id.desc()).all()
+
+    return render_template(
+        "company/employee/employee_pg_requests.html",
+        requests=requests
+    )
+
+@employee_bp.route("/pg-requests/<int:req_id>")
+@employee_login_required
+def employee_pg_request_details(req_id):
+
+    req = EmployeePGRequest.query.filter_by(
+        id=req_id,
+        employee_id=session['staff_id']
+    ).first_or_404()
+
+    data = json.loads(req.pg_data_json)
+
+    pg = data.get("pg", {})
+    rooms = data.get("rooms", [])
+    files = data.get("files", {})
+
+    return render_template(
+        "company/employee/employee_pg_request_details.html",
+        req=req,
+        pg=pg,
+        rooms=rooms,
+        files=files
+    )
 
 
 # -------------------- HELP DESK (list) --------------------

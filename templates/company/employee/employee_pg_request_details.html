@@ -1,0 +1,68 @@
+{% extends "company/employee/base.html" %} {% block content %}
+
+<h3>PG Request #{{ req.id }}</h3>
+
+<p>
+  <strong>Status:</strong>
+  {% if req.status == 'PENDING' %}
+  <span class="badge bg-warning text-dark">Pending</span>
+  {% elif req.status == 'APPROVED' %}
+  <span class="badge bg-success">Approved</span>
+  {% elif req.status == 'REJECTED' %}
+  <span class="badge bg-danger">Rejected</span>
+  {% endif %}
+</p>
+
+<hr />
+
+<h4>{{ pg.pg_name }}</h4>
+<p><strong>Owner:</strong> {{ pg.owner_name }} ({{ pg.owner_mobile }})</p>
+<p>
+  <strong>Address:</strong> {{ pg.address }}, {{ pg.town_city }}, {{ pg.state }}
+</p>
+
+<h5 class="mt-4">Rooms</h5>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>Floor</th>
+      <th>Room No</th>
+      <th>Sharing</th>
+      <th>Total Beds</th>
+      <th>Available Beds</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rooms %}
+    <tr>
+      <td>{{ r.floor_no }}</td>
+      <td>{{ r.room_no }}</td>
+      <td>{{ r.sharing_type }}</td>
+      <td>{{ r.total_beds }}</td>
+      <td>{{ r.available_beds }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h5 class="mt-4">Documents</h5>
+<ul>
+  <li>PAN: {{ files.owner_pan }}</li>
+  <li>Aadhar: {{ files.owner_aadhar }}</li>
+</ul>
+
+<h5 class="mt-4">Images</h5>
+<div class="row">
+  {% for img in files.pg_images %}
+  <div class="col-md-3 mb-3">
+    <img src="/{{ img }}" class="img-fluid rounded border" />
+  </div>
+  {% endfor %}
+</div>
+
+{% if req.status == 'REJECTED' %}
+<div class="alert alert-danger mt-4">
+  <b>Your request has been rejected by Manager.</b><br />
+  Please contact manager or resubmit with corrections.
+</div>
+{% endif %} {% endblock %}

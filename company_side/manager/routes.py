@@ -664,7 +664,29 @@ def employee_pg_requests_list():
     requests = EmployeePGRequest.query.filter_by(status='PENDING').order_by(
         EmployeePGRequest.created_at.desc()
     ).all()
-    return render_template('company/manager/employee_pg_requests.html', requests=requests)
+    return render_template(
+        'company/manager/employee_pg_requests.html',
+        requests=requests,
+        StaffUser=StaffUser
+    )
+
+@manager_bp.route('/employee-pg-requests/<int:req_id>')
+@manager_login_required
+def employee_pg_request_details(req_id):
+    req = EmployeePGRequest.query.get_or_404(req_id)
+    data = json.loads(req.pg_data_json)
+
+    pg = data.get('pg', {})
+    rooms = data.get('rooms', [])
+    files = data.get('files', {})
+
+    return render_template(
+        'company/manager/employee_pg_request_details.html',
+        req=req,
+        pg=pg,
+        rooms=rooms,
+        files=files
+    )
 
 
 @manager_bp.route('/employee-pg-requests/<int:req_id>/approve', methods=['POST'])

@@ -1,0 +1,68 @@
+{% extends "company/manager/base.html" %} {% block content %}
+
+<h2>PG Request #{{ req.id }}</h2>
+
+<div class="card p-3 mb-3">
+  <h4>{{ pg.pg_name }}</h4>
+  <p><strong>Owner:</strong> {{ pg.owner_name }} ({{ pg.owner_mobile }})</p>
+  <p>
+    <strong>Address:</strong> {{ pg.address }}, {{ pg.town_city }}, {{ pg.state
+    }}
+  </p>
+</div>
+
+<h5>Room Summary</h5>
+<table class="table table-bordered">
+  <thead>
+    <tr>
+      <th>Floor</th>
+      <th>Room No</th>
+      <th>Sharing</th>
+      <th>Total Beds</th>
+      <th>Available Beds</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rooms %}
+    <tr>
+      <td>{{ r.floor_no }}</td>
+      <td>{{ r.room_no }}</td>
+      <td>{{ r.sharing_type }}-Sharing</td>
+      <td>{{ r.total_beds }}</td>
+      <td>{{ r.available_beds }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h5 class="mt-4">Documents</h5>
+<ul>
+  <li>PAN: {{ files.owner_pan }}</li>
+  <li>Aadhar: {{ files.owner_aadhar }}</li>
+</ul>
+
+<h5 class="mt-4">Images</h5>
+<div class="row">
+  {% for img in files.pg_images %}
+  <div class="col-md-3 mb-3">
+    <img src="/{{ img }}" class="img-fluid rounded border" />
+  </div>
+  {% endfor %}
+</div>
+
+<form
+  method="POST"
+  action="{{ url_for('manager.employee_pg_request_approve', req_id=req.id) }}"
+>
+  <button class="btn btn-success">Approve</button>
+</form>
+
+<form
+  method="POST"
+  action="{{ url_for('manager.employee_pg_request_reject', req_id=req.id) }}"
+  class="mt-2"
+>
+  <button class="btn btn-danger">Reject</button>
+</form>
+
+{% endblock %}

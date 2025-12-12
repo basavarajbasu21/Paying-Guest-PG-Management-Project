@@ -559,3 +559,4 @@ class EmployeePGRequest(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     employee = db.relationship('StaffUser')
+    pg_data_json = db.Column(db.Text)   # Stores full PG + room structure from employee

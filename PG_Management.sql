@@ -457,3 +457,8 @@ CREATE TABLE employee_pg_requests (
     created_at DATETIME DEFAULT(GETDATE()),
     FOREIGN KEY(employee_id) REFERENCES staff_users(id)
 );
+
+ALTER TABLE employee_pg_requests
+ADD pg_data_json NVARCHAR(MAX);
+
+select * FROM pg_list;
