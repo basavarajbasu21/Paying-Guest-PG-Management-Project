@@ -413,10 +413,60 @@ def ceo_requests():
         ceo_id = session.get('staff_id')
 
         try:
+            # -------------------------------------------------
+            # 1️⃣ HANDLE APPROVAL LOGIC (BEFORE STATUS CHANGE)
+            # -------------------------------------------------
+            if action == 'APPROVE' and req.request_type == 'EMPLOYEE_HIRE':
+                import json
+                from werkzeug.security import generate_password_hash
+                from models import EmployeeAssignment
+
+                data = json.loads(req.payload)
+
+                # Check if employee already exists
+                employee = StaffUser.query.filter(
+                    or_(
+                        StaffUser.email == data['email'],
+                        StaffUser.mobile == data['mobile']
+                    )
+                ).first()
+
+                # Create employee if not exists
+                if not employee:
+                    employee = StaffUser(
+                        full_name=data['full_name'],
+                        email=data['email'],
+                        mobile=data['mobile'],
+                        role='EMPLOYEE',
+                        base_salary=data.get('base_salary'),
+                        is_active=True
+                    )
+                    employee.password_hash = generate_password_hash("Temp@123")
+
+                    db.session.add(employee)
+                    db.session.flush()  # get employee.id
+
+                # Assign employee to manager
+                assignment_exists = EmployeeAssignment.query.filter_by(
+                    manager_id=data['manager_id'],
+                    employee_id=employee.id
+                ).first()
+
+                if not assignment_exists:
+                    db.session.add(EmployeeAssignment(
+                        manager_id=data['manager_id'],
+                        employee_id=employee.id
+                    ))
+
+            # -------------------------------------------------
+            # 2️⃣ FINALIZE REQUEST STATUS
+            # -------------------------------------------------
             req.status = 'APPROVED' if action == 'APPROVE' else 'REJECTED'
             req.decided_at = datetime.utcnow()
             req.decided_by_id = ceo_id
+
             db.session.commit()
+
 
             log_staff_action(
                 staff_id=ceo_id,

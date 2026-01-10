@@ -13,6 +13,7 @@
     <div class="card-body">
 
         <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
             <div class="row">
                 <div class="col-md-6 mb-3">
@@ -111,7 +112,7 @@
                         <td style="max-width: 250px; white-space: pre-wrap;">{{ t.description }}</td>
                         <td>
                             <form method="POST" action="{{ url_for('ceo.ceo_update_task', task_id=t.id) }}">
-                                {{ form.csrf_token() }}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                                 <select name="status" class="form-select form-select-sm mb-1">
                                     <option value="PENDING" {{ 'selected' if t.status == 'PENDING' else '' }}>PENDING</option>
                                     <option value="IN_PROGRESS" {{ 'selected' if t.status == 'IN_PROGRESS' else '' }}>IN PROGRESS</option>

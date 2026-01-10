@@ -35,13 +35,21 @@
           <td>{{ r.created_at }}</td>
           <td>
             <form method="POST" class="d-inline">
-              {{ form.csrf_token() }}
+              <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+              />
               <input type="hidden" name="request_id" value="{{ r.id }}" />
               <input type="hidden" name="action" value="APPROVE" />
               <button class="btn btn-sm btn-success mb-1">Approve</button>
             </form>
             <form method="POST" class="d-inline">
-              {{ form.csrf_token() }}
+              <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+              />
               <input type="hidden" name="request_id" value="{{ r.id }}" />
               <input type="hidden" name="action" value="REJECT" />
               <button class="btn btn-sm btn-danger mb-1">Reject</button>

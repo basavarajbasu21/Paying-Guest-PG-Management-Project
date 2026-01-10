@@ -1,5 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify, send_file
 from flask_wtf import FlaskForm
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
 from werkzeug.utils import secure_filename
@@ -5245,5 +5247,14 @@ def handle_error(error):
     flash("An unexpected error occurred. Please try again.", "danger")
     return redirect(url_for('index'))
 
-if __name__ == '__main__':
-    app.run(debug=True)
+if __name__ == "__main__":
+    app.wsgi_app = ProxyFix(
+        app.wsgi_app,
+        x_proto=1,
+        x_host=1
+    )   
+    app.run(
+        host="0.0.0.0",   # ❗ NOT 127.0.0.1
+        port=5000,
+        debug=True
+    )

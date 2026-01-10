@@ -390,7 +390,6 @@ CREATE TABLE planning_tasks (
     due_date DATE NULL,
     created_at DATETIME NOT NULL DEFAULT(GETDATE()),
     updated_at DATETIME NOT NULL DEFAULT(GETDATE()),
-    CONSTRAINT FK_planning_tasks_assignee FOREIGN KEY (assignee_id) REFERENCES staff_users(id),
     CONSTRAINT FK_planning_tasks_creator FOREIGN KEY (created_by_id) REFERENCES staff_users(id)
 );
 GO
@@ -461,4 +460,36 @@ CREATE TABLE employee_pg_requests (
 ALTER TABLE employee_pg_requests
 ADD pg_data_json NVARCHAR(MAX);
 
-select * FROM pg_list;
+SELECT * FROM staff_requests;
+SELECT * FROM staff_users WHERE role = 'EMPLOYEE';
+SELECT * FROM employee_assignments;
+
+INSERT INTO employee_assignments (manager_id, employee_id)
+SELECT
+    CAST(JSON_VALUE(sr.payload, '$.manager_id') AS INT) AS manager_id,
+    su.id AS employee_id
+FROM staff_requests sr
+JOIN staff_users su
+    ON su.email = JSON_VALUE(sr.payload, '$.email')
+WHERE sr.request_type = 'EMPLOYEE_HIRE'
+  AND sr.status = 'APPROVED'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM employee_assignments ea
+      WHERE ea.employee_id = su.id
+  );
+
+SELECT
+    ea.id,
+    m.full_name AS manager,
+    e.full_name AS employee
+FROM employee_assignments ea
+JOIN staff_users m ON m.id = ea.manager_id
+JOIN staff_users e ON e.id = ea.employee_id;
+
+ALTER TABLE employee_assignments
+ADD CONSTRAINT UQ_manager_employee UNIQUE (manager_id, employee_id);
+
+
+
+
