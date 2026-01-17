@@ -661,6 +661,16 @@
     }
   }
 
+  function clearFile() {
+    const fileInput = document.getElementById('fileInput');
+    const filePreview = document.getElementById('filePreview');
+    const selectedFileName = document.getElementById('selectedFileName');
+    
+    if (fileInput) fileInput.value = '';
+    if (selectedFileName) selectedFileName.textContent = '';
+    if (filePreview) filePreview.classList.add('d-none');
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     // Initialize category-subcategory mapping
     const categorySelect = document.getElementById("category");
@@ -694,9 +704,7 @@
         }
       });
     }
-  });
 
-document.addEventListener("DOMContentLoaded"), function() {
     // Auto-scroll to bottom of chat
     const chatContainer = document.querySelector('.conversation-container');
     if (chatContainer) {
@@ -716,32 +724,21 @@ document.addEventListener("DOMContentLoaded"), function() {
         });
     }
     
-    // File input handling
-    const fileInput = document.getElementById('fileInput');
+    // File input handling for message attachments
+    const fileInput2 = document.getElementById('fileInput');
     const filePreview = document.getElementById('filePreview');
     const selectedFileName = document.getElementById('selectedFileName');
     
-    if (fileInput) {
-        fileInput.addEventListener('change', function(e) {
+    if (fileInput2) {
+        fileInput2.addEventListener('change', function(e) {
             if (this.files.length > 0) {
                 const file = this.files[0];
-                selectedFileName.textContent = file.name;
-                filePreview.classList.remove('d-none');
+                if (selectedFileName) selectedFileName.textContent = file.name;
+                if (filePreview) filePreview.classList.remove('d-none');
             }
         });
     }
-    
-   
-
-function clearFile() {
-    const fileInput = document.getElementById('fileInput');
-    const filePreview = document.getElementById('filePreview');
-    const selectedFileName = document.getElementById('selectedFileName');
-    
-    fileInput.value = '';
-    selectedFileName.textContent = '';
-    filePreview.classList.add('d-none');
-}
+  });
 </script>
 
 <style>
@@ -826,35 +823,36 @@ function clearFile() {
     max-width: 80%;
     word-wrap: break-word;
     position: relative;
-}
+  }
 
-.message-bubble.bg-primary {
+  .message-bubble.bg-primary {
     border-top-right-radius: 0 !important;
-}
+  }
 
-.message-bubble.bg-light {
+  .message-bubble.bg-light {
     border-top-left-radius: 0 !important;
-}
+  }
 
-.conversation-container {
+  .conversation-container {
     background-color: #f8f9fa;
-}
+  }
 
-/* Scrollbar styling */
-.conversation-container::-webkit-scrollbar {
+  /* Scrollbar styling */
+  .conversation-container::-webkit-scrollbar {
     width: 6px;
-}
+  }
 
-.conversation-container::-webkit-scrollbar-track {
+  .conversation-container::-webkit-scrollbar-track {
     background: #f1f1f1;
-}
+  }
 
-.conversation-container::-webkit-scrollbar-thumb {
+  .conversation-container::-webkit-scrollbar-thumb {
     background: #888;
     border-radius: 3px;
-}
+  }
 
-.conversation-container::-webkit-scrollbar-thumb:hover {
+  .conversation-container::-webkit-scrollbar-thumb:hover {
     background: #555;
-}
-</style>{% endblock %}
+  }
+</style>
+{% endblock %}

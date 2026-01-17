@@ -5,7 +5,7 @@ from datetime import datetime
 from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app, jsonify
 from werkzeug.utils import secure_filename
-from sqlalchemy import or_
+from sqlalchemy import or_, cast, String
 from complaints.complaint_utils import WORKSTATE_STATUS_MAP
 from models import (
     db, StaffUser, OwnerComplaint, TicketChat, EmployeePGRequest,
@@ -730,29 +730,46 @@ def employee_pg_request_details(req_id):
 @employee_login_required
 def employee_helpdesk():
     employee_id = session['staff_id']
+    search = (request.args.get('q') or '').strip()
 
-    # Get tickets assigned to this employee OR unassigned tickets
-    tickets = OwnerComplaint.query.filter(
-        (OwnerComplaint.assigned_employee_id == employee_id) |
-        (OwnerComplaint.assigned_employee_id == None)
-    ).order_by(OwnerComplaint.created_at.desc()).all()
-    
-    # Get PG details for each ticket
+    # Base query: assigned to me OR unassigned
+    query = OwnerComplaint.query.filter(
+        or_(
+            OwnerComplaint.assigned_employee_id == employee_id,
+            OwnerComplaint.assigned_employee_id.is_(None)
+        )
+    )
+
+    # 🔍 SEARCH LOGIC (FIXED)
+    if search:
+        query = query.filter(
+            or_(
+                # Cast tracking_id to string
+                cast(OwnerComplaint.tracking_id, String).ilike(f"%{search}%"),
+                OwnerComplaint.category.ilike(f"%{search}%")
+            )
+        )
+
+    tickets = query.order_by(OwnerComplaint.created_at.desc()).all()
+
     tickets_with_pg = []
     for ticket in tickets:
         pg = PGList.query.get(ticket.pg_id) if ticket.pg_id else None
         assigned_employee = None
         if ticket.assigned_employee_id:
             assigned_employee = StaffUser.query.get(ticket.assigned_employee_id)
-        
+
         tickets_with_pg.append({
             'ticket': ticket,
             'pg': pg,
             'assigned_employee': assigned_employee
         })
 
-    return render_template('company/employee/helpdesk.html', tickets=tickets_with_pg)
-
+    return render_template(
+        'company/employee/helpdesk.html',
+        tickets=tickets_with_pg,
+        search=search
+    )
 
 # -------------------- NOTIFICATIONS (simple polling) --------------------
 

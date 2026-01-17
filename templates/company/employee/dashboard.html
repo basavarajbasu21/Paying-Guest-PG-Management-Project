@@ -1,49 +1,250 @@
-{% extends 'company/employee/base.html' %} {% block title %}Employee Dashboard{%
-endblock %} {% block content %}
-<h2>Employee Dashboard</h2>
+{% extends 'company/employee/base.html' %} {% block content %}
+<div class="container">
+  <h1 class="mb-4">Employee Dashboard</h1>
 
-<h4 class="mt-4">Assigned Tickets</h4>
-<table class="table table-bordered">
-  <tr>
-    <th>ID</th>
-    <th>Subject</th>
-    <th>Status</th>
-    <th>Work State</th>
-    <th>Action</th>
-  </tr>
-  {% for t in tickets %}
-  <tr>
-    <td>{{ t.tracking_id }}</td>
-    <td>{{ t.subject }}</td>
-    <td>{{ t.status }}</td>
-    <td>{{ t.work_state }}</td>
-    <td>
-      <a
-        href="{{ url_for('employee.employee_ticket_chat', ticket_id=t.id) }}"
-        class="btn btn-sm btn-primary"
-        >Open</a
-      >
-    </td>
-  </tr>
-  {% endfor %}
-</table>
+  <!-- My Tasks Section -->
+  <div class="row">
+    <!-- Assigned Tickets -->
+    <div class="col-md-6 mb-4">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-ticket-alt me-2"></i>My Assigned Tickets
+            <span class="badge bg-light text-dark ms-2"
+              >{{ tickets|length }}</span
+            >
+          </h5>
+        </div>
+        <div class="card-body">
+          {% if tickets %}
+          <div class="list-group">
+            {% for ticket in tickets %}
+            <a
+              href="{{ url_for('employee.employee_ticket_chat', ticket_id=ticket.id) }}"
+              class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+            >
+              <div>
+                <h6 class="mb-1">
+                  {% if ticket.tracking_id %} #{{ ticket.tracking_id }} {% else
+                  %} Ticket #{{ ticket.id }} {% endif %} - {{
+                  ticket.title|default('No Title')|truncate(30) }}
+                </h6>
+                <small class="text-muted">
+                  <i class="fas fa-calendar-alt me-1"></i>
+                  {{ ticket.created_at.strftime('%d %b %Y') }}
+                </small>
+              </div>
+              <span
+                class="badge {% if ticket.work_state == 'RESOLVED' %}bg-success {% elif ticket.work_state == 'IN_PROGRESS' %}bg-warning {% elif ticket.work_state == 'ASSIGNED' %}bg-info {% else %}bg-secondary{% endif %}"
+              >
+                {{ ticket.work_state|replace('_', ' ')|title if
+                ticket.work_state else 'Pending' }}
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="text-center py-4">
+            <i class="fas fa-ticket-alt fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No tickets assigned to you yet.</p>
+            <a
+              href="{{ url_for('employee.employee_helpdesk') }}"
+              class="btn btn-outline-primary"
+            >
+              <i class="fas fa-search me-1"></i>Browse Helpdesk
+            </a>
+          </div>
+          {% endif %}
+        </div>
+        <div class="card-footer text-center">
+          <a
+            href="{{ url_for('employee.employee_tickets') }}"
+            class="btn btn-sm btn-outline-primary"
+          >
+            View All Tickets
+          </a>
+        </div>
+      </div>
+    </div>
 
-<h4 class="mt-4">My Tasks</h4>
-<table class="table table-bordered">
-  <tr>
-    <th>ID</th>
-    <th>Title</th>
-    <th>Status</th>
-    <th>Due</th>
-  </tr>
-  {% for t in tasks %}
-  <tr>
-    <td>{{ t.id }}</td>
-    <td>{{ t.title }}</td>
-    <td>{{ t.status }}</td>
-    <td>{{ t.due_date }}</td>
-  </tr>
-  {% endfor %}
-</table>
+    <!-- Planning Tasks -->
+    <div class="col-md-6 mb-4">
+      <div class="card shadow">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-tasks me-2"></i>My Planning Tasks
+            <span class="badge bg-light text-dark ms-2"
+              >{{ tasks|length }}</span
+            >
+          </h5>
+        </div>
+        <div class="card-body">
+          {% if tasks %}
+          <div class="list-group">
+            {% for task in tasks %}
+            <div class="list-group-item">
+              <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">
+                  {{ task.title|default('Untitled Task')|truncate(30) }}
+                </h6>
+                <small class="text-muted">
+                  {% if task.due_date %} Due: {{ task.due_date.strftime('%d %b
+                  %Y') }} {% endif %}
+                </small>
+              </div>
+              <p class="mb-1 small">
+                {{ task.description|default('No description')|truncate(80) }}
+              </p>
+              <div
+                class="d-flex justify-content-between align-items-center mt-2"
+              >
+                <small class="text-muted">
+                  <i class="fas fa-flag me-1"></i>
+                  {% if task.priority == 'HIGH' %}
+                  <span class="text-danger">High Priority</span>
+                  {% elif task.priority == 'MEDIUM' %}
+                  <span class="text-warning">Medium Priority</span>
+                  {% else %}
+                  <span class="text-info">Low Priority</span>
+                  {% endif %}
+                </small>
+                <span
+                  class="badge {% if task.status == 'COMPLETED' %}bg-success {% elif task.status == 'IN_PROGRESS' %}bg-warning {% else %}bg-secondary{% endif %}"
+                >
+                  {{ task.status|replace('_', ' ')|title if task.status else
+                  'Pending' }}
+                </span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="text-center py-4">
+            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No planning tasks assigned to you.</p>
+          </div>
+          {% endif %}
+        </div>
+        <div class="card-footer text-center">
+          {% if tasks %}
+          <small class="text-muted">
+            {{ tasks|selectattr('status', 'equalto', 'COMPLETED')|list|length }}
+            of {{ tasks|length }} tasks completed
+          </small>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card shadow">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-md-3 mb-3">
+              <a
+                href="{{ url_for('employee.employee_helpdesk') }}"
+                class="btn btn-outline-primary w-100 py-3"
+              >
+                <i class="fas fa-headset fa-2x mb-2"></i><br />
+                <span>Helpdesk</span>
+              </a>
+            </div>
+            <div class="col-md-3 mb-3">
+              <a
+                href="{{ url_for('employee.employee_register_full') }}"
+                class="btn btn-outline-success w-100 py-3"
+              >
+                <i class="fas fa-plus-circle fa-2x mb-2"></i><br />
+                <span>Register PG</span>
+              </a>
+            </div>
+            <div class="col-md-3 mb-3">
+              <a
+                href="{{ url_for('employee.employee_pg_requests') }}"
+                class="btn btn-outline-warning w-100 py-3"
+              >
+                <i class="fas fa-clock fa-2x mb-2"></i><br />
+                <span>My PG Requests</span>
+              </a>
+            </div>
+            <div class="col-md-3 mb-3">
+              <a
+                href="{{ url_for('employee.employee_notifications') }}"
+                class="btn btn-outline-info w-100 py-3"
+                target="_blank"
+              >
+                <i class="fas fa-bell fa-2x mb-2"></i><br />
+                <span>Notifications</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity (Optional) -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card shadow">
+        <div class="card-header bg-secondary text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-history me-2"></i>Recent Activity
+          </h5>
+        </div>
+        <div class="card-body">
+          <p class="text-muted text-center">
+            <i class="fas fa-info-circle me-1"></i>
+            Activity logs are recorded for all your actions (visible to
+            CEO/Manager).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .list-group-item:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-1px);
+    transition: all 0.2s ease;
+  }
+  .badge {
+    font-size: 0.75em;
+  }
+  .card {
+    border-radius: 10px;
+    border: none;
+  }
+  .card-header {
+    border-radius: 10px 10px 0 0 !important;
+  }
+  .btn-outline-primary,
+  .btn-outline-success,
+  .btn-outline-warning,
+  .btn-outline-info {
+    border-width: 2px;
+  }
+  .btn-outline-primary:hover,
+  .btn-outline-success:hover,
+  .btn-outline-warning:hover,
+  .btn-outline-info:hover {
+    transform: translateY(-2px);
+    transition: all 0.2s ease;
+  }
+</style>
+
+<!-- Font Awesome for icons -->
+<link
+  rel="stylesheet"
+  href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+/>
 
 {% endblock %}

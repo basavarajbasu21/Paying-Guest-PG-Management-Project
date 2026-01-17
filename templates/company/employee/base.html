@@ -1,67 +1,500 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>{% block title %}Employee{% endblock %}</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Employee Portal{% endblock %}</title>
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
       rel="stylesheet"
     />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+    />
+    <style>
+      :root {
+        --primary-color: #2c3e50;
+        --secondary-color: #3498db;
+        --accent-color: #1abc9c;
+        --dark-bg: #1a2530;
+        --light-bg: #f8f9fa;
+        --sidebar-width: 280px;
+        --transition-speed: 0.3s;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        background-color: var(--light-bg);
+        overflow-x: hidden;
+        color: #333;
+      }
+
+      /* Modern sidebar */
+      .sidebar {
+        width: var(--sidebar-width);
+        background: linear-gradient(
+          180deg,
+          var(--dark-bg) 0%,
+          var(--primary-color) 100%
+        );
+        color: white;
+        height: 100vh;
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 1000;
+        box-shadow: 5px 0 15px rgba(0, 0, 0, 0.1);
+        transition: all var(--transition-speed) ease;
+        padding-top: 20px;
+      }
+
+      .sidebar-header {
+        padding: 0 20px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 25px;
+      }
+
+      .sidebar-header h4 {
+        font-weight: 700;
+        color: white;
+        font-size: 1.5rem;
+        letter-spacing: 0.5px;
+      }
+
+      .sidebar-header .subtitle {
+        font-size: 0.85rem;
+        opacity: 0.8;
+        margin-top: -5px;
+      }
+
+      .nav-menu {
+        padding: 0 15px;
+      }
+
+      .nav-item {
+        margin-bottom: 8px;
+        border-radius: 10px;
+        transition: all 0.2s ease;
+      }
+
+      .nav-item:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        transform: translateX(5px);
+      }
+
+      .nav-item.active {
+        background-color: rgba(26, 188, 156, 0.2);
+        border-left: 4px solid var(--accent-color);
+      }
+
+      .nav-link {
+        color: rgba(255, 255, 255, 0.9);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        font-weight: 500;
+        border-radius: 10px;
+      }
+
+      .nav-link:hover {
+        color: white;
+      }
+
+      .nav-link i {
+        margin-right: 12px;
+        font-size: 1.2rem;
+        width: 24px;
+        text-align: center;
+      }
+
+      .logout-link {
+        color: #ff6b6b !important;
+        margin-top: 30px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 20px;
+      }
+
+      .logout-link:hover {
+        color: #ff5252 !important;
+        background-color: rgba(255, 107, 107, 0.1) !important;
+      }
+
+      /* Main content area */
+      .main-content {
+        margin-left: var(--sidebar-width);
+        padding: 30px;
+        min-height: 100vh;
+        transition: all var(--transition-speed) ease;
+      }
+
+      /* Header within main content */
+      .content-header {
+        background-color: white;
+        border-radius: 12px;
+        padding: 20px 25px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        border-left: 5px solid var(--accent-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .content-header h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin: 0;
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .user-avatar {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        background-color: var(--secondary-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+      }
+
+      /* Alert styling */
+      .alert {
+        border-radius: 10px;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 25px;
+      }
+
+      /* Mobile responsiveness */
+      @media (max-width: 992px) {
+        .sidebar {
+          width: 70px;
+          overflow: hidden;
+        }
+
+        .sidebar:hover,
+        .sidebar.expanded {
+          width: var(--sidebar-width);
+        }
+
+        .sidebar-header h4 {
+          font-size: 1rem;
+          white-space: nowrap;
+        }
+
+        .nav-link span {
+          display: none;
+        }
+
+        .sidebar:hover .nav-link span,
+        .sidebar.expanded .nav-link span {
+          display: inline;
+        }
+
+        .main-content {
+          margin-left: 70px;
+        }
+
+        .sidebar:hover ~ .main-content,
+        .sidebar.expanded ~ .main-content {
+          margin-left: var(--sidebar-width);
+        }
+      }
+
+      @media (max-width: 768px) {
+        .sidebar {
+          width: 0;
+          padding: 0;
+        }
+
+        .sidebar.mobile-open {
+          width: var(--sidebar-width);
+          padding: 20px 15px;
+        }
+
+        .main-content {
+          margin-left: 0;
+        }
+
+        .mobile-menu-btn {
+          display: block !important;
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          z-index: 1001;
+          background-color: var(--primary-color);
+          color: white;
+          border: none;
+          width: 50px;
+          height: 50px;
+          border-radius: 50%;
+          font-size: 1.5rem;
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+      }
+
+      /* Animation for page content */
+      .page-content {
+        animation: fadeIn 0.5s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Footer styling */
+      .footer {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid #eee;
+        color: #6c757d;
+        font-size: 0.9rem;
+        text-align: center;
+      }
+    </style>
   </head>
   <body>
-    <div class="d-flex">
-      <div style="width: 250px" class="bg-dark text-white p-3 vh-100">
-        <h4>EMPLOYEE</h4>
+    <!-- Mobile menu button (hidden on larger screens) -->
+    <button class="mobile-menu-btn d-none" id="mobileMenuBtn">
+      <i class="bi bi-list"></i>
+    </button>
 
-        <a
-          href="{{ url_for('employee.employee_dashboard') }}"
-          class="text-white d-block my-2"
-        >
-          Dashboard
-        </a>
-
-        <a
-          href="{{ url_for('employee.employee_tickets') }}"
-          class="text-white d-block my-2"
-        >
-          My Tickets
-        </a>
-
-        <!-- ✅ FIXED: changed employee_register_pg → employee_register_full -->
-        <a
-          href="{{ url_for('employee.employee_register_full') }}"
-          class="text-white d-block my-2"
-        >
-          Register PG
-        </a>
-
-        <a
-          href="{{ url_for('employee.employee_pg_requests') }}"
-          class="text-white d-block my-2"
-        >
-          My PG Requests
-        </a>
-
-        <a
-          href="{{ url_for('employee.employee_helpdesk') }}"
-          class="text-white d-block my-2"
-        >
-          Helpdesk
-        </a>
-
-        <a
-          href="{{ url_for('employee.employee_logout') }}"
-          class="text-danger fw-bold d-block my-2"
-        >
-          Logout
-        </a>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h4>EMPLOYEE PORTAL</h4>
+        <div class="subtitle">Dashboard & Management</div>
       </div>
 
-      <div class="p-4 w-100">
-        {% with messages = get_flashed_messages(with_categories=true) %} {% for
-        category, msg in messages %}
-        <div class="alert alert-{{category}}">{{ msg }}</div>
-        {% endfor %} {% endwith %} {% block content %}{% endblock %}
+      <div class="nav-menu">
+        <div class="nav-item" id="dashboard-nav">
+          <a
+            href="{{ url_for('employee.employee_dashboard') }}"
+            class="nav-link"
+          >
+            <i class="bi bi-speedometer2"></i>
+            <span>Dashboard</span>
+          </a>
+        </div>
+
+        <div class="nav-item" id="tickets-nav">
+          <a href="{{ url_for('employee.employee_tickets') }}" class="nav-link">
+            <i class="bi bi-ticket-detailed"></i>
+            <span>My Tickets</span>
+          </a>
+        </div>
+
+        <div class="nav-item" id="register-pg-nav">
+          <a
+            href="{{ url_for('employee.employee_register_full') }}"
+            class="nav-link"
+          >
+            <i class="bi bi-house-add"></i>
+            <span>Register PG</span>
+          </a>
+        </div>
+
+        <div class="nav-item" id="pg-requests-nav">
+          <a
+            href="{{ url_for('employee.employee_pg_requests') }}"
+            class="nav-link"
+          >
+            <i class="bi bi-clock-history"></i>
+            <span>My PG Requests</span>
+          </a>
+        </div>
+
+        <div class="nav-item" id="helpdesk-nav">
+          <a
+            href="{{ url_for('employee.employee_helpdesk') }}"
+            class="nav-link"
+          >
+            <i class="bi bi-headset"></i>
+            <span>Helpdesk</span>
+          </a>
+        </div>
+
+        <div class="nav-item">
+          <a
+            href="{{ url_for('employee.employee_logout') }}"
+            class="nav-link logout-link"
+          >
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Logout</span>
+          </a>
+        </div>
+      </div>
+
+      <div
+        class="sidebar-footer"
+        style="
+          position: absolute;
+          bottom: 20px;
+          left: 0;
+          right: 0;
+          padding: 0 20px;
+        "
+      >
+        <div class="text-center" style="font-size: 0.8rem; opacity: 0.7">
+          &copy; <span id="currentYear"></span> Employee Portal v2.0
+        </div>
       </div>
     </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+      <!-- Content Header -->
+      <div class="content-header">
+        <h1>{% block page_title %}Employee Dashboard{% endblock %}</h1>
+        <div class="user-info">
+          <div class="user-avatar">
+            {{ session.get('staff_name', 'Employee')[:2]|upper }}
+          </div>
+          <div>
+            <div style="font-weight: 600">
+              {{ session.get('staff_name', 'Employee') }}
+            </div>
+            <div style="font-size: 0.85rem; opacity: 0.7">Employee Portal</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %}
+      <div class="messages-container">
+        {% for category, msg in messages %}
+        <div
+          class="alert alert-{{ category }} alert-dismissible fade show"
+          role="alert"
+        >
+          <div class="d-flex align-items-center">
+            {% if category == 'success' %}
+            <i class="bi bi-check-circle-fill me-2"></i>
+            {% elif category == 'danger' %}
+            <i class="bi bi-exclamation-circle-fill me-2"></i>
+            {% elif category == 'warning' %}
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            {% else %}
+            <i class="bi bi-info-circle-fill me-2"></i>
+            {% endif %}
+            <div>{{ msg }}</div>
+          </div>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close"
+          ></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %} {% endwith %}
+
+      <!-- Page Content -->
+      <div class="page-content">{% block content %}{% endblock %}</div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <p>
+          Employee Portal &copy; <span id="footerYear"></span> | Secure Access
+          Management System
+        </p>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // Mobile sidebar toggle
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+      const sidebar = document.getElementById("sidebar");
+      const mainContent = document.getElementById("mainContent");
+
+      if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener("click", function () {
+          sidebar.classList.toggle("mobile-open");
+        });
+      }
+
+      // Auto-close mobile sidebar when clicking outside on mobile
+      document.addEventListener("click", function (event) {
+        if (window.innerWidth <= 768) {
+          if (
+            !sidebar.contains(event.target) &&
+            !mobileMenuBtn.contains(event.target)
+          ) {
+            sidebar.classList.remove("mobile-open");
+          }
+        }
+      });
+
+      // Set current year for copyright
+      document.addEventListener("DOMContentLoaded", function () {
+        const currentYear = new Date().getFullYear();
+        const yearElements = document.querySelectorAll(
+          "#currentYear, #footerYear"
+        );
+        yearElements.forEach((el) => {
+          el.textContent = currentYear;
+        });
+
+
+      // Highlight active menu item based on current URL
+      document.addEventListener("DOMContentLoaded", function () {
+        const currentPath = window.location.pathname;
+        const navItems = {
+          dashboard: document.getElementById("dashboard-nav"),
+          tickets: document.getElementById("tickets-nav"),
+          register: document.getElementById("register-pg-nav"),
+          requests: document.getElementById("pg-requests-nav"),
+          helpdesk: document.getElementById("helpdesk-nav"),
+        };
+
+        // Simple URL matching logic
+        if (currentPath.includes("dashboard")) {
+          navItems.dashboard.classList.add("active");
+        } else if (currentPath.includes("tickets")) {
+          navItems.tickets.classList.add("active");
+        } else if (currentPath.includes("register")) {
+          navItems.register.classList.add("active");
+        } else if (currentPath.includes("requests")) {
+          navItems.requests.classList.add("active");
+        } else if (currentPath.includes("helpdesk")) {
+          navItems.helpdesk.classList.add("active");
+        }
+
+        // Show mobile menu button on small screens
+        if (window.innerWidth <= 768) {
+          mobileMenuBtn.classList.remove("d-none");
+        }
+
+        // Update on resize
+        window.addEventListener("resize", function () {
+          if (window.innerWidth <= 768) {
+            mobileMenuBtn.classList.remove("d-none");
+          } else {
+            mobileMenuBtn.classList.add("d-none");
+            sidebar.classList.remove("mobile-open");
+          }
+        });
+      });
+    </script>
   </body>
 </html>
