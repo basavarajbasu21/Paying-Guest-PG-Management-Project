@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, flash
 from models import (
     db, PGList, OwnerComplaint, OwnerComplaintMessage,
-    OwnerComplaintAttachment
+    OwnerComplaintAttachment, TicketChat
 )
 from .faq_data import HELPDESK_FAQ
 from .faq_matcher import match_helpdesk_answer
@@ -12,6 +12,8 @@ from complaints.complaint_utils import (
 )
 from flask import current_app as app
 from datetime import datetime
+from complaints.complaint_utils import is_chat_enabled
+
 
 # ✅ CORRECT BLUEPRINT (Do NOT change this)
 helpdesk_bp = Blueprint('helpdesk', __name__, url_prefix='/pg')
@@ -69,6 +71,8 @@ def owner_complaints(owner_mobile):
     if not pg:
         flash("PG not found.", "danger")
         return redirect(url_for('index'))
+
+    complaints = OwnerComplaint.query.filter_by(pg_id=pg.pg_id).all()
 
     # ---------------- POST: Create new complaint ----------------
     if request.method == 'POST':
@@ -148,6 +152,8 @@ def owner_complaints(owner_mobile):
     selected_complaint = None
     messages = []
 
+    # In the owner side routes.py, update the messages section:
+
     if selected_id:
         selected_complaint = OwnerComplaint.query.filter_by(
             id=selected_id,
@@ -156,9 +162,48 @@ def owner_complaints(owner_mobile):
         ).first()
 
         if selected_complaint:
-            messages = OwnerComplaintMessage.query.filter_by(
+            # Get owner messages
+            owner_messages = OwnerComplaintMessage.query.filter_by(
                 complaint_id=selected_complaint.id
             ).order_by(OwnerComplaintMessage.created_at.asc()).all()
+            
+            # Get ticket chats (employee messages)
+            ticket_chats = TicketChat.query.filter_by(
+                complaint_id=selected_complaint.id
+            ).order_by(TicketChat.created_at.asc()).all()
+            
+            # Combine messages for display
+            all_messages = []
+            
+            # Add owner messages
+            for msg in owner_messages:
+                all_messages.append({
+                    'id': msg.id,
+                    'sender_type': 'owner',
+                    'sender_role': 'OWNER',
+                    'message': msg.message,
+                    'attachment_path': msg.attachment_path,
+                    'attachment_name': msg.attachment_name,
+                    'created_at': msg.created_at,
+                    'is_owner': True
+                })
+            
+            # Add employee messages
+            for chat in ticket_chats:
+                all_messages.append({
+                    'id': chat.id,
+                    'sender_type': 'employee' if chat.sender_role == 'EMPLOYEE' else chat.sender_role.lower(),
+                    'sender_role': chat.sender_role,
+                    'message': chat.message,
+                    'attachment_path': chat.attachment_path,   
+                    'attachment_name': chat.attachment_name,   
+                    'created_at': chat.created_at,
+                    'is_owner': False
+                })
+            
+            # Sort by creation time
+            all_messages.sort(key=lambda x: x['created_at'])
+            messages = all_messages
 
     return render_template(
         'owner_complaints.html',
@@ -167,7 +212,8 @@ def owner_complaints(owner_mobile):
         complaints=complaints,
         status_filter=status_filter,
         selected_complaint=selected_complaint,
-        messages=messages
+        messages=messages,
+        is_chat_enabled=is_chat_enabled
     )
 
 
@@ -196,6 +242,18 @@ def owner_complaint_reply(owner_mobile, complaint_id):
     if not complaint:
         flash("Complaint not found.", "danger")
         return redirect(url_for('helpdesk.owner_complaints', owner_mobile=owner_mobile))
+    
+    if not is_chat_enabled(complaint):
+        flash("Conversation is locked for this ticket.", "warning")
+        return redirect(
+            url_for(
+                'helpdesk.owner_complaints',
+                owner_mobile=owner_mobile,
+                selected_id=complaint_id
+            )
+        )
+
+    message_text = request.form.get('message')
 
     message_text = request.form.get('message')
     if not message_text:
@@ -224,8 +282,10 @@ def owner_complaint_reply(owner_mobile, complaint_id):
         complaint.last_actor = 'owner'
         complaint.last_message_snippet = message_text[:180]
 
-        if complaint.status in ['Resolved', 'Closed', 'Rejected']:
-            complaint.status = 'In-Progress'
+        if complaint.work_state not in ['ASSIGNED', 'IN_PROGRESS']:
+            complaint.work_state = 'IN_PROGRESS'
+
+        complaint.status = 'In-Progress'
 
         db.session.commit()
         flash("Reply added.", "success")

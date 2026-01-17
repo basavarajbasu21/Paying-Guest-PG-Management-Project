@@ -1,29 +1,163 @@
 {% extends 'company/employee/base.html' %} {% block title %}My Tickets{%
 endblock %} {% block content %}
-<h2>My Tickets</h2>
+<div class="container-fluid">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-ticket-detailed me-2"></i> My Assigned Tickets</h2>
+    <a
+      href="{{ url_for('employee.employee_helpdesk') }}"
+      class="btn btn-outline-primary"
+    >
+      <i class="bi bi-life-preserver me-1"></i> All Helpdesk Tickets
+    </a>
+  </div>
 
-<table class="table table-bordered">
-  <tr>
-    <th>ID</th>
-    <th>Subject</th>
-    <th>Status</th>
-    <th>Work State</th>
-    <th>Chat</th>
-  </tr>
-  {% for t in tickets %}
-  <tr>
-    <td>{{ t.tracking_id }}</td>
-    <td>{{ t.subject }}</td>
-    <td>{{ t.status }}</td>
-    <td>{{ t.work_state }}</td>
-    <td>
-      <a
-        href="{{ url_for('employee.employee_ticket_chat', ticket_id=t.id) }}"
-        class="btn btn-sm btn-primary"
-        >Open Chat</a
-      >
-    </td>
-  </tr>
-  {% endfor %}
-</table>
+  {% if tickets %}
+  <div class="card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Ticket ID</th>
+              <th>Subject</th>
+              <th>Category</th>
+              <th>PG / Owner</th>
+              <th>Status</th>
+              <th>Work State</th>
+              <th>Last Update</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in tickets %} {% set t = item.ticket %} {% set pg =
+            item.pg %}
+            <tr>
+              <td>
+                <strong class="text-primary">{{ t.tracking_id }}</strong>
+              </td>
+              <td>
+                <div
+                  class="text-truncate"
+                  style="max-width: 200px"
+                  title="{{ t.subject }}"
+                >
+                  {{ t.subject }}
+                </div>
+              </td>
+              <td>
+                <span class="badge bg-info bg-opacity-10 text-info">
+                  {{ t.category }}
+                </span>
+              </td>
+              <td>
+                {% if pg %}
+                <div class="small">
+                  <div>{{ pg.pg_name|truncate(15) }}</div>
+                  <div class="text-muted">{{ pg.owner_name|truncate(15) }}</div>
+                </div>
+                {% else %}
+                <span class="text-muted">N/A</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if t.status == 'Created' %}
+                <span class="badge bg-secondary">{{ t.status }}</span>
+                {% elif t.status == 'In-Progress' %}
+                <span class="badge bg-warning">{{ t.status }}</span>
+                {% elif t.status == 'Resolved' %}
+                <span class="badge bg-success">{{ t.status }}</span>
+                {% elif t.status == 'Closed' %}
+                <span class="badge bg-dark">{{ t.status }}</span>
+                {% else %}
+                <span class="badge bg-light text-dark">{{ t.status }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if t.work_state == 'CREATED' %}
+                <span class="badge bg-secondary">{{ t.work_state }}</span>
+                {% elif t.work_state == 'ASSIGNED' %}
+                <span class="badge bg-info">{{ t.work_state }}</span>
+                {% elif t.work_state == 'IN_PROGRESS' %}
+                <span class="badge bg-primary">{{ t.work_state }}</span>
+                {% elif t.work_state == 'RESOLVED' %}
+                <span class="badge bg-success">{{ t.work_state }}</span>
+                {% elif t.work_state == 'CLOSED' %}
+                <span class="badge bg-dark">{{ t.work_state }}</span>
+                {% else %}
+                <span class="badge bg-light text-dark">{{ t.work_state }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="small text-muted">
+                  {{ t.updated_at.strftime('%d %b') if t.updated_at }}
+                </div>
+                <div class="very-small text-muted">
+                  {{ t.updated_at.strftime('%H:%M') if t.updated_at }}
+                </div>
+              </td>
+              <td>
+                <a
+                  href="{{ url_for('employee.employee_ticket_chat', ticket_id=t.id) }}"
+                  class="btn btn-sm btn-primary"
+                >
+                  <i class="bi bi-chat-left me-1"></i> Open Chat
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-inbox display-4 text-muted mb-3"></i>
+    <h4 class="text-muted mb-2">No Tickets Assigned</h4>
+    <p class="text-muted mb-4">
+      You don't have any tickets assigned to you yet.
+    </p>
+    <a
+      href="{{ url_for('employee.employee_helpdesk') }}"
+      class="btn btn-primary"
+    >
+      <i class="bi bi-life-preserver me-1"></i> View Helpdesk
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+  .text-truncate {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .very-small {
+    font-size: 0.75rem;
+  }
+
+  .table-hover tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Make table rows clickable
+    document.querySelectorAll("tbody tr").forEach((row) => {
+      const link = row.querySelector("a.btn");
+      if (link) {
+        row.style.cursor = "pointer";
+        row.addEventListener("click", function (e) {
+          if (!e.target.closest("a, button")) {
+            window.location = link.href;
+          }
+        });
+      }
+    });
+  });
+</script>
 {% endblock %}

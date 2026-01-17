@@ -281,19 +281,22 @@ def manager_employees():
 @manager_login_required
 def manager_tickets():
     manager_id = session.get('staff_id')
-    employees = get_manager_employees(manager_id)
-    employee_ids = [e.id for e in employees]
-    manager_pg_ids = get_manager_pg_ids(manager_id)
 
     tickets = OwnerComplaint.query.filter(
-        OwnerComplaint.pg_id.in_(manager_pg_ids)
+        or_(
+            OwnerComplaint.assigned_manager_id == None,      # 👈 NEW tickets
+            OwnerComplaint.assigned_manager_id == manager_id # 👈 Assigned to me
+        )
     ).order_by(OwnerComplaint.created_at.desc()).all()
+
+    employees = get_manager_employees(manager_id)
 
     return render_template(
         'company/manager/tickets.html',
         tickets=tickets,
         employees=employees
     )
+
 
 
 @manager_bp.route('/tickets/assign', methods=['POST'])
@@ -307,8 +310,9 @@ def manager_assign_ticket():
 
     # Optional: verify PG is accessible to this manager
     manager_pg_ids = get_manager_pg_ids(manager_id)
-    if complaint.pg_id not in manager_pg_ids:
-        flash('You are not allowed to assign this ticket.', 'danger')
+    # Allow assignment if ticket is unassigned
+    if complaint.assigned_manager_id is not None and complaint.assigned_manager_id != manager_id:
+        flash('You are not allowed to update this ticket.', 'danger')
         return redirect(url_for('manager.manager_tickets'))
 
     try:
@@ -346,15 +350,15 @@ def manager_ticket_decision():
 
     complaint = OwnerComplaint.query.get_or_404(complaint_id)
 
-    manager_pg_ids = get_manager_pg_ids(manager_id)
-    if complaint.pg_id not in manager_pg_ids:
+    # 🔐 Permission check — ONLY assigned manager
+    if complaint.assigned_manager_id != manager_id:
         flash('You are not allowed to update this ticket.', 'danger')
         return redirect(url_for('manager.manager_tickets'))
 
     try:
         if decision == 'APPROVE':
             complaint.work_state = 'APPROVED'
-            complaint.status = 'Resolved'  # or your custom 'Resolved' state
+            complaint.status = 'Resolved'
         elif decision == 'REJECT':
             complaint.work_state = 'REJECTED'
         else:
@@ -364,19 +368,11 @@ def manager_ticket_decision():
         complaint.updated_at = datetime.utcnow()
         db.session.commit()
 
-        log_staff_action(
-            staff_id=manager_id,
-            staff_role='MANAGER',
-            action=f'MANAGER_{decision}_TICKET',
-            target_type='OWNER_COMPLAINT',
-            target_id=complaint.id,
-            details=f'Manager decision: {decision}'
-        )
-
         flash(f'Ticket {decision.lower()} successfully.', 'success')
+
     except Exception as e:
         db.session.rollback()
-        current_app.logger.error(f"Error updating ticket decision: {e}", exc_info=True)
+        current_app.logger.error(e, exc_info=True)
         flash('Error updating ticket.', 'danger')
 
     return redirect(url_for('manager.manager_tickets'))

@@ -1,35 +1,624 @@
-{% extends 'company/employee/base.html' %} {% block content %}
-<h2>Ticket #{{ ticket.tracking_id }}</h2>
+{% extends 'company/employee/base.html' %} {% block title %}Ticket #{{
+ticket.tracking_id }} - Chat{% endblock %} {% block content %}
+<div class="container-fluid">
+  <!-- Header with ticket info -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <div class="d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">
+              <i class="bi bi-ticket-detailed me-2"></i>
+              Ticket #{{ ticket.tracking_id }}
+            </h4>
+            <div>
+              <span class="badge bg-light text-dark me-2"
+                >{{ ticket.status }}</span
+              >
+              <span class="badge bg-warning">{{ ticket.work_state }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <!-- Ticket Details -->
+            <div class="col-md-6">
+              <div class="mb-3">
+                <h5>Ticket Details</h5>
+                <div class="border rounded p-3 bg-light">
+                  <table class="table table-sm table-borderless">
+                    <tr>
+                      <th width="30%">Subject:</th>
+                      <td><strong>{{ ticket.subject }}</strong></td>
+                    </tr>
+                    <tr>
+                      <th>Category:</th>
+                      <td>{{ ticket.category }}</td>
+                    </tr>
+                    <tr>
+                      <th>Subcategory:</th>
+                      <td>{{ ticket.subcategory }}</td>
+                    </tr>
+                    <tr>
+                      <th>Created:</th>
+                      <td>
+                        {{ ticket.created_at.strftime('%d %b %Y, %H:%M') if
+                        ticket.created_at }}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th>Last Updated:</th>
+                      <td>
+                        {{ ticket.updated_at.strftime('%d %b %Y, %H:%M') if
+                        ticket.updated_at }}
+                      </td>
+                    </tr>
+                    {% if pg %}
+                    <tr>
+                      <th>PG Name:</th>
+                      <td>{{ pg.pg_name }}</td>
+                    </tr>
+                    <tr>
+                      <th>Owner:</th>
+                      <td>{{ pg.owner_name }} ({{ pg.owner_mobile }})</td>
+                    </tr>
+                    {% endif %}
+                  </table>
+                </div>
+              </div>
+            </div>
 
-<div class="border p-3 mb-3" style="height: 300px; overflow-y: scroll">
-  {% for c in chats %}
-  <div class="mb-2">
-    <strong>{{ c.sender_role }}:</strong>
-    <span>{{ c.message }}</span><br />
-    <small class="text-muted">{{ c.created_at }}</small>
+            <!-- Ticket Description -->
+            <div class="col-md-6">
+              <div class="mb-3">
+                <h5>Issue Description</h5>
+                <div
+                  class="border rounded p-3 bg-light"
+                  style="max-height: 200px; overflow-y: auto"
+                >
+                  {{ ticket.description|nl2br }}
+                </div>
+              </div>
+
+              <!-- Attachments if any -->
+              {% if ticket.attachments %}
+              <div class="mb-3">
+                <h6>Attachments</h6>
+                <div class="d-flex flex-wrap gap-2">
+                  {% for att in ticket.attachments %}
+                  <a
+                    href="{{ url_for('static', filename=att.file_path) }}"
+                    target="_blank"
+                    class="btn btn-sm btn-outline-primary"
+                  >
+                    <i class="bi bi-paperclip me-1"></i>
+                    {{ att.original_name|truncate(20) }}
+                  </a>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  {% endfor %}
+
+  <!-- Chat Section -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0">
+            <i class="bi bi-chat-left-text me-2"></i>
+            Conversation
+            <span class="badge bg-secondary">{{ chats|length }} messages</span>
+          </h5>
+        </div>
+
+        <!-- Chat Messages -->
+        <div class="card-body p-0">
+          <div
+            class="chat-container p-3"
+            style="height: 400px; overflow-y: auto; background-color: #f8f9fa"
+          >
+            {% if chats %} {% for msg in chats %}
+            <div
+              class="mb-3 {% if msg.sender_type == 'owner' %}text-start{% else %}text-end{% endif %}"
+            >
+              <div
+                class="d-flex {% if msg.sender_type == 'owner' %}justify-content-start{% else %}justify-content-end{% endif %}"
+              >
+                {% if msg.sender_type == 'owner' %}
+                <div class="me-2">
+                  <div
+                    class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center"
+                    style="width: 36px; height: 36px"
+                    title="PG Owner"
+                  >
+                    <i class="bi bi-person-fill"></i>
+                  </div>
+                </div>
+                {% endif %}
+
+                <div class="max-width-70">
+                  <div
+                    class="message-bubble {% if msg.sender_type == 'owner' %}bg-light{% else %}bg-primary text-white{% endif %} p-3 rounded"
+                  >
+                    <div class="message-content">
+                      {{ msg.message|nl2br }} {% if msg.attachment_path %}
+                      <div class="mt-2">
+                        <div class="attachment-container">
+                          <i class="bi bi-paperclip me-1"></i>
+                          <a
+                            href="{{ url_for('static', filename=msg.attachment_path) }}"
+                            target="_blank"
+                            class="{% if msg.sender_type == 'owner' %}text-primary{% else %}text-white{% endif %} text-decoration-underline"
+                            download="{{ msg.attachment_name }}"
+                          >
+                            {{ msg.attachment_name|truncate(30) if
+                            msg.attachment_name else 'Attachment' }}
+                          </a>
+                          {% if msg.attachment_name and
+                          msg.attachment_name|length > 30 %}
+                          <span
+                            class="d-block very-small text-muted mt-1"
+                            title="{{ msg.attachment_name }}"
+                          >
+                            {{ msg.attachment_name }}
+                          </span>
+                          {% endif %}
+                        </div>
+                      </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <small class="text-muted mt-1 d-block">
+                    {{ msg.created_at.strftime('%d %b %Y, %H:%M') if
+                    msg.created_at }}
+                    <span
+                      class="badge {% if msg.sender_type == 'owner' %}bg-success{% else %}bg-primary{% endif %} ms-1"
+                    >
+                      {% if msg.sender_type == 'owner' %} Owner {% elif
+                      msg.sender_type == 'employee' %} Employee {% else %} {{
+                      msg.sender_role|title }} {% endif %}
+                    </span>
+                  </small>
+                </div>
+
+                {% if msg.sender_type != 'owner' %}
+                <div class="ms-2">
+                  <div
+                    class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                    style="width: 36px; height: 36px"
+                    title="You"
+                  >
+                    <i class="bi bi-person-fill"></i>
+                  </div>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %} {% else %}
+            <div class="text-center py-5 text-muted">
+              <i class="bi bi-chat-dots display-4 mb-3"></i>
+              <p class="mb-0">No messages yet.</p>
+              <small>Start the conversation with the PG owner</small>
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Message Input -->
+          <div class="card-footer">
+            <form method="POST" enctype="multipart/form-data" id="messageForm">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-8">
+                  <textarea
+                    name="message"
+                    class="form-control"
+                    rows="2"
+                    placeholder="Type your message to PG owner..."
+                    id="messageInput"
+                  ></textarea>
+                  <small class="text-muted"
+                    >Press Enter to send, Shift+Enter for new line</small
+                  >
+                </div>
+                <div class="col-md-4">
+                  <div class="d-flex flex-column gap-2">
+                    <!-- File attachment button -->
+                    <div>
+                      <input
+                        type="file"
+                        name="attachment"
+                        class="d-none"
+                        id="fileInput"
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt,.xls,.xlsx"
+                      />
+                      <label
+                        for="fileInput"
+                        class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center"
+                      >
+                        <i class="bi bi-paperclip me-2"></i>
+                        <span>Attach File</span>
+                      </label>
+                    </div>
+                    <!-- Send button -->
+                    <div>
+                      <button
+                        type="submit"
+                        class="btn btn-primary w-100 d-flex align-items-center justify-content-center"
+                      >
+                        <i class="bi bi-send me-2"></i>
+                        <span>Send Message</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- File preview -->
+              <div id="filePreview" class="mt-2 d-none">
+                <div
+                  class="alert alert-info py-2 d-flex justify-content-between align-items-center"
+                >
+                  <div class="d-flex align-items-center">
+                    <i class="bi bi-paperclip me-2"></i>
+                    <div>
+                      <strong id="selectedFileName" class="small"></strong>
+                      <div id="fileSize" class="very-small text-muted"></div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-link text-danger p-0"
+                    onclick="clearFile()"
+                    title="Remove file"
+                  >
+                    <i class="bi bi-x-circle"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticket Actions -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Ticket Actions</h5>
+        </div>
+        <div class="card-body">
+          {% if ticket.work_state != 'CLOSED' %}
+          <div class="row">
+            <div class="col-md-6">
+              <h6>Update Work State</h6>
+              <form
+                method="POST"
+                action="{{ url_for('employee.employee_update_ticket_state') }}"
+              >
+                <input type="hidden" name="ticket_id" value="{{ ticket.id }}" />
+                <div class="row g-2 align-items-center">
+                  <div class="col-auto">
+                    <select name="state" class="form-select" required>
+                      {% if ticket.work_state in ['CREATED', 'ASSIGNED'] %}
+                      <option value="">Select new state</option>
+                      <option value="IN_PROGRESS">In Progress</option>
+                      {% endif %} {% if ticket.work_state == 'IN_PROGRESS' %}
+                      <option value="">Select new state</option>
+                      <option value="RESOLVED">Resolved</option>
+                      {% endif %} {% if ticket.work_state == 'RESOLVED' %}
+                      <option value="">Select new state</option>
+                      <option value="CLOSED">Closed</option>
+                      {% endif %}
+                    </select>
+                  </div>
+                  <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">
+                      <i class="bi bi-arrow-right-circle me-1"></i> Update
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <div class="col-md-6">
+              <h6>Quick Actions</h6>
+              <div class="d-flex gap-2">
+                <a
+                  href="{{ url_for('employee.employee_tickets') }}"
+                  class="btn btn-secondary"
+                >
+                  <i class="bi bi-arrow-left me-1"></i> Back to Tickets
+                </a>
+                {% if ticket.status != 'Closed' %}
+                <button
+                  class="btn btn-success"
+                  data-bs-toggle="modal"
+                  data-bs-target="#resolveModal"
+                >
+                  <i class="bi bi-check-circle me-1"></i> Mark as Resolved
+                </button>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            This ticket is closed. No further actions can be taken.
+          </div>
+          <a
+            href="{{ url_for('employee.employee_tickets') }}"
+            class="btn btn-primary"
+          >
+            <i class="bi bi-arrow-left me-1"></i> Back to Tickets
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<form method="POST">
-  <textarea name="message" class="form-control mb-2" required></textarea>
-  <button class="btn btn-success">Send</button>
-</form>
+<!-- Resolve Modal -->
+<div class="modal fade" id="resolveModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Mark as Resolved</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+      <form
+        method="POST"
+        action="{{ url_for('employee.employee_update_ticket_state') }}"
+      >
+        <input type="hidden" name="ticket_id" value="{{ ticket.id }}" />
+        <input type="hidden" name="state" value="RESOLVED" />
+        <div class="modal-body">
+          <p>
+            Are you sure you want to mark this ticket as
+            <strong>Resolved</strong>?
+          </p>
+          <div class="form-group">
+            <label for="resolutionNotes" class="form-label"
+              >Resolution Notes (optional):</label
+            >
+            <textarea
+              class="form-control"
+              id="resolutionNotes"
+              name="resolution_notes"
+              rows="3"
+              placeholder="Add any notes about how the issue was resolved..."
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-bs-dismiss="modal"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-success">
+            Yes, Mark as Resolved
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 
-<hr />
+<style>
+  .chat-container {
+    background-color: #f8f9fa;
+  }
 
-<h4>Update Work State</h4>
+  .message-bubble {
+    max-width: 70%;
+    word-wrap: break-word;
+    position: relative;
+  }
 
-<form
-  method="POST"
-  action="{{ url_for('employee.employee_update_ticket_state') }}"
->
-  <input type="hidden" name="ticket_id" value="{{ ticket.id }}" />
-  <select name="state" class="form-select mb-2">
-    <option value="IN_PROGRESS">In Progress</option>
-    <option value="SUBMITTED">Submitted for Review</option>
-  </select>
-  <button class="btn btn-primary">Update</button>
-</form>
+  .message-bubble.bg-primary {
+    border-top-right-radius: 4px !important;
+    border-bottom-right-radius: 4px !important;
+    border-top-left-radius: 15px !important;
+    border-bottom-left-radius: 15px !important;
+  }
 
+  .message-bubble.bg-light {
+    border-top-left-radius: 4px !important;
+    border-bottom-left-radius: 4px !important;
+    border-top-right-radius: 15px !important;
+    border-bottom-right-radius: 15px !important;
+  }
+
+  .attachment-container {
+    background-color: rgba(255, 255, 255, 0.2);
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .message-bubble.bg-primary .attachment-container {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .message-bubble.bg-light .attachment-container {
+    background-color: rgba(0, 0, 0, 0.05);
+  }
+
+  .max-width-70 {
+    max-width: 70%;
+  }
+
+  /* Scrollbar styling */
+  .chat-container::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .chat-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+
+  .chat-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 3px;
+  }
+
+  .chat-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+  }
+
+  .table-sm th {
+    font-weight: 600;
+    color: #666;
+  }
+
+  .very-small {
+    font-size: 0.75rem;
+  }
+
+  /* Improved file attachment button */
+  .btn-outline-secondary:hover {
+    background-color: #6c757d;
+    color: white;
+  }
+
+  #filePreview .alert {
+    margin-bottom: 0;
+    border-radius: 6px;
+  }
+</style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Auto-scroll to bottom of chat
+    const chatContainer = document.querySelector(".chat-container");
+    if (chatContainer) {
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    // Enter to send, Shift+Enter for new line
+    const messageInput = document.getElementById("messageInput");
+    if (messageInput) {
+      messageInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          const fileInput = document.getElementById("fileInput");
+          if (this.value.trim() !== "" || fileInput.files.length > 0) {
+            submitForm();
+          }
+        }
+      });
+    }
+
+    // File input handling
+    const fileInput = document.getElementById("fileInput");
+    const filePreview = document.getElementById("filePreview");
+    const selectedFileName = document.getElementById("selectedFileName");
+    const fileSize = document.getElementById("fileSize");
+
+    if (fileInput) {
+      fileInput.addEventListener("change", function (e) {
+        if (this.files.length > 0) {
+          const file = this.files[0];
+          selectedFileName.textContent = file.name;
+
+          // Display file size
+          const size = formatFileSize(file.size);
+          fileSize.textContent = size;
+
+          filePreview.classList.remove("d-none");
+
+          // Validate file size (10MB limit)
+          if (file.size > 10 * 1024 * 1024) {
+            alert("File size exceeds 10MB limit");
+            clearFile();
+          }
+        }
+      });
+    }
+
+    // Auto-focus on message input
+    if (messageInput) {
+      messageInput.focus();
+    }
+
+    // Form validation
+    const messageForm = document.getElementById("messageForm");
+    if (messageForm) {
+      messageForm.addEventListener("submit", function (e) {
+        const message = messageInput.value.trim();
+        const file = fileInput.files[0];
+
+        if (!message && !file) {
+          e.preventDefault();
+          alert("Please enter a message or attach a file");
+          messageInput.focus();
+          return false;
+        }
+        return true;
+      });
+    }
+
+    // Auto-refresh chat every 10 seconds
+    setInterval(function () {
+      fetch(window.location.href + "?refresh=" + Date.now())
+        .then((response) => response.text())
+        .then((html) => {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, "text/html");
+          const newChat = doc.querySelector(".chat-container");
+          if (newChat) {
+            const currentChat = document.querySelector(".chat-container");
+            if (currentChat.innerHTML !== newChat.innerHTML) {
+              currentChat.innerHTML = newChat.innerHTML;
+              currentChat.scrollTop = currentChat.scrollHeight;
+            }
+          }
+        })
+        .catch((error) => console.log("Auto-refresh error:", error));
+    }, 10000);
+  });
+
+  function clearFile() {
+    const fileInput = document.getElementById("fileInput");
+    const filePreview = document.getElementById("filePreview");
+    const selectedFileName = document.getElementById("selectedFileName");
+    const fileSize = document.getElementById("fileSize");
+
+    fileInput.value = "";
+    selectedFileName.textContent = "";
+    fileSize.textContent = "";
+    filePreview.classList.add("d-none");
+  }
+
+  function formatFileSize(bytes) {
+    if (bytes === 0) return "0 Bytes";
+    const k = 1024;
+    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  }
+
+  function submitForm() {
+    const form = document.getElementById("messageForm");
+    if (form) {
+      form.submit();
+    }
+  }
+</script>
 {% endblock %}

@@ -6,14 +6,17 @@ from functools import wraps
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app, jsonify
 from werkzeug.utils import secure_filename
 from sqlalchemy import or_
-
+from complaints.complaint_utils import WORKSTATE_STATUS_MAP
 from models import (
     db, StaffUser, OwnerComplaint, TicketChat, EmployeePGRequest,
-    PlanningTask, StaffActivityLog, PGList, PGRooms, Beds
+    PlanningTask, StaffActivityLog, PGList, PGRooms, Beds, OwnerComplaintMessage
 )
 from forms import RoomForm
+from complaints.complaint_utils import is_chat_enabled
+
 
 employee_bp = Blueprint('employee', __name__, url_prefix='/company/employee')
+
 
 # -------------------- HELPERS --------------------
 
@@ -65,6 +68,17 @@ def log_staff_action(staff_id, staff_role, action, target_type=None, target_id=N
     except Exception as e:
         current_app.logger.error(f"Failed to create StaffActivityLog: {e}", exc_info=True)
         db.session.rollback()
+
+
+def ticket_response(ticket):
+    return {
+        "id": ticket.id,
+        "title": ticket.title,
+        "description": ticket.description,
+        "status": ticket.status,
+        "chat_enabled": ticket.status in ["ASSIGNED", "IN_PROGRESS"]
+    }
+
 
 # -------------------- AUTH --------------------
 
@@ -139,84 +153,287 @@ def employee_dashboard():
 @employee_login_required
 def employee_tickets():
     employee_id = session['staff_id']
+    
+    # Get tickets assigned to this employee
     tickets = OwnerComplaint.query.filter_by(
         assigned_employee_id=employee_id
     ).order_by(OwnerComplaint.created_at.desc()).all()
+    
+    # Get PG details for each ticket
+    tickets_with_pg = []
+    for ticket in tickets:
+        pg = PGList.query.get(ticket.pg_id) if ticket.pg_id else None
+        tickets_with_pg.append({
+            'ticket': ticket,
+            'pg': pg
+        })
 
-    return render_template('company/employee/tickets.html', tickets=tickets)
+    return render_template('company/employee/tickets.html', tickets=tickets_with_pg)
+
+@employee_bp.route('/assign_ticket', methods=['POST'])
+@employee_login_required
+def assign_ticket_to_self():
+    employee_id = session['staff_id']
+    ticket_id = request.form.get('ticket_id', type=int)
+    
+    if not ticket_id:
+        flash('Ticket ID is required', 'danger')
+        return redirect(url_for('employee.employee_helpdesk'))
+    
+    ticket = OwnerComplaint.query.get_or_404(ticket_id)
+    
+    # Check if ticket is already assigned
+    if ticket.assigned_employee_id:
+        flash('This ticket is already assigned to another employee', 'warning')
+        return redirect(url_for('employee.employee_helpdesk'))
+    
+    try:
+        # Assign ticket to current employee
+        ticket.assigned_employee_id = employee_id
+        ticket.work_state = 'ASSIGNED'
+        ticket.status = 'Accepted'
+        ticket.updated_at = datetime.utcnow()
+        
+        # Log the assignment
+        log_staff_action(
+            employee_id, 'EMPLOYEE',
+            'ASSIGN_TICKET_TO_SELF',
+            target_type='OWNER_COMPLAINT',
+            target_id=ticket.id,
+            details=f"Assigned ticket {ticket.tracking_id} to self"
+        )
+        
+        db.session.commit()
+        flash(f'Ticket {ticket.tracking_id} assigned to you successfully', 'success')
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Error assigning ticket: {e}", exc_info=True)
+        flash('Error assigning ticket', 'danger')
+    
+    return redirect(url_for('employee.employee_helpdesk'))
+
+
+# In employee/routes.py, update the employee_ticket_chat route:
 
 @employee_bp.route('/tickets/<int:ticket_id>', methods=['GET', 'POST'])
 @employee_login_required
 def employee_ticket_chat(ticket_id):
     ticket = OwnerComplaint.query.get_or_404(ticket_id)
     employee_id = session['staff_id']
-
+    
+    # Check if employee is assigned to this ticket
     if ticket.assigned_employee_id != employee_id:
         flash("You don't have access to this ticket.", "danger")
         return redirect(url_for('employee.employee_tickets'))
 
+    # Get PG details for the ticket
+    pg = PGList.query.get(ticket.pg_id) if ticket.pg_id else None
+    
     if request.method == 'POST':
         msg = (request.form.get('message') or '').strip()
+        
+        # Check if either message or file is provided
+        if not msg and 'attachment' not in request.files:
+            flash('Message or attachment is required', 'warning')
+            return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
+        
+        # Handle file attachment
+        attachment_path = None
+        attachment_name = None
+        attachment_type = None
+        
+        if 'attachment' in request.files:
+            file = request.files['attachment']
+            if file and file.filename:
+                # Save the file
+                try:
+                    # Create upload directory
+                    upload_dir = os.path.join(current_app.root_path, 'static', 'uploads', 'ticket_chat', str(ticket_id))
+                    os.makedirs(upload_dir, exist_ok=True)
+                    
+                    # Generate safe filename
+                    timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S')
+                    safe_filename = secure_filename(f"{timestamp}_{file.filename}")
+                    file_path = os.path.join(upload_dir, safe_filename)
+                    
+                    # Save file
+                    file.save(file_path)
+                    
+                    # Get relative path for database
+                    rel_path = os.path.relpath(file_path, 
+                                             start=os.path.join(current_app.root_path, 'static'))
+                    attachment_path = rel_path.replace("\\", "/")
+                    attachment_name = file.filename
+                    attachment_type = file.content_type
+                    
+                except Exception as e:
+                    current_app.logger.error(f"Error saving attachment: {e}", exc_info=True)
+                    flash('Error saving attachment', 'danger')
+        
+        # Create chat message
+        chat = TicketChat(
+            complaint_id=ticket.id,
+            sender_role="EMPLOYEE",
+            sender_id=employee_id,
+            message=msg or f"[File attached: {attachment_name}]",
+            attachment_path=attachment_path,
+            attachment_name=attachment_name,
+            attachment_type=attachment_type
+        )
+        
+        db.session.add(chat)
+        
+        # Update ticket info
+        ticket.last_actor = 'EMPLOYEE'
         if msg:
-            chat = TicketChat(
-                complaint_id=ticket.id,
-                sender_role='EMPLOYEE',
-                sender_id=employee_id,
-                message=msg
-            )
-            db.session.add(chat)
-
-            ticket.last_actor = 'EMPLOYEE'
             ticket.last_message_snippet = msg[:200]
-            ticket.updated_at = datetime.utcnow()
+        elif attachment_name:
+            ticket.last_message_snippet = f"File: {attachment_name}"[:200]
+        ticket.updated_at = datetime.utcnow()
+        
+        if ticket.work_state in ('ASSIGNED', 'CREATED'):
+            ticket.work_state = 'IN_PROGRESS'
+        
+        if ticket.status == 'Created':
+            ticket.status = 'In-Progress'
 
-            if ticket.work_state in ('ASSIGNED','CREATED'):
-                ticket.work_state = 'IN_PROGRESS'
+        try:
+            db.session.commit()
+            
+            # Log the action
+            action_details = msg[:400] if msg else f"File: {attachment_name}"
+            log_staff_action(
+                employee_id, 'EMPLOYEE', 
+                'SEND_TICKET_MESSAGE', 
+                target_type='OWNER_COMPLAINT', 
+                target_id=ticket.id, 
+                details=action_details
+            )
+            
+            flash('Message sent', 'success')
+            return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.error(f"Error saving ticket chat: {e}", exc_info=True)
+            flash('Error sending message', 'danger')
+    
+    # Fetch all chat messages
+    ticket_chats = TicketChat.query.filter_by(complaint_id=ticket.id).order_by(TicketChat.created_at.asc()).all()
+    
+    # Get owner messages too
+    owner_messages = OwnerComplaintMessage.query.filter_by(
+        complaint_id=ticket.id
+    ).order_by(OwnerComplaintMessage.created_at.asc()).all()
+    
+    # Combine and sort all messages
+    all_messages = []
+    
+    # Add owner messages
+    for msg in owner_messages:
+        all_messages.append({
+            'id': msg.id,
+            'sender_type': 'owner',
+            'sender_role': 'OWNER',
+            'message': msg.message,
+            'created_at': msg.created_at,
+            'attachment_path': msg.attachment_path,
+            'attachment_name': msg.attachment_name,
+            'is_owner': True
+        })
+    
+    # Add employee messages (from TicketChat)
+    for chat in ticket_chats:
+        sender_type = 'employee' if chat.sender_role == 'EMPLOYEE' else chat.sender_role.lower()
+        all_messages.append({
+            'id': chat.id,
+            'sender_type': sender_type,
+            'sender_role': chat.sender_role,
+            'message': chat.message,
+            'created_at': chat.created_at,
+            'attachment_path': chat.attachment_path,
+            'attachment_name': chat.attachment_name,
+            'is_owner': False
+        })
+    
+    # Sort by creation time
+    all_messages.sort(key=lambda x: x['created_at'])
+    
+    return render_template(
+        'company/employee/ticket_chat.html', 
+        ticket=ticket, 
+        chats=all_messages,
+        pg=pg
+    )
 
-            try:
-                db.session.commit()
-                log_staff_action(employee_id, 'EMPLOYEE', 'SEND_TICKET_MESSAGE', target_type='OWNER_COMPLAINT', target_id=ticket.id, details=msg[:400])
-                flash('Message sent', 'success')
-            except Exception as e:
-                db.session.rollback()
-                current_app.logger.error(f"Error saving ticket chat: {e}", exc_info=True)
-                flash('Error sending message', 'danger')
-        else:
-            flash('Message cannot be empty', 'warning')
+@employee_bp.route("/tickets/<int:ticket_id>/update", methods=["POST"])
+def update_ticket_state(ticket_id):
+    complaint = Complaint.query.get_or_404(ticket_id)
 
-    chats = TicketChat.query.filter_by(complaint_id=ticket.id).order_by(TicketChat.created_at.asc()).all()
-    return render_template('company/employee/ticket_chat.html', ticket=ticket, chats=chats)
+    # ✅ Get value from form
+    new_state = request.form.get("work_state")
+
+    if not new_state:
+        flash("Invalid work state", "danger")
+        return redirect(request.referrer)
+
+    from company_side.common.complaint_utils import WORKSTATE_STATUS_MAP
+    from datetime import datetime
+
+    # ✅ APPLY FIX-1 HERE
+    complaint.work_state = new_state
+
+    if new_state in WORKSTATE_STATUS_MAP:
+        complaint.status = WORKSTATE_STATUS_MAP[new_state]
+
+    complaint.last_updated_at = datetime.utcnow()
+    db.session.commit()
+
+    flash("Work state updated successfully", "success")
+    return redirect(request.referrer)
 
 
 @employee_bp.route('/tickets/update_state', methods=['POST'])
 @employee_login_required
 def employee_update_ticket_state():
     ticket_id = request.form.get('ticket_id', type=int)
-    new_state = (request.form.get('state') or '').strip().upper()
-    allowed = {'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'SUBMITTED'}
+    new_state = (request.form.get('state') or '').upper()
+
+    allowed_states = {'IN_PROGRESS', 'RESOLVED', 'CLOSED'}
 
     ticket = OwnerComplaint.query.get_or_404(ticket_id)
     employee_id = session['staff_id']
 
+    # 🔐 Permission: only assigned employee
     if ticket.assigned_employee_id != employee_id:
-        flash('Not allowed to update this ticket', 'danger')
+        flash('You are not allowed to update this ticket.', 'danger')
         return redirect(url_for('employee.employee_tickets'))
 
-    if new_state not in allowed:
-        flash('Invalid state', 'danger')
+    if new_state not in allowed_states:
+        flash('Invalid state.', 'danger')
         return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
 
-    ticket.work_state = new_state
-    ticket.updated_at = datetime.utcnow()
-    try:
-        db.session.commit()
-        log_staff_action(employee_id, 'EMPLOYEE', 'UPDATE_TICKET_STATE', target_type='OWNER_COMPLAINT', target_id=ticket.id, details=new_state)
-        flash('Ticket state updated', 'success')
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.error(f"Error updating ticket state: {e}", exc_info=True)
-        flash('Error updating state', 'danger')
+    # 🔁 State transition rules
+    if new_state == 'IN_PROGRESS' and ticket.work_state not in ('ASSIGNED', 'CREATED'):
+        flash('Ticket cannot be moved to In Progress.', 'danger')
+        return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
 
+    if new_state == 'RESOLVED' and ticket.work_state != 'IN_PROGRESS':
+        flash('Ticket must be In Progress before resolving.', 'danger')
+        return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
+
+    if new_state == 'CLOSED' and ticket.work_state != 'RESOLVED':
+        flash('Ticket must be Resolved before closing.', 'danger')
+        return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
+
+    # ✅ Apply update
+    ticket.work_state = new_state
+    ticket.status = 'Closed' if new_state == 'CLOSED' else ticket.status
+    ticket.updated_at = datetime.utcnow()
+
+    db.session.commit()
+
+    flash(f'Ticket moved to {new_state.replace("_", " ")}.', 'success')
     return redirect(url_for('employee.employee_ticket_chat', ticket_id=ticket_id))
 
 
@@ -514,12 +731,27 @@ def employee_pg_request_details(req_id):
 def employee_helpdesk():
     employee_id = session['staff_id']
 
+    # Get tickets assigned to this employee OR unassigned tickets
     tickets = OwnerComplaint.query.filter(
         (OwnerComplaint.assigned_employee_id == employee_id) |
         (OwnerComplaint.assigned_employee_id == None)
     ).order_by(OwnerComplaint.created_at.desc()).all()
+    
+    # Get PG details for each ticket
+    tickets_with_pg = []
+    for ticket in tickets:
+        pg = PGList.query.get(ticket.pg_id) if ticket.pg_id else None
+        assigned_employee = None
+        if ticket.assigned_employee_id:
+            assigned_employee = StaffUser.query.get(ticket.assigned_employee_id)
+        
+        tickets_with_pg.append({
+            'ticket': ticket,
+            'pg': pg,
+            'assigned_employee': assigned_employee
+        })
 
-    return render_template('company/employee/helpdesk.html', tickets=tickets)
+    return render_template('company/employee/helpdesk.html', tickets=tickets_with_pg)
 
 
 # -------------------- NOTIFICATIONS (simple polling) --------------------

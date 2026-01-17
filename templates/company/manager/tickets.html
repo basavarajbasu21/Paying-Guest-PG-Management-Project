@@ -36,6 +36,7 @@
             </td>
             <td>
                 <form method="POST" action="{{ url_for('manager.manager_assign_ticket') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                     <input type="hidden" name="complaint_id" value="{{ t.id }}">
                     <select name="employee_id" class="form-select form-select-sm mb-1">
                         {% for e in employees %}
@@ -49,6 +50,7 @@
             </td>
             <td>
                 <form method="POST" action="{{ url_for('manager.manager_ticket_decision') }}" class="d-flex flex-column gap-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                     <input type="hidden" name="complaint_id" value="{{ t.id }}">
                     <button name="decision" value="APPROVE" class="btn btn-sm btn-success mb-1">Approve</button>
                     <button name="decision" value="REJECT" class="btn btn-sm btn-danger">Reject</button>

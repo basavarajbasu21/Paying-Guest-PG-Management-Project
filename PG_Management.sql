@@ -443,6 +443,8 @@ CREATE TABLE ticket_chat (
     created_at DATETIME DEFAULT(GETDATE()),
     FOREIGN KEY(complaint_id) REFERENCES owner_complaints(id)
 );
+INSERT INTO ticket_chat (sender_role)
+VALUES ('OWNER', 'MANAGER', 'EMPLOYEE');
 
 CREATE TABLE employee_pg_requests (
     id INT IDENTITY(1,1) PRIMARY KEY,
@@ -460,9 +462,7 @@ CREATE TABLE employee_pg_requests (
 ALTER TABLE employee_pg_requests
 ADD pg_data_json NVARCHAR(MAX);
 
-SELECT * FROM staff_requests;
-SELECT * FROM staff_users WHERE role = 'EMPLOYEE';
-SELECT * FROM employee_assignments;
+
 
 INSERT INTO employee_assignments (manager_id, employee_id)
 SELECT
@@ -490,6 +490,15 @@ JOIN staff_users e ON e.id = ea.employee_id;
 ALTER TABLE employee_assignments
 ADD CONSTRAINT UQ_manager_employee UNIQUE (manager_id, employee_id);
 
+UPDATE ticket_chat
+SET message = 'Hello, I need help with my complaint.'
+WHERE complaint_id = 2
+  AND sender_role = 'EMPLOYEE';
+
+SELECT * 
+FROM ticket_chat WHERE complaint_id = 2
+ORDER BY created_at DESC;
 
 
 
+WHERE id = 2;

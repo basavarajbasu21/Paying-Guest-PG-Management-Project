@@ -277,47 +277,138 @@
         </div>
       </div>
 
-      <!-- Conversation Section -->
-      <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h6 class="mb-0"><i class="bi bi-chat-left-text me-2"></i>Conversation</h6>
-          <span class="badge bg-primary">{{ selected_complaint.messages|length if selected_complaint.messages else 0 }} messages</span>
+<!-- In owner_complaints.html, replace the entire conversation card (starting around line 186) -->
+
+<!-- Conversation Section -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-chat-left-text me-2"></i>Conversation</h6>
+        <span class="badge bg-primary">{{ messages|length if messages else 0 }} messages</span>
+    </div>
+    
+    {% if is_chat_enabled(selected_complaint) %}
+    <div class="card-body p-0">
+        <!-- Messages Display -->
+        <div class="conversation-container p-3" style="height: 400px; overflow-y: auto;">
+            {% if messages %}
+                {% for msg in messages %}
+                <div class="mb-3 {% if msg.sender_type == 'owner' %}text-end{% endif %}">
+                    <div class="d-flex align-items-start {% if msg.sender_type == 'owner' %}justify-content-end{% endif %}">
+                        {% if msg.sender_type != 'owner' %}
+                        <div class="me-2">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div>
+                            <div class="message-bubble {% if msg.sender_type == 'owner' %}bg-primary text-white{% else %}bg-light{% endif %} p-3 rounded">
+                                <div class="message-content">
+                                    {{ msg.message|nl2br }}
+                                    {% if msg.attachment_path %}
+                                    <div class="mt-2">
+                                        <a href="{{ url_for('static', filename=msg.attachment_path) }}" target="_blank" 
+                                           class="small {% if msg.sender_type == 'owner' %}text-white{% else %}text-primary{% endif %}">
+                                            <i class="bi bi-paperclip me-1"></i>
+                                            {% if msg.attachment_name %}
+                                                {{ msg.attachment_name|truncate(30) }}
+                                            {% else %}
+                                                Attachment
+                                            {% endif %}
+                                        </a>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <small class="text-muted mt-1 d-block">
+                                {{ msg.created_at.strftime('%d %b %Y, %H:%M') if msg.created_at }}
+                                {% if msg.sender_type == 'owner' %}
+                                <span class="badge bg-success ms-1">You</span>
+                                {% elif msg.sender_type == 'employee' %}
+                                <span class="badge bg-primary ms-1">Support Agent</span>
+                                {% else %}
+                                <span class="badge bg-secondary ms-1">{{ msg.sender_role|title }}</span>
+                                {% endif %}
+                            </small>
+                        </div>
+                        
+                        {% if msg.sender_type == 'owner' %}
+                        <div class="ms-2">
+                            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-chat-dots display-5 mb-3"></i>
+                <p class="mb-0">No messages yet. Start the conversation.</p>
+                <small class="text-muted">Send a message to get support</small>
+            </div>
+            {% endif %}
         </div>
         
-        {% if selected_complaint.status in ['In-Progress', 'Resolved', 'Closed'] %}
-        <!-- Conversation (Visible only for allowed statuses) -->
-        <div class="card-body p-0">
-          <div class="conversation-container" style="height: 300px; overflow-y: auto;">
-            <!-- Messages will be loaded here -->
-            <div class="p-3 text-center text-muted">
-              <i class="bi bi-chat-dots display-6 mb-2"></i>
-              <p class="mb-0">No messages yet. Start the conversation.</p>
-            </div>
-          </div>
-          
-          <!-- Message Input -->
-          <div class="card-footer">
-            <div class="input-group">
-              <input type="text" class="form-control" placeholder="Type your message...">
-              <button class="btn btn-primary" type="button">
-                <i class="bi bi-send"></i>
-              </button>
-            </div>
-          </div>
+        <!-- Message Input Form -->
+        <div class="card-footer">
+            <form method="POST" 
+                  action="{{ url_for('helpdesk.owner_complaint_reply', owner_mobile=owner_mobile, complaint_id=selected_complaint.id) }}"
+                  enctype="multipart/form-data"
+                  id="messageForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="input-group">
+                    <textarea name="message" 
+                              class="form-control" 
+                              rows="2" 
+                              placeholder="Type your message..." 
+                              required
+                              id="messageInput"></textarea>
+                    <div class="input-group-append d-flex flex-column">
+                        <button type="submit" class="btn btn-primary h-100">
+                            <i class="bi bi-send"></i>
+                        </button>
+                        <label class="btn btn-light btn-sm mt-1" title="Attach file">
+                            <i class="bi bi-paperclip"></i>
+                            <input type="file" 
+                                   name="message_attachment" 
+                                   class="d-none" 
+                                   id="fileInput"
+                                   accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt">
+                            <span id="fileName" class="d-none"></span>
+                        </label>
+                    </div>
+                </div>
+                <div id="filePreview" class="mt-2 d-none">
+                    <small class="text-muted">Selected file: <span id="selectedFileName"></span></small>
+                    <button type="button" class="btn btn-sm btn-link text-danger" onclick="clearFile()">
+                        <i class="bi bi-x-circle"></i> Remove
+                    </button>
+                </div>
+                <small class="text-muted">Press Enter to send, Shift+Enter for new line</small>
+            </form>
         </div>
-        {% else %}
-        <!-- Chat disabled message -->
-        <div class="card-body">
-          <div class="text-center py-4">
-            <i class="bi bi-chat-dots display-4 text-muted mb-3"></i>
-            <h6 class="text-muted">Conversation Locked</h6>
-            <p class="small text-muted mb-0">
-              Conversation will be enabled once customer care begins working on this ticket.
-            </p>
-          </div>
-        </div>
-        {% endif %}
-      </div>
+    </div>
+    {% else %}
+    <!-- Chat disabled message -->
+    <div class="card-body text-center py-5">
+        <i class="bi bi-clock-history display-4 text-muted mb-3"></i>
+        <h6 class="text-muted mb-2">Conversation Not Enabled</h6>
+        <p class="text-muted small mb-0">
+            {% if selected_complaint.status == 'Closed' %}
+                This ticket is closed. No new messages can be sent.
+            {% elif selected_complaint.closed_by_owner %}
+                You have closed this ticket. No new messages can be sent.
+            {% else %}
+                Conversation will be enabled once the support team starts working on your ticket.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</div>
+    
 
       {% else %}
       <!-- Empty State with Welcome -->
@@ -604,6 +695,53 @@
       });
     }
   });
+
+document.addEventListener("DOMContentLoaded"), function() {
+    // Auto-scroll to bottom of chat
+    const chatContainer = document.querySelector('.conversation-container');
+    if (chatContainer) {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    
+    // Enter to send, Shift+Enter for new line
+    const messageInput = document.getElementById('messageInput');
+    if (messageInput) {
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (this.value.trim() !== '') {
+                    this.closest('form').submit();
+                }
+            }
+        });
+    }
+    
+    // File input handling
+    const fileInput = document.getElementById('fileInput');
+    const filePreview = document.getElementById('filePreview');
+    const selectedFileName = document.getElementById('selectedFileName');
+    
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                const file = this.files[0];
+                selectedFileName.textContent = file.name;
+                filePreview.classList.remove('d-none');
+            }
+        });
+    }
+    
+   
+
+function clearFile() {
+    const fileInput = document.getElementById('fileInput');
+    const filePreview = document.getElementById('filePreview');
+    const selectedFileName = document.getElementById('selectedFileName');
+    
+    fileInput.value = '';
+    selectedFileName.textContent = '';
+    filePreview.classList.add('d-none');
+}
 </script>
 
 <style>
@@ -683,5 +821,40 @@
   .bg-dark-subtle {
     background-color: rgba(33, 37, 41, 0.1) !important;
   }
-</style>
-{% endblock %}
+
+  .message-bubble {
+    max-width: 80%;
+    word-wrap: break-word;
+    position: relative;
+}
+
+.message-bubble.bg-primary {
+    border-top-right-radius: 0 !important;
+}
+
+.message-bubble.bg-light {
+    border-top-left-radius: 0 !important;
+}
+
+.conversation-container {
+    background-color: #f8f9fa;
+}
+
+/* Scrollbar styling */
+.conversation-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.conversation-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.conversation-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 3px;
+}
+
+.conversation-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+</style>{% endblock %}

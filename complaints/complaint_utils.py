@@ -53,3 +53,27 @@ def generate_owner_complaint_tracking_id(pg_id):
             pass
 
     return f"{prefix}-{seq:04d}"
+
+# complaint_utils.py
+
+WORKSTATE_STATUS_MAP = {
+    "ASSIGNED": "Accepted",
+    "IN_PROGRESS": "In-Progress",
+    "RESOLVED": "Resolved",
+    "REJECTED": "Closed"
+}
+
+def is_chat_enabled(complaint):
+    """
+    Chat enabled logic:
+    - For employee tickets → uses work_state
+    - For owner complaints → uses status
+    """
+
+    # OwnerComplaint flow (PG Owner)
+    if hasattr(complaint, "status"):
+        return complaint.status in ("In-Progress", "Accepted")
+
+    # Employee Ticket flow
+    return getattr(complaint, "work_state", None) in ("ASSIGNED", "IN_PROGRESS")
+
