@@ -1,114 +1,641 @@
-{% extends 'company/manager/base.html' %}
-{% block title %}Planning{% endblock %}
-
-{% block content %}
-
-<h2 class="mb-4">🗓 Planning – Tasks for Employees</h2>
-
-<div class="card shadow mb-4">
-    <div class="card-header bg-primary text-white">
-        <strong>Create Task</strong>
+{% extends 'company/manager/base.html' %} {% block title %}Task
+Planning{%endblock %} {% block page_title %}Task Planning & Management{%endblock
+%} {% block content %}
+<div class="planning-container">
+  <!-- Create Task Card -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-gradient-primary text-white border-0 py-3">
+      <div class="d-flex align-items-center">
+        <i class="fas fa-plus-circle me-3 fa-lg"></i>
+        <div>
+          <h5 class="mb-0">Create New Task</h5>
+          <p class="mb-0 small opacity-75">
+            Assign tasks to your employees for better workflow management
+          </p>
+        </div>
+      </div>
     </div>
     <div class="card-body">
-        <form method="POST">
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Title</label>
-                    <input type="text" name="title" class="form-control" required>
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Assign To</label>
-                    <select name="assignee_id" class="form-select">
-                        <option value="">-- Unassigned (general) --</option>
-                        {% for e in employees %}
-                            <option value="{{ e.id }}">{{ e.full_name }} ({{ e.id }})</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
+      <form method="POST" id="createTaskForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label class="form-label">Due Date</label>
-                    <input type="date" name="due_date" class="form-control">
-                </div>
-                <div class="col-md-8 mb-3">
-                    <label class="form-label">Description</label>
-                    <textarea name="description" class="form-control" rows="3"></textarea>
-                </div>
-            </div>
+        <div class="row">
+          <div class="col-lg-6 mb-3">
+            <label class="form-label fw-semibold"
+              >Task Title <span class="text-danger">*</span></label
+            >
+            <input
+              type="text"
+              name="title"
+              class="form-control form-control-lg"
+              required
+              placeholder="Enter task title"
+              maxlength="200"
+            />
+            <div class="form-text">Keep it clear and concise</div>
+          </div>
+          <div class="col-lg-6 mb-3">
+            <label class="form-label fw-semibold">Assign To Employee</label>
+            <select name="assignee_id" class="form-select form-select-lg">
+              <option value>-- Unassigned (General Task) --</option>
+              {% for e in employees %}
+              <option value="{{ e.id }}">
+                {{ e.full_name }} (ID: {{ e.id }})
+              </option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Leave unassigned for team-wide tasks</div>
+          </div>
+        </div>
 
-            <button class="btn btn-success">Create Task</button>
-        </form>
+        <div class="row">
+          <div class="col-lg-4 mb-3">
+            <label class="form-label fw-semibold">Due Date</label>
+            <div class="input-group">
+              <span class="input-group-text"
+                ><i class="fas fa-calendar-alt"></i
+              ></span>
+              <input
+                type="date"
+                name="due_date"
+                class="form-control form-control-lg"
+                min="{{ today }}"
+                id="dueDateInput"
+              />
+            </div>
+            <div class="form-text">Optional deadline for the task</div>
+          </div>
+          <div class="col-lg-8 mb-3">
+            <label class="form-label fw-semibold">Task Description</label>
+            <textarea
+              name="description"
+              class="form-control form-control-lg"
+              rows="3"
+              placeholder="Describe the task details, requirements, and any specific instructions..."
+            ></textarea>
+            <div class="form-text">
+              Provide clear instructions for better execution
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+          <button type="submit" class="btn btn-lg btn-success px-4">
+            <i class="fas fa-plus me-2"></i>Create Task
+          </button>
+        </div>
+      </form>
     </div>
-</div>
+  </div>
 
-<div class="card shadow">
-    <div class="card-header bg-light">
-        <strong>Your Tasks</strong>
+  <!-- Task Statistics -->
+  <div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Total Tasks</h6>
+            <h3 class="mb-0">{{ tasks|length }}</h3>
+          </div>
+          <div class="icon-circle bg-primary">
+            <i class="fas fa-tasks text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Pending</h6>
+            <h3 class="mb-0">
+              {% set pending_count = [] %} {% for t in tasks %} {% if t.status
+              == 'PENDING' %} {% set _ = pending_count.append(1) %} {% endif %}
+              {% endfor %} {{ pending_count|length }}
+            </h3>
+          </div>
+          <div class="icon-circle bg-secondary">
+            <i class="fas fa-clock text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">In Progress</h6>
+            <h3 class="mb-0">
+              {% set in_progress_count = [] %} {% for t in tasks %} {% if
+              t.status == 'IN_PROGRESS' %} {% set _ =
+              in_progress_count.append(1) %} {% endif %} {% endfor %} {{
+              in_progress_count|length }}
+            </h3>
+          </div>
+          <div class="icon-circle bg-info">
+            <i class="fas fa-spinner text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Completed</h6>
+            <h3 class="mb-0">
+              {% set done_count = [] %} {% for t in tasks %} {% if t.status ==
+              'DONE' %} {% set _ = done_count.append(1) %} {% endif %} {% endfor
+              %} {{ done_count|length }}
+            </h3>
+          </div>
+          <div class="icon-circle bg-success">
+            <i class="fas fa-check-circle text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tasks List Card -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header bg-white border-0 py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0">
+            <i class="fas fa-list-check text-primary me-2"></i>Your Tasks
+          </h5>
+          <p class="text-muted small mb-0">
+            Manage and track all assigned tasks
+          </p>
+        </div>
+        <div class="dropdown">
+          <button
+            class="btn btn-outline-primary dropdown-toggle"
+            type="button"
+            data-bs-toggle="dropdown"
+          >
+            <i class="fas fa-filter me-1"></i> Filter Tasks
+          </button>
+          <ul class="dropdown-menu">
+            <li>
+              <a class="dropdown-item" href="#" onclick="filterTasks('all')"
+                >All Tasks</a
+              >
+            </li>
+            <li>
+              <a class="dropdown-item" href="#" onclick="filterTasks('pending')"
+                >Pending</a
+              >
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="#"
+                onclick="filterTasks('in_progress')"
+                >In Progress</a
+              >
+            </li>
+            <li>
+              <a class="dropdown-item" href="#" onclick="filterTasks('done')"
+                >Completed</a
+              >
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="#"
+                onclick="filterTasks('cancelled')"
+                >Cancelled</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
     </div>
     <div class="card-body">
-        {% if tasks %}
-            <table class="table table-bordered table-striped">
-                <thead class="table-dark">
-                    <tr>
-                        <th>ID</th>
-                        <th>Title</th>
-                        <th>Assignee</th>
-                        <th>Status</th>
-                        <th>Due Date</th>
-                        <th>Created</th>
-                        <th>Description</th>
-                        <th>Update</th>
-                    </tr>
-                </thead>
-                <tbody>
-                {% for t in tasks %}
-                    <tr>
-                        <td>{{ t.id }}</td>
-                        <td>{{ t.title }}</td>
-                        <td>
-                            {% if t.assignee %}
-                                {{ t.assignee.full_name }} ({{ t.assignee.role }})
-                            {% else %}
-                                <span class="text-muted">Unassigned</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if t.status == 'PENDING' %}
-                                <span class="badge bg-secondary">PENDING</span>
-                            {% elif t.status == 'IN_PROGRESS' %}
-                                <span class="badge bg-info text-dark">IN PROGRESS</span>
-                            {% elif t.status == 'DONE' %}
-                                <span class="badge bg-success">DONE</span>
-                            {% elif t.status == 'CANCELLED' %}
-                                <span class="badge bg-danger">CANCELLED</span>
-                            {% else %}
-                                <span class="badge bg-light text-dark">{{ t.status }}</span>
-                            {% endif %}
-                        </td>
-                        <td>{{ t.due_date if t.due_date else '-' }}</td>
-                        <td>{{ t.created_at }}</td>
-                        <td style="max-width: 250px; white-space: pre-wrap;">{{ t.description }}</td>
-                        <td>
-                            <form method="POST" action="{{ url_for('manager.manager_update_task', task_id=t.id) }}">
-                                <select name="status" class="form-select form-select-sm mb-1">
-                                    <option value="PENDING" {{ 'selected' if t.status == 'PENDING' else '' }}>PENDING</option>
-                                    <option value="IN_PROGRESS" {{ 'selected' if t.status == 'IN_PROGRESS' else '' }}>IN PROGRESS</option>
-                                    <option value="DONE" {{ 'selected' if t.status == 'DONE' else '' }}>DONE</option>
-                                    <option value="CANCELLED" {{ 'selected' if t.status == 'CANCELLED' else '' }}>CANCELLED</option>
-                                </select>
-                                <button class="btn btn-sm btn-primary w-100">Update</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        {% else %}
-            <p class="text-muted mb-0">No tasks yet.</p>
-        {% endif %}
+      {% if tasks %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle" id="tasksTable">
+          <thead class="table-light">
+            <tr>
+              <th>Task ID</th>
+              <th>Task Details</th>
+              <th>Assigned To</th>
+              <th>Timeline</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tasks %}
+            <tr class="task-row" data-status="{{ t.status|lower }}">
+              <td>
+                <span class="badge bg-secondary rounded-pill">#{{ t.id }}</span>
+              </td>
+              <td>
+                <div class="task-details">
+                  <div class="fw-semibold mb-1">{{ t.title }}</div>
+                  {% if t.description %}
+                  <p class="small text-muted mb-2 task-description">
+                    {{ t.description|truncate(100) }}
+                  </p>
+                  {% endif %}
+                  <div class="small text-muted">
+                    <i class="fas fa-calendar-plus me-1"></i>
+                    Created: {{ t.created_at.strftime('%d %b %Y') if
+                    t.created_at else 'N/A' }}
+                  </div>
+                </div>
+              </td>
+              <td>
+                {% if t.assignee %}
+                <div class="d-flex align-items-center">
+                  <div class="avatar-sm me-2">
+                    {% if t.assignee.profile_image_path %}
+                    <img
+                      src="{{ url_for('static', filename=t.assignee.profile_image_path) }}"
+                      class="rounded-circle"
+                      width="30"
+                      height="30"
+                      alt="{{ t.assignee.full_name }}"
+                    />
+                    {% else %}
+                    <div
+                      class="avatar-placeholder-sm rounded-circle bg-info text-white d-flex align-items-center justify-content-center"
+                      style="width: 30px; height: 30px; font-size: 0.8rem"
+                    >
+                      {{ t.assignee.full_name[0:2]|upper }}
+                    </div>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <div class="small fw-semibold">
+                      {{ t.assignee.full_name }}
+                    </div>
+                    <small class="text-muted">ID: {{ t.assignee.id }}</small>
+                  </div>
+                </div>
+                {% else %}
+                <span class="badge bg-light text-dark">
+                  <i class="fas fa-users me-1"></i> Unassigned
+                </span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="timeline-info">
+                  {% if t.due_date %}
+                  <div class="mb-1">
+                    <i class="fas fa-calendar-day me-1 text-warning"></i>
+                    <span class="small fw-semibold"
+                      >Due: {{ t.due_date.strftime('%d %b %Y') if t.due_date
+                      else t.due_date }}</span
+                    >
+                  </div>
+                  {% if t.due_date and t.due_date < today %}
+                  <span class="badge bg-danger rounded-pill">
+                    <i class="fas fa-exclamation-triangle me-1"></i> Overdue
+                  </span>
+                  {% elif t.due_date and (t.due_date - today).days <= 3 %}
+                  <span class="badge bg-warning rounded-pill">
+                    <i class="fas fa-clock me-1"></i> Due Soon
+                  </span>
+                  {% endif %} {% else %}
+                  <span class="text-muted small">No due date</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                {% if t.status == 'PENDING' %}
+                <span class="badge bg-secondary rounded-pill">
+                  <i class="fas fa-clock me-1"></i> PENDING
+                </span>
+                {% elif t.status == 'IN_PROGRESS' %}
+                <span class="badge bg-info rounded-pill">
+                  <i class="fas fa-spinner me-1"></i> IN PROGRESS
+                </span>
+                {% elif t.status == 'DONE' %}
+                <span class="badge bg-success rounded-pill">
+                  <i class="fas fa-check me-1"></i> COMPLETED
+                </span>
+                {% elif t.status == 'CANCELLED' %}
+                <span class="badge bg-danger rounded-pill">
+                  <i class="fas fa-times me-1"></i> CANCELLED
+                </span>
+                {% else %}
+                <span class="badge bg-light text-dark rounded-pill"
+                  >{{ t.status }}</span
+                >
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex flex-column gap-2" style="min-width: 150px">
+                  <form
+                    method="POST"
+                    action="{{ url_for('manager.manager_update_task', task_id=t.id) }}"
+                    class="status-update-form"
+                  >
+                    <input
+                      type="hidden"
+                      name="csrf_token"
+                      value="{{ csrf_token() }}"
+                    />
+                    <select
+  name="status"
+  class="form-select form-select-sm"
+  onchange="this.form.submit()"
+>
+  {% set s = t.status %}
+  <option value="PENDING" {{ 'selected' if s == 'PENDING' else '' }}>PENDING</option>
+  <option value="IN_PROGRESS" {{ 'selected' if s == 'IN_PROGRESS' else '' }}>IN PROGRESS</option>
+  <option value="DONE" {{ 'selected' if s == 'DONE' else '' }}>COMPLETED</option>
+  <option value="CANCELLED" {{ 'selected' if s == 'CANCELLED' else '' }}>CANCELLED</option>
+</select>
+
+                  </form>
+                  <button
+                    class="btn btn-sm btn-outline-primary w-100"
+                    onclick="viewTaskDetails({{ t.id }})"
+                  >
+                    <i class="fas fa-eye me-1"></i> View Details
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Status Summary -->
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="text-muted small">
+          <i class="fas fa-info-circle me-1"></i>
+          Showing {{ tasks|length }} tasks
+        </div>
+        <div class="small">
+          {% set pending_count = [] %} {% set in_progress_count = [] %} {% set
+          done_count = [] %} {% set cancelled_count = [] %} {% for t in tasks %}
+          {% if t.status == 'PENDING' %}{% set _ = pending_count.append(1) %}{%
+          endif %} {% if t.status == 'IN_PROGRESS' %}{% set _ =
+          in_progress_count.append(1) %}{% endif %} {% if t.status == 'DONE'
+          %}{% set _ = done_count.append(1) %}{% endif %} {% if t.status ==
+          'CANCELLED' %}{% set _ = cancelled_count.append(1) %}{% endif %} {%
+          endfor %}
+          <span class="badge bg-secondary me-2"
+            >Pending: {{ pending_count|length }}</span
+          >
+          <span class="badge bg-info me-2"
+            >In Progress: {{ in_progress_count|length }}</span
+          >
+          <span class="badge bg-success me-2"
+            >Completed: {{ done_count|length }}</span
+          >
+          <span class="badge bg-danger"
+            >Cancelled: {{ cancelled_count|length }}</span
+          >
+        </div>
+      </div>
+      {% else %}
+      <div class="text-center py-5">
+        <div class="mb-3">
+          <i class="fas fa-clipboard-list fa-3x text-muted"></i>
+        </div>
+        <h5 class="text-muted">No tasks created yet</h5>
+        <p class="text-muted mb-4">
+          Start by creating your first task using the form above
+        </p>
+        <div class="d-inline-block border rounded p-3 bg-light">
+          <small class="text-muted">
+            <i class="fas fa-lightbulb me-1"></i>
+            Tip: Assign tasks to specific employees or create general team tasks
+          </small>
+        </div>
+      </div>
+      {% endif %}
     </div>
+  </div>
 </div>
 
+<style>
+  .planning-container {
+    padding-bottom: 20px;
+  }
+
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+  }
+
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid #eef2f7;
+    height: 100%;
+    transition: all 0.3s ease;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  }
+
+  .icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+
+  .task-details {
+    max-width: 300px;
+  }
+
+  .task-description {
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .avatar-sm {
+    width: 30px;
+    height: 30px;
+  }
+
+  .avatar-placeholder-sm {
+    width: 30px;
+    height: 30px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .timeline-info {
+    min-width: 120px;
+  }
+
+  .task-row:hover {
+    background-color: #f8fafc;
+    cursor: pointer;
+  }
+
+  .status-update-form .form-select {
+    min-width: 140px;
+  }
+
+  .form-control-lg {
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    padding: 12px 16px;
+  }
+
+  .form-control-lg:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .btn-outline-primary {
+    border-radius: 6px;
+  }
+
+  @media (max-width: 768px) {
+    .stat-card {
+      padding: 15px;
+    }
+
+    .icon-circle {
+      width: 40px;
+      height: 40px;
+      font-size: 1.1rem;
+    }
+
+    .form-control-lg {
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .btn-lg {
+      padding: 10px 20px;
+      font-size: 0.9rem;
+    }
+
+    .card-body {
+      padding: 1rem;
+    }
+
+    .table-responsive {
+      font-size: 0.9rem;
+    }
+  }
+</style>
+
+<script>
+  // Set today's date as min for due date input
+  document.addEventListener("DOMContentLoaded", function () {
+    const today = new Date().toISOString().split("T")[0];
+    const dueDateInput = document.getElementById("dueDateInput");
+    if (dueDateInput && !dueDateInput.value) {
+      dueDateInput.min = today;
+    }
+  });
+
+  function filterTasks(filterType) {
+    const rows = document.querySelectorAll("#tasksTable .task-row");
+    const filterText = document.querySelector(".dropdown-toggle");
+
+    rows.forEach((row) => {
+      let showRow = false;
+      const rowStatus = row.getAttribute("data-status");
+
+      switch (filterType) {
+        case "all":
+          showRow = true;
+          filterText.innerHTML = '<i class="fas fa-filter me-1"></i> All Tasks';
+          break;
+        case "pending":
+          showRow = rowStatus === "pending";
+          filterText.innerHTML =
+            '<i class="fas fa-filter me-1"></i> Pending Tasks';
+          break;
+        case "in_progress":
+          showRow = rowStatus === "in_progress";
+          filterText.innerHTML =
+            '<i class="fas fa-filter me-1"></i> In Progress';
+          break;
+        case "done":
+          showRow = rowStatus === "done";
+          filterText.innerHTML = '<i class="fas fa-filter me-1"></i> Completed';
+          break;
+        case "cancelled":
+          showRow = rowStatus === "cancelled";
+          filterText.innerHTML = '<i class="fas fa-filter me-1"></i> Cancelled';
+          break;
+      }
+
+      row.style.display = showRow ? "" : "none";
+    });
+
+    // Update active filter button
+    document.querySelectorAll(".dropdown-item").forEach((item) => {
+      item.classList.remove("active");
+      if (
+        item.textContent.toLowerCase().includes(filterType.replace("_", " "))
+      ) {
+        item.classList.add("active");
+      }
+    });
+  }
+
+  function viewTaskDetails(taskId) {
+    // Placeholder for task detail modal
+    alert("Task details feature would show here for Task ID: " + taskId);
+    // In a real implementation, this would open a modal with task details
+  }
+
+  // Auto-submit status update forms
+  document.querySelectorAll(".status-update-form select").forEach((select) => {
+    select.addEventListener("change", function () {
+      // Show loading state
+      const originalValue = this.value;
+      this.disabled = true;
+      const button = this.closest("td").querySelector(".btn-outline-primary");
+      if (button) button.disabled = true;
+
+      // Submit form
+      this.closest("form").submit();
+    });
+  });
+
+  // Add click functionality to view task details
+  document.querySelectorAll(".task-row").forEach((row) => {
+    row.addEventListener("click", function (e) {
+      // Don't trigger if clicking on form elements or buttons
+      if (
+        !e.target.closest("form") &&
+        !e.target.closest("button") &&
+        !e.target.closest("select")
+      ) {
+        const taskId = this.querySelector(
+          ".badge.bg-secondary",
+        ).textContent.replace("#", "");
+        viewTaskDetails(taskId);
+      }
+    });
+  });
+
+  // Form validation
+  document
+    .getElementById("createTaskForm")
+    ?.addEventListener("submit", function (e) {
+      const title = this.querySelector('input[name="title"]').value.trim();
+      if (!title) {
+        e.preventDefault();
+        alert("Please enter a task title");
+        return false;
+      }
+      return true;
+    });
+</script>
 {% endblock %}

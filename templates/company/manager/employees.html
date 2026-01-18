@@ -1,125 +1,497 @@
-{% extends 'company/manager/base.html' %} {% block title %}Employees{% endblock
-%} {% block content %}
-
-<h2 class="mb-4">👥 Employees</h2>
-
-<div class="card shadow mb-4">
-  <div class="card-header bg-primary text-white">
-    <strong>Request New Employee (Hire) – goes to CEO</strong>
-  </div>
-  <div class="card-body">
-    <form method="POST">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-      <div class="row">
-        <div class="col-md-4 mb-3">
-          <label class="form-label">Full Name</label>
-          <input type="text" name="full_name" class="form-control" required />
-        </div>
-        <div class="col-md-4 mb-3">
-          <label class="form-label">Email</label>
-          <input type="email" name="email" class="form-control" required />
-        </div>
-        <div class="col-md-4 mb-3">
-          <label class="form-label">Mobile</label>
-          <input type="text" name="mobile" class="form-control" required />
+{% extends 'company/manager/base.html' %} {% block title %}Employee Management{%
+endblock %} {% block page_title %}Employee Management{% endblock %} {% block
+content %}
+<div class="employee-management-container">
+  <!-- New Employee Request Card -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-gradient-primary text-white border-0 py-3">
+      <div class="d-flex align-items-center">
+        <i class="fas fa-user-plus me-3 fa-lg"></i>
+        <div>
+          <h5 class="mb-0">Request New Employee (Hire)</h5>
+          <p class="mb-0 small opacity-75">
+            Hire request will be sent to CEO for approval
+          </p>
         </div>
       </div>
+    </div>
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data" id="employeeForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
-      <div class="row">
-        <div class="col-md-4 mb-3">
-          <label class="form-label">Base Salary (optional)</label>
-          <input
-            type="number"
-            step="0.01"
-            name="base_salary"
-            class="form-control"
-          />
+        <div class="row">
+          <div class="col-lg-4 col-md-6 mb-3">
+            <label class="form-label fw-semibold"
+              >Full Name <span class="text-danger">*</span></label
+            >
+            <input
+              type="text"
+              name="full_name"
+              class="form-control form-control-lg"
+              required
+              placeholder="Enter full name"
+            />
+          </div>
+          <div class="col-lg-4 col-md-6 mb-3">
+            <label class="form-label fw-semibold"
+              >Email <span class="text-danger">*</span></label
+            >
+            <input
+              type="email"
+              name="email"
+              class="form-control form-control-lg"
+              required
+              placeholder="employee@example.com"
+            />
+          </div>
+          <div class="col-lg-4 col-md-6 mb-3">
+            <label class="form-label fw-semibold"
+              >Mobile <span class="text-danger">*</span></label
+            >
+            <input
+              type="text"
+              name="mobile"
+              class="form-control form-control-lg"
+              required
+              placeholder="+91 9876543210"
+            />
+          </div>
         </div>
-        <div class="col-md-8 mb-3">
-          <label class="form-label">Note to CEO (optional)</label>
-          <input type="text" name="note" class="form-control" />
+
+        <div class="row">
+          <div class="col-lg-4 col-md-6 mb-3">
+            <label class="form-label fw-semibold"
+              >Initial Password <span class="text-danger">*</span></label
+            >
+            <div class="input-group">
+              <input
+                type="password"
+                name="password"
+                id="password"
+                class="form-control form-control-lg"
+                required
+                placeholder="Create password"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                onclick="togglePassword()"
+              >
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
+            <div class="form-text">Minimum 8 characters</div>
+          </div>
+          <div class="col-lg-4 col-md-6 mb-3">
+            <label class="form-label fw-semibold">Profile Image</label>
+            <div class="file-upload-wrapper">
+              <input
+                type="file"
+                name="profile_image"
+                class="form-control form-control-lg"
+                accept="image/*"
+                onchange="previewImage(this)"
+              />
+              <div class="form-text">Accepted: JPG, PNG (Max 5MB)</div>
+            </div>
+            <div id="imagePreview" class="mt-2 d-none">
+              <img
+                src="#"
+                alt="Preview"
+                class="img-thumbnail"
+                style="max-height: 100px"
+              />
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-6 mb-3">
+            <label class="form-label fw-semibold">Base Salary (Optional)</label>
+            <div class="input-group">
+              <span class="input-group-text">₹</span>
+              <input
+                type="number"
+                step="0.01"
+                name="base_salary"
+                class="form-control form-control-lg"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-6 mb-3">
+            <label class="form-label fw-semibold">Employee Documents</label>
+            <div class="file-upload-wrapper">
+              <input
+                type="file"
+                name="documents"
+                class="form-control form-control-lg"
+                multiple
+              />
+              <div class="form-text">Upload multiple files (Max 10MB each)</div>
+            </div>
+            <div id="fileList" class="mt-2 small"></div>
+          </div>
+          <div class="col-lg-6 mb-3">
+            <label class="form-label fw-semibold">Note to CEO (Optional)</label>
+            <textarea
+              name="note"
+              class="form-control form-control-lg"
+              rows="2"
+              placeholder="Any additional information for CEO..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt,4">
+          <div>
+            <small class="text-muted">
+              <i class="fas fa-info-circle me-1"></i>
+              All fields marked with * are required
+            </small>
+          </div>
+          <button type="submit" class="btn btn-lg btn-success px-4">
+            <i class="fas fa-paper-plane me-2"></i>Send Hire Request
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Employee List Card -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white border-0 py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0">
+            <i class="fas fa-users text-primary me-2"></i>Your Employees
+          </h5>
+          <p class="text-muted small mb-0">
+            {{ employees|length }} employee(s) assigned to you
+          </p>
+        </div>
+        <div class="badge bg-primary-subtle text-primary rounded-pill p-2">
+          <i class="fas fa-user-check me-1"></i>
+          {% set active_count = [] %} {% for e in employees %} {% if e.is_active
+          %} {% set _ = active_count.append(1) %} {% endif %} {% endfor %} {{
+          active_count|length }} Active
         </div>
       </div>
+    </div>
+    <div class="card-body">
+      {% if employees %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>ID</th>
+              <th>Employee</th>
+              <th>Contact</th>
+              <th>Salary</th>
+              <th>Documents</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in employees %}
+            <tr class="{% if not e.is_active %}table-inactive{% endif %}">
+              <td>
+                <span class="badge bg-secondary rounded-pill">#{{ e.id }}</span>
+              </td>
+              <td>
+                <div class="d-flex align-items-center">
+                  <div class="employee-avatar me-3">
+                    {% if e.profile_image_path %}
+                    <img
+                      src="{{ url_for('static', filename=e.profile_image_path) }}"
+                      class="rounded-circle"
+                      width="40"
+                      height="40"
+                      alt="{{ e.full_name }}"
+                    />
+                    {% else %}
+                    <div
+                      class="avatar-placeholder rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                      style="width: 40px; height: 40px"
+                    >
+                      {{ e.full_name[0:2]|upper }}
+                    </div>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <div class="fw-semibold">{{ e.full_name }}</div>
+                    <small class="text-muted"
+                      >Joined: {{ e.created_at.strftime('%d %b %Y') if
+                      e.created_at else 'N/A' }}</small
+                    >
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="small">
+                  <div>
+                    <i class="fas fa-envelope me-1 text-muted"></i> {{ e.email
+                    }}
+                  </div>
+                  <div>
+                    <i class="fas fa-phone me-1 text-muted"></i> {{ e.mobile }}
+                  </div>
+                </div>
+              </td>
+              <td>
+                {% if e.base_salary %}
+                <span class="badge bg-success-subtle text-success rounded-pill">
+                  ₹{{ "%.2f"|format(e.base_salary) }}
+                </span>
+                {% else %}
+                <span class="text-muted small">Not set</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if e._documents_list %}
+                <div class="document-pills">
+                  {% for doc in e._documents_list[:2] %}
+                  <a
+                    href="{{ url_for('static', filename=doc) }}"
+                    target="_blank"
+                    class="badge bg-info-subtle text-info text-decoration-none me-1 mb-1"
+                  >
+                    <i class="fas fa-file me-1"></i>Doc {{ loop.index }}
+                  </a>
+                  {% endfor %} {% if e._documents_list|length > 2 %}
+                  <span class="badge bg-secondary-subtle text-secondary">
+                    +{{ e._documents_list|length - 2 }} more
+                  </span>
+                  {% endif %}
+                </div>
+                {% else %}
+                <span class="text-muted small">No documents</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if e.is_active %}
+                <span class="badge bg-success rounded-pill">
+                  <i class="fas fa-circle-check me-1"></i> Active
+                </span>
+                {% else %}
+                <span class="badge bg-danger rounded-pill">
+                  <i class="fas fa-circle-xmark me-1"></i> Inactive
+                </span>
+                {% endif %}
+              </td>
+              <td>
+                <form
+                  method="POST"
+                  action="{{ url_for('manager.toggle_employee_status', emp_id=e.id) }}"
+                  class="d-inline"
+                >
+                  <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                  />
+                  <button
+                    type="submit"
+                    class="btn btn-sm {{ 'btn-outline-danger' if e.is_active else 'btn-outline-success' }}"
+                    title="{{ 'Deactivate Employee' if e.is_active else 'Activate Employee' }}"
+                  >
+                    <i
+                      class="fas {{ 'fa-user-slash' if e.is_active else 'fa-user-check' }} me-1"
+                    ></i>
+                    {{ 'Deactivate' if e.is_active else 'Activate' }}
+                  </button>
+                </form>
+                <button
+                  class="btn btn-sm btn-outline-primary ms-1"
+                  onclick="viewEmployeeDetails({{ e.id }})"
+                  title="View Details"
+                >
+                  <i class="fas fa-eye"></i>
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center py-5">
+        <div class="mb-3">
+          <i class="fas fa-users-slash fa-3x text-muted"></i>
+        </div>
+        <h5 class="text-muted">No employees assigned</h5>
+        <p class="text-muted mb-4">
+          No employees have been assigned to you yet.
+        </p>
+        <p class="small text-muted">
+          Submit a hire request above to get started.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
 
-      <button class="btn btn-success">Send Hire Request</button>
-    </form>
+  <!-- Activity Logs Card -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header bg-white border-0 py-3">
+      <h5 class="mb-0">
+        <i class="fas fa-history text-info me-2"></i>Employee Activity
+      </h5>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-8">
+          <p class="mb-0">
+            Download complete employee activity logs including all actions,
+            targets, details, and timestamps.
+          </p>
+          <small class="text-muted">
+            <i class="fas fa-info-circle me-1"></i>
+            Includes login activities, ticket assignments, and system
+            interactions
+          </small>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+          <a
+            href="{{ url_for('manager.export_employee_logs') }}"
+            class="btn btn-success btn-lg"
+          >
+            <i class="fas fa-file-excel me-2"></i>Download Excel Report
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
-<div class="card shadow mb-4">
-  <div class="card-header bg-light">
-    <strong>Your Employees</strong>
-  </div>
-  <div class="card-body">
-    {% if employees %}
-    <table class="table table-bordered table-striped">
-      <thead class="table-dark">
-        <tr>
-          <th>ID</th>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Mobile</th>
-          <th>Salary</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for e in employees %}
-        <tr>
-          <td>{{ e.id }}</td>
-          <td>{{ e.full_name }}</td>
-          <td>{{ e.email }}</td>
-          <td>{{ e.mobile }}</td>
-          <td>{{ e.base_salary if e.base_salary else '-' }}</td>
-          <td>
-            {% if e.is_active %}
-            <span class="badge bg-success">Active</span>
-            {% else %}
-            <span class="badge bg-danger">Inactive</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="text-muted mb-0">No employees assigned to you yet.</p>
-    {% endif %}
-  </div>
-</div>
+<style>
+  .employee-management-container {
+    padding-bottom: 20px;
+  }
 
-<div class="card shadow">
-  <div class="card-header bg-light">
-    <strong>Employee Activity Logs</strong>
-  </div>
-  <div class="card-body">
-    {% if logs %}
-    <table class="table table-bordered table-striped">
-      <thead class="table-dark">
-        <tr>
-          <th>Employee</th>
-          <th>Action</th>
-          <th>Target</th>
-          <th>Details</th>
-          <th>Time</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for log in logs %}
-        <tr>
-          <td>{{ log.staff.full_name if log.staff else '-' }}</td>
-          <td>{{ log.action }}</td>
-          <td>{{ log.target_type }} ({{ log.target_id }})</td>
-          <td>{{ log.details }}</td>
-          <td>{{ log.created_at }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="text-muted mb-0">No logs yet.</p>
-    {% endif %}
-  </div>
-</div>
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+  }
 
+  .file-upload-wrapper {
+    position: relative;
+  }
+
+  .table-inactive {
+    background-color: #f8f9fa;
+    opacity: 0.7;
+  }
+
+  .employee-avatar img,
+  .avatar-placeholder {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+  }
+
+  .avatar-placeholder {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .document-pills {
+    max-width: 150px;
+  }
+
+  .form-control-lg {
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    padding: 12px 16px;
+  }
+
+  .form-control-lg:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .badge.bg-success-subtle,
+  .badge.bg-info-subtle,
+  .badge.bg-secondary-subtle {
+    padding: 4px 8px;
+    font-size: 0.75rem;
+  }
+
+  .btn-outline-success,
+  .btn-outline-danger,
+  .btn-outline-primary {
+    border-radius: 6px;
+    padding: 6px 12px;
+  }
+
+  @media (max-width: 768px) {
+    .form-control-lg {
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .btn-lg {
+      padding: 10px 20px;
+      font-size: 0.9rem;
+    }
+
+    .card-body {
+      padding: 1rem;
+    }
+  }
+</style>
+
+<script>
+  function togglePassword() {
+    const passwordInput = document.getElementById("password");
+    const type =
+      passwordInput.getAttribute("type") === "password" ? "text" : "password";
+    passwordInput.setAttribute("type", type);
+  }
+
+  function previewImage(input) {
+    const preview = document.getElementById("imagePreview");
+    const img = preview.querySelector("img");
+
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        img.src = e.target.result;
+        preview.classList.remove("d-none");
+      };
+
+      reader.readAsDataURL(input.files[0]);
+    } else {
+      preview.classList.add("d-none");
+    }
+  }
+
+  function viewEmployeeDetails(employeeId) {
+    // Placeholder for employee detail modal
+    alert("Employee details feature would show here for ID: " + employeeId);
+    // In a real implementation, this would open a modal with employee details
+  }
+
+  // File list display
+  document
+    .querySelector('input[name="documents"]')
+    .addEventListener("change", function (e) {
+      const fileList = document.getElementById("fileList");
+      fileList.innerHTML = "";
+
+      if (this.files.length > 0) {
+        fileList.innerHTML = "<strong>Selected files:</strong><br>";
+        Array.from(this.files).forEach((file, index) => {
+          if (index < 3) {
+            fileList.innerHTML += `<span class="badge bg-light text-dark me-1 mb-1">${file.name}</span>`;
+          }
+        });
+
+        if (this.files.length > 3) {
+          fileList.innerHTML += `<span class="badge bg-secondary">+${this.files.length - 3} more</span>`;
+        }
+      }
+    });
+</script>
 {% endblock %}

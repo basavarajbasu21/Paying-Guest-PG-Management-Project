@@ -1,67 +1,542 @@
-{% extends 'company/manager/base.html' %}
-{% block title %}Tickets{% endblock %}
+{% extends 'company/manager/base.html' %} {% block title %}Ticket
+Management{%endblock %} {% block page_title %}Ticket Management{% endblock %} {%
+block content %}
+<div class="ticket-management-container">
+  <!-- Stats Overview -->
+  <div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Total Tickets</h6>
+            <h3 class="mb-0">{{ tickets|length }}</h3>
+          </div>
+          <div class="icon-circle bg-primary">
+            <i class="fas fa-ticket-alt text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Open Tickets</h6>
+            <h3 class="mb-0">
+              {% set open_count = [] %} {% for t in tickets %} {% if t.status !=
+              'Resolved' %} {% set _ = open_count.append(1) %} {% endif %} {%
+              endfor %} {{ open_count|length }}
+            </h3>
+          </div>
+          <div class="icon-circle bg-warning">
+            <i class="fas fa-exclamation-circle text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Assigned Tickets</h6>
+            <h3 class="mb-0">
+              {% set assigned_count = [] %} {% for t in tickets %} {% if
+              t.assigned_employee_id %} {% set _ = assigned_count.append(1) %}
+              {% endif %} {% endfor %} {{ assigned_count|length }}
+            </h3>
+          </div>
+          <div class="icon-circle bg-info">
+            <i class="fas fa-user-check text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Resolved Tickets</h6>
+            <h3 class="mb-0">
+              {% set resolved_count = [] %} {% for t in tickets %} {% if
+              t.status == 'Resolved' %} {% set _ = resolved_count.append(1) %}
+              {% endif %} {% endfor %} {{ resolved_count|length }}
+            </h3>
+          </div>
+          <div class="icon-circle bg-success">
+            <i class="fas fa-check-circle text-white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-{% block content %}
-
-<h2 class="mb-4">🎫 Complaints / Tickets</h2>
-
-{% if tickets %}
-<table class="table table-bordered table-striped align-middle">
-    <thead class="table-dark">
-        <tr>
-            <th>ID</th>
-            <th>PG</th>
-            <th>Subject</th>
-            <th>Status</th>
-            <th>Work State</th>
-            <th>Employee</th>
-            <th>Assign</th>
-            <th>Manager Decision</th>
-        </tr>
-    </thead>
-    <tbody>
-    {% for t in tickets %}
-        <tr>
-            <td>{{ t.tracking_id }}</td>
-            <td>{{ t.pg.pg_name if t.pg else t.pg_id }}</td>
-            <td>{{ t.subject }}</td>
-            <td>{{ t.status }}</td>
-            <td>{{ t.work_state }}</td>
-            <td>
-                {% if t.employee %}
-                    {{ t.employee.full_name }} ({{ t.employee.id }})
-                {% else %}
-                    <span class="text-muted">Not assigned</span>
+  <!-- Tickets Table Card -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header bg-white border-0 py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0">
+            <i class="fas fa-ticket-alt text-primary me-2"></i>Complaints /
+            Tickets
+          </h5>
+          <p class="text-muted small mb-0">
+            Manage and assign tickets to employees
+          </p>
+        </div>
+        <div class="dropdown">
+          <button
+            class="btn btn-outline-primary dropdown-toggle"
+            type="button"
+            data-bs-toggle="dropdown"
+          >
+            <i class="fas fa-filter me-1"></i> Filter
+          </button>
+          <ul class="dropdown-menu">
+            <li>
+              <a class="dropdown-item" href="#" onclick="filterTickets('all')"
+                >All Tickets</a
+              >
+            </li>
+            <li>
+              <a class="dropdown-item" href="#" onclick="filterTickets('open')"
+                >Open Tickets</a
+              >
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="#"
+                onclick="filterTickets('assigned')"
+                >Assigned Tickets</a
+              >
+            </li>
+            <li>
+              <a
+                class="dropdown-item"
+                href="#"
+                onclick="filterTickets('resolved')"
+                >Resolved Tickets</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      {% if tickets %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle" id="ticketsTable">
+          <thead class="table-light">
+            <tr>
+              <th>Ticket ID</th>
+              <th>PG Details</th>
+              <th>Subject & Details</th>
+              <th>Status</th>
+              <th>Assigned To</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tickets %}
+            <tr
+              class="ticket-row"
+              data-status="{{ t.status }}"
+              data-assigned="{{ 'true' if t.assigned_employee_id else 'false' }}"
+            >
+              <td>
+                <div class="ticket-id">
+                  <span class="badge bg-secondary rounded-pill"
+                    >#{{ t.tracking_id }}</span
+                  >
+                  <small class="text-muted d-block mt-1"
+                    >{{ t.created_at.strftime('%d %b %Y') if t.created_at else
+                    'N/A' }}</small
+                  >
+                </div>
+              </td>
+              <td>
+                <div class="d-flex align-items-center">
+                  <div class="pg-icon me-3">
+                    <i class="fas fa-home"></i>
+                  </div>
+                  <div>
+                    <div class="fw-semibold">
+                      {{ t.pg.pg_name if t.pg else 'PG-' ~ t.pg_id }}
+                    </div>
+                    <small class="text-muted">ID: {{ t.pg_id }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div
+                  class="fw-semibold text-truncate"
+                  style="max-width: 200px"
+                  title="{{ t.subject }}"
+                >
+                  {{ t.subject }}
+                </div>
+                {% if t.description %}
+                <small
+                  class="text-muted text-truncate d-block"
+                  style="max-width: 200px"
+                >
+                  {{ t.description|truncate(60) }}
+                </small>
                 {% endif %}
-            </td>
-            <td>
-                <form method="POST" action="{{ url_for('manager.manager_assign_ticket') }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                    <input type="hidden" name="complaint_id" value="{{ t.id }}">
-                    <select name="employee_id" class="form-select form-select-sm mb-1">
+                <div class="mt-1">
+                  <span class="badge bg-light text-dark">
+                    <i class="fas fa-code-branch me-1"></i>{{ t.work_state }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                {% if t.status == 'Resolved' %}
+                <span class="badge bg-success rounded-pill">
+                  <i class="fas fa-check me-1"></i> Resolved
+                </span>
+                {% elif t.status in ['Created', 'Accepted', 'In-Progress',
+                'Committed'] %}
+                <span class="badge bg-warning rounded-pill">
+                  <i class="fas fa-clock me-1"></i> {{ t.status }}
+                </span>
+                {% else %}
+                <span class="badge bg-secondary rounded-pill"
+                  >{{ t.status }}</span
+                >
+                {% endif %}
+              </td>
+              <td>
+                {% if t.employee %}
+                <div class="d-flex align-items-center">
+                  <div class="avatar-sm me-2">
+                    {% if t.employee.profile_image_path %}
+                    <img
+                      src="{{ url_for('static', filename=t.employee.profile_image_path) }}"
+                      class="rounded-circle"
+                      width="24"
+                      height="24"
+                      alt="{{ t.employee.full_name }}"
+                    />
+                    {% else %}
+                    <div
+                      class="avatar-placeholder-sm rounded-circle bg-info text-white d-flex align-items-center justify-content-center"
+                      style="width: 24px; height: 24px; font-size: 0.7rem"
+                    >
+                      {{ t.employee.full_name[0:2]|upper }}
+                    </div>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <div class="small fw-semibold">
+                      {{ t.employee.full_name }}
+                    </div>
+                    <small class="text-muted">ID: {{ t.employee.id }}</small>
+                  </div>
+                </div>
+                {% else %}
+                <span class="badge bg-light text-dark">
+                  <i class="fas fa-user-slash me-1"></i> Not Assigned
+                </span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex flex-column gap-2" style="min-width: 180px">
+                  <!-- Assign Form -->
+                  <form
+                    method="POST"
+                    action="{{ url_for('manager.manager_assign_ticket') }}"
+                    class="assign-form"
+                  >
+                    <input
+                      type="hidden"
+                      name="csrf_token"
+                      value="{{ csrf_token() }}"
+                    />
+                    <input
+                      type="hidden"
+                      name="complaint_id"
+                      value="{{ t.id }}"
+                    />
+                    <div class="input-group input-group-sm">
+                      <select
+                        name="employee_id"
+                        class="form-select form-select-sm"
+                        onchange="this.form.submit()"
+                        style="min-width: 120px"
+                      >
+                        <option value="" disabled selected>Assign to...</option>
                         {% for e in employees %}
-                            <option value="{{ e.id }}" {% if t.assigned_employee_id == e.id %}selected{% endif %}>
-                                {{ e.full_name }} ({{ e.id }})
-                            </option>
-                        {% endfor %}
-                    </select>
-                    <button class="btn btn-sm btn-primary w-100">Assign</button>
-                </form>
-            </td>
-            <td>
-                <form method="POST" action="{{ url_for('manager.manager_ticket_decision') }}" class="d-flex flex-column gap-1">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                    <input type="hidden" name="complaint_id" value="{{ t.id }}">
-                    <button name="decision" value="APPROVE" class="btn btn-sm btn-success mb-1">Approve</button>
-                    <button name="decision" value="REJECT" class="btn btn-sm btn-danger">Reject</button>
-                </form>
-            </td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-{% else %}
-    <p class="text-muted">No tickets found for your PGs.</p>
-{% endif %}
+                        <option
+  value="{{ e.id }}"
+  {% if t.assigned_employee_id == e.id %}selected{% endif %}
+>
+  {{ e.full_name }}
+</option>
 
+                          {{ e.full_name }}
+                        </option>
+
+                        {% endfor %}
+                      </select>
+                      <button class="btn btn-primary btn-sm" type="submit">
+                        <i class="fas fa-paper-plane"></i>
+                      </button>
+                    </div>
+                  </form>
+
+                  <!-- Decision Buttons -->
+                  {% if t.work_state == 'ASSIGNED' and t.assigned_employee_id %}
+                  <div class="btn-group btn-group-sm w-100">
+                    <form
+                      method="POST"
+                      action="{{ url_for('manager.manager_ticket_decision') }}"
+                      class="w-50"
+                    >
+                      <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                      />
+                      <input
+                        type="hidden"
+                        name="complaint_id"
+                        value="{{ t.id }}"
+                      />
+                      <button
+                        name="decision"
+                        value="APPROVE"
+                        class="btn btn-success w-100"
+                      >
+                        <i class="fas fa-check me-1"></i> Approve
+                      </button>
+                    </form>
+                    <form
+                      method="POST"
+                      action="{{ url_for('manager.manager_ticket_decision') }}"
+                      class="w-50"
+                    >
+                      <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                      />
+                      <input
+                        type="hidden"
+                        name="complaint_id"
+                        value="{{ t.id }}"
+                      />
+                      <button
+                        name="decision"
+                        value="REJECT"
+                        class="btn btn-danger w-100"
+                      >
+                        <i class="fas fa-times me-1"></i> Reject
+                      </button>
+                    </form>
+                  </div>
+                  {% else %}
+                  <span class="badge bg-light text-muted text-center">
+                    Assign employee first
+                  </span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination/Info -->
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="text-muted small">
+          <i class="fas fa-info-circle me-1"></i>
+          Showing {{ tickets|length }} tickets
+        </div>
+        <div class="small">
+          {% set resolved_count = [] %} {% set open_count = [] %} {% set
+          assigned_count = [] %} {% for t in tickets %} {% if t.status ==
+          'Resolved' %} {% set _ = resolved_count.append(1) %} {% endif %} {% if
+          t.status != 'Resolved' %} {% set _ = open_count.append(1) %} {% endif
+          %} {% if t.assigned_employee_id %} {% set _ = assigned_count.append(1)
+          %} {% endif %} {% endfor %}
+          <span class="badge bg-success me-2"
+            >Resolved: {{ resolved_count|length }}</span
+          >
+          <span class="badge bg-warning me-2"
+            >Open: {{ open_count|length }}</span
+          >
+          <span class="badge bg-info"
+            >Assigned: {{ assigned_count|length }}</span
+          >
+        </div>
+      </div>
+
+      {% else %}
+      <div class="text-center py-5">
+        <div class="mb-3">
+          <i class="fas fa-inbox fa-3x text-muted"></i>
+        </div>
+        <h5 class="text-muted">No tickets found</h5>
+        <p class="text-muted mb-4">No tickets found for your accessible PGs</p>
+        <a
+          href="{{ url_for('manager.manager_dashboard') }}"
+          class="btn btn-outline-primary"
+        >
+          <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+  .ticket-management-container {
+    padding-bottom: 20px;
+  }
+
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid #eef2f7;
+    height: 100%;
+  }
+
+  .icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+
+  .pg-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #eef2ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4f46e5;
+  }
+
+  .ticket-id {
+    min-width: 80px;
+  }
+
+  .avatar-sm {
+    width: 24px;
+    height: 24px;
+  }
+
+  .avatar-placeholder-sm {
+    width: 24px;
+    height: 24px;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .ticket-row:hover {
+    background-color: #f8fafc;
+    cursor: pointer;
+  }
+
+  .assign-form .input-group {
+    min-width: 150px;
+  }
+
+  .btn-group-sm .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 768px) {
+    .stat-card {
+      padding: 15px;
+    }
+
+    .icon-circle {
+      width: 40px;
+      height: 40px;
+      font-size: 1.1rem;
+    }
+
+    .card-header .dropdown {
+      margin-top: 10px;
+    }
+  }
+</style>
+
+<script>
+  function filterTickets(filterType) {
+    const rows = document.querySelectorAll("#ticketsTable .ticket-row");
+
+    rows.forEach((row) => {
+      let showRow = false;
+
+      switch (filterType) {
+        case "all":
+          showRow = true;
+          break;
+        case "open":
+          showRow = row.getAttribute("data-status") !== "Resolved";
+          break;
+        case "assigned":
+          showRow = row.getAttribute("data-assigned") === "true";
+          break;
+        case "resolved":
+          showRow = row.getAttribute("data-status") === "Resolved";
+          break;
+      }
+
+      row.style.display = showRow ? "" : "none";
+    });
+
+    // Update active filter button
+    document.querySelectorAll(".dropdown-item").forEach((item) => {
+      item.classList.remove("active");
+      if (item.textContent.toLowerCase().includes(filterType)) {
+        item.classList.add("active");
+      }
+    });
+  }
+
+  // Add click functionality to view ticket details
+  document.querySelectorAll(".ticket-row").forEach((row) => {
+    row.addEventListener("click", function (e) {
+      // Don't trigger if clicking on form elements
+      if (
+        !e.target.closest("form") &&
+        !e.target.closest("button") &&
+        !e.target.closest("select")
+      ) {
+        const ticketId = this.querySelector(
+          ".ticket-id .badge",
+        ).textContent.replace("#", "");
+        // In a real implementation, this would open a modal with ticket details
+        alert("Ticket details would show here for ID: " + ticketId);
+      }
+    });
+  });
+
+  // Auto-submit forms when select changes (for better UX)
+  document.querySelectorAll(".assign-form select").forEach((select) => {
+    select.addEventListener("change", function () {
+      // Show loading state
+      const button = this.closest(".input-group").querySelector("button");
+      const originalHTML = button.innerHTML;
+      button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+      button.disabled = true;
+
+      // Submit form
+      this.closest("form").submit();
+    });
+  });
+</script>
 {% endblock %}

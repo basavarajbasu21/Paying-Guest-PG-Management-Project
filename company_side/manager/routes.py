@@ -2,6 +2,7 @@ from flask import (
     Blueprint, render_template, request, redirect,
     url_for, flash, session, current_app
 )
+from werkzeug.utils import secure_filename
 
 from datetime import datetime, date
 from sqlalchemy import func, or_
@@ -24,6 +25,8 @@ from models import (
 )
 import json
 import os
+from flask import send_file
+import pandas as pd
 
 manager_bp = Blueprint('manager', __name__, url_prefix='/company/manager')
 
@@ -66,16 +69,24 @@ def log_staff_action(staff_id, staff_role, action, target_type=None, target_id=N
 
 def get_manager_employees(manager_id):
     """Return list of employees assigned to this manager."""
-    assignments = EmployeeAssignment.query.filter_by(manager_id=manager_id).all()
-    employee_ids = [a.employee_id for a in assignments]
-    if not employee_ids:
-        return []
-    return StaffUser.query.filter(
-        StaffUser.id.in_(employee_ids),
+    # Using join to ensure we get all assigned employees
+    employees = StaffUser.query.join(
+        EmployeeAssignment,
+        EmployeeAssignment.employee_id == StaffUser.id
+    ).filter(
+        EmployeeAssignment.manager_id == manager_id,
         StaffUser.role == 'EMPLOYEE',
         StaffUser.is_active == True
     ).all()
-
+    
+    # Add documents list to each employee object
+    for e in employees:
+        try:
+            e._documents_list = json.loads(e.documents_json) if e.documents_json else []
+        except Exception:
+            e._documents_list = []
+    
+    return employees
 
 def get_manager_pg_ids(manager_id):
     accesses = ManagerPGAccess.query.filter_by(manager_id=manager_id, can_impersonate=True).all()
@@ -106,8 +117,11 @@ def manager_login():
             flash('Your manager account is deactivated. Contact CEO.', 'danger')
             return render_template('company/manager/login.html')
 
+        # Store manager details in session
         session['staff_id'] = staff.id
         session['staff_role'] = staff.role
+        session['staff_full_name'] = staff.full_name  # Add this line
+        
         flash(f'Welcome Manager, {staff.full_name}', 'success')
         return redirect(url_for('manager.manager_dashboard'))
 
@@ -164,12 +178,15 @@ def manager_dashboard():
     inactive_pgs = pg_count - active_pgs
 
     # Complaint statistics
-    complaints_per_pg = db.session.query(
-        OwnerComplaint.pg_id,
-        func.count(OwnerComplaint.id).label('cnt')
-    ).filter(
-        OwnerComplaint.pg_id.in_(manager_pg_ids)
-    ).group_by(OwnerComplaint.pg_id).all()
+    complaints_per_pg = []
+    if manager_pg_ids:
+        complaints_per_pg = db.session.query(
+            OwnerComplaint.pg_id,
+            func.count(OwnerComplaint.id).label('cnt')
+        ).filter(
+            OwnerComplaint.pg_id.in_(manager_pg_ids)
+        ).group_by(OwnerComplaint.pg_id).all()
+
 
     # Recent employee logs
     logs = []
@@ -211,21 +228,48 @@ def manager_employees():
     if request.method == 'POST':
         full_name = (request.form.get('full_name') or '').strip()
         email = (request.form.get('email') or '').strip()
-        mobile = (request.form.get('mobile') or '').strip()
+        mobile = (request.form.get('mobile') or '').strip() 
+        password = request.form.get('password')
+        documents = request.files.getlist('documents')
         base_salary = request.form.get('base_salary', type=float)
         note = request.form.get('note') or ''
 
         if not (full_name and email and mobile):
             flash('Name, email and mobile are required.', 'danger')
             return redirect(url_for('manager.manager_employees'))
+        
+        doc_paths = []
+        upload_dir = os.path.join(current_app.root_path, 'static/uploads/employee_docs')
+        os.makedirs(upload_dir, exist_ok=True)
 
-        import json
+        for f in documents:
+            if f and f.filename:
+                filename = f"{datetime.utcnow().timestamp()}_{f.filename}"
+                path = os.path.join(upload_dir, filename)
+                f.save(path)
+                doc_paths.append(f"uploads/employee_docs/{filename}") 
+        
+        profile_image = request.files.get('profile_image')
+        profile_image_path = None
+
+        if profile_image and profile_image.filename:
+            img_dir = os.path.join(current_app.root_path, 'static/uploads/employee_profiles')
+            os.makedirs(img_dir, exist_ok=True)
+
+            filename = f"{datetime.utcnow().timestamp()}_{secure_filename(profile_image.filename)}"
+            img_path = os.path.join(img_dir, filename)
+            profile_image.save(img_path)
+
+            profile_image_path = f"uploads/employee_profiles/{filename}"
 
         payload = json.dumps({
             'full_name': full_name,
             'email': email,
             'mobile': mobile,
             'base_salary': base_salary,
+            'password': password,
+            'profile_image': profile_image_path,
+            'documents': doc_paths,
             'note': note,
             'manager_id': manager_id
         })
@@ -259,9 +303,34 @@ def manager_employees():
 
     # GET
     employees = get_manager_employees(manager_id)
-    employee_ids = [e.id for e in employees]
+    
+    # ✅ FIXED: Fetch ALL approved hire requests by this manager
+    # (including those where employee might not be in get_manager_employees yet)
+    approved_hires = StaffRequest.query.filter(
+        StaffRequest.requester_id == manager_id,
+        StaffRequest.request_type == 'EMPLOYEE_HIRE',
+        StaffRequest.status == 'APPROVED'
+    ).order_by(StaffRequest.decided_at.desc()).all()
+
+    # ✅ Also check for employees that might have been approved but not showing
+    # This is a backup query to ensure all employees assigned to manager appear
+    hire_data_list = []
+    for hire in approved_hires:
+        try:
+            hire_data = {
+                'request': hire,
+                'payload': json.loads(hire.payload) if hire.payload else {}
+            }
+            hire_data_list.append(hire_data)
+        except json.JSONDecodeError:
+            # If payload is not valid JSON, create empty dict
+            hire_data_list.append({
+                'request': hire,
+                'payload': {}
+            })
 
     logs = []
+    employee_ids = [e.id for e in employees]
     if employee_ids:
         logs = StaffActivityLog.query.filter(
             StaffActivityLog.staff_role == 'EMPLOYEE',
@@ -270,8 +339,76 @@ def manager_employees():
 
     return render_template(
         'company/manager/employees.html',
-        employees=employees,
-        logs=logs
+        employees=employees,  # Use the comprehensive list
+        logs=logs,
+        approved_hires=hire_data_list
+    )
+
+@manager_bp.route('/employees/<int:emp_id>/toggle-status', methods=['POST'])
+@manager_login_required
+def toggle_employee_status(emp_id):
+    manager_id = session.get('staff_id')
+
+    emp = StaffUser.query.get_or_404(emp_id)
+
+    assignment = EmployeeAssignment.query.filter_by(
+        manager_id=manager_id,
+        employee_id=emp.id
+    ).first()
+
+    if not assignment:
+        flash('Not authorized.', 'danger')
+        return redirect(url_for('manager.manager_employees'))
+
+    emp.is_active = not emp.is_active
+    db.session.commit()
+
+    log_staff_action(
+        staff_id=manager_id,
+        staff_role='MANAGER',
+        action='TOGGLE_EMPLOYEE_STATUS',
+        target_type='STAFF_USER',
+        target_id=emp.id,
+        details='Activated' if emp.is_active else 'Deactivated'
+    )
+
+    flash('Employee status updated.', 'success')
+    return redirect(url_for('manager.manager_employees'))
+
+@manager_bp.route('/employees/logs/export')
+@manager_login_required
+def export_employee_logs():
+    manager_id = session.get('staff_id')
+    employees = get_manager_employees(manager_id)
+    employee_ids = [e.id for e in employees]
+
+    logs = StaffActivityLog.query.filter(
+        StaffActivityLog.staff_id.in_(employee_ids)
+    ).order_by(StaffActivityLog.created_at.desc()).all()
+
+    data = [{
+        'Employee ID': l.staff_id,
+        'Employee Name': l.staff.full_name if l.staff else '',
+        'Action': l.action,
+        'Target Type': l.target_type,
+        'Target ID': l.target_id,
+        'Details': l.details,
+        'Time': l.created_at.strftime('%Y-%m-%d %H:%M:%S')
+    } for l in logs]
+
+    df = pd.DataFrame(data)
+
+    # ✅ REAL directory inside your project
+    export_dir = os.path.join(current_app.root_path, 'static', 'exports')
+    os.makedirs(export_dir, exist_ok=True)
+
+    file_path = os.path.join(export_dir, 'employee_activity_logs.xlsx')
+    df.to_excel(file_path, index=False)
+
+    return send_file(
+        file_path,
+        as_attachment=True,
+        download_name='employee_activity_logs.xlsx'
     )
 
 
@@ -482,7 +619,8 @@ def manager_planning():
     return render_template(
         'company/manager/planning.html',
         tasks=tasks,
-        employees=employees
+        employees=employees,
+        today=date.today()
     )
 
 
@@ -540,8 +678,6 @@ def manager_finance():
 
     if request.method == 'POST':
         form_type = request.form.get('form_type')
-
-        import json
 
         if form_type == 'expense':
             category = (request.form.get('category') or '').strip()
@@ -602,7 +738,6 @@ def manager_finance():
                 'manager_id': manager_id
             }
 
-            import json
             payload_str = json.dumps(payload)
 
             try:

@@ -413,88 +413,113 @@ def ceo_requests():
         ceo_id = session.get('staff_id')
 
         try:
-            # -------------------------------------------------
-            # 1️⃣ HANDLE APPROVAL LOGIC (BEFORE STATUS CHANGE)
-            # -------------------------------------------------
+            # -----------------------------
+            # APPROVE: EMPLOYEE HIRE
+            # -----------------------------
             if action == 'APPROVE' and req.request_type == 'EMPLOYEE_HIRE':
                 import json
+                from models import StaffUser, EmployeeAssignment
                 from werkzeug.security import generate_password_hash
-                from models import EmployeeAssignment
-
+                
                 data = json.loads(req.payload)
-
+                
                 # Check if employee already exists
-                employee = StaffUser.query.filter(
-                    or_(
-                        StaffUser.email == data['email'],
-                        StaffUser.mobile == data['mobile']
-                    )
+                existing = StaffUser.query.filter(
+                    (StaffUser.email == data['email']) |
+                    (StaffUser.mobile == data['mobile'])
                 ).first()
-
-                # Create employee if not exists
-                if not employee:
-                    employee = StaffUser(
-                        full_name=data['full_name'],
-                        email=data['email'],
-                        mobile=data['mobile'],
-                        role='EMPLOYEE',
-                        base_salary=data.get('base_salary'),
-                        is_active=True
-                    )
-                    employee.password_hash = generate_password_hash("Temp@123")
-
-                    db.session.add(employee)
-                    db.session.flush()  # get employee.id
-
-                # Assign employee to manager
-                assignment_exists = EmployeeAssignment.query.filter_by(
-                    manager_id=data['manager_id'],
+                
+                if existing:
+                    flash('Employee already exists with this email/mobile.', 'danger')
+                    return redirect(url_for('ceo.ceo_requests'))
+                
+                # Create employee
+                employee = StaffUser(
+                    full_name=data['full_name'],
+                    email=data['email'],
+                    mobile=data['mobile'],
+                    role='EMPLOYEE',
+                    is_active=True,
+                    base_salary=data.get('base_salary'),
+                    profile_image_path=data.get('profile_image'),
+                    documents_json=json.dumps(data.get('documents', []))
+                )
+                employee.password_hash = generate_password_hash(data['password'])
+                
+                db.session.add(employee)
+                db.session.flush()  # Get the employee ID
+                
+                # ✅ CRITICAL: Create the EmployeeAssignment record
+                assignment = EmployeeAssignment(
+                    manager_id=data['manager_id'],  # This comes from the request payload
                     employee_id=employee.id
-                ).first()
+                )
+                db.session.add(assignment)
+                
+                # Update request status
+                req.status = 'APPROVED'
+                req.decided_at = datetime.utcnow()
+                req.decided_by_id = ceo_id
+                
+                db.session.commit()
+                
+                log_staff_action(
+                    staff_id=ceo_id,
+                    staff_role='CEO',
+                    action='APPROVE_EMPLOYEE_HIRE',
+                    target_type='STAFF_USER',
+                    target_id=employee.id,
+                    details=f"Employee {employee.full_name} approved and assigned to manager {data['manager_id']}"
+                )
+                
+                flash('Employee approved and created successfully.', 'success')
 
-                if not assignment_exists:
-                    db.session.add(EmployeeAssignment(
-                        manager_id=data['manager_id'],
-                        employee_id=employee.id
-                    ))
+            # -----------------------------
+            # REJECT (any request)
+            # -----------------------------
+            elif action == 'REJECT':
+                req.status = 'REJECTED'
+                req.decided_at = datetime.utcnow()
+                req.decided_by_id = ceo_id
 
-            # -------------------------------------------------
-            # 2️⃣ FINALIZE REQUEST STATUS
-            # -------------------------------------------------
-            req.status = 'APPROVED' if action == 'APPROVE' else 'REJECTED'
-            req.decided_at = datetime.utcnow()
-            req.decided_by_id = ceo_id
+                db.session.commit()
 
-            db.session.commit()
+                log_staff_action(
+                    staff_id=ceo_id,
+                    staff_role='CEO',
+                    action='REJECT_REQUEST',
+                    target_type='STAFF_REQUEST',
+                    target_id=req.id,
+                    details=f"Rejected {req.request_type}"
+                )
 
+                flash('Request rejected successfully.', 'success')
 
-            log_staff_action(
-                staff_id=ceo_id,
-                staff_role='CEO',
-                action=f'{req.status}_REQUEST',
-                target_type='STAFF_REQUEST',
-                target_id=req.id,
-                details=f'{req.request_type} from {req.requester_role} #{req.requester_id}'
-            )
+            else:
+                flash('Invalid action.', 'danger')
 
-            flash(f'Request {req.status.lower()} successfully.', 'success')
         except Exception as e:
             db.session.rollback()
-            current_app.logger.error(f"Error processing staff request: {e}", exc_info=True)
+            current_app.logger.error(f"Request processing failed: {e}", exc_info=True)
             flash('Error processing request.', 'danger')
 
         return redirect(url_for('ceo.ceo_requests'))
 
-    pending = StaffRequest.query.filter_by(status='PENDING').order_by(StaffRequest.created_at.desc()).all()
-    processed = StaffRequest.query.filter(StaffRequest.status != 'PENDING').order_by(
+    # -------- GET --------
+    pending = StaffRequest.query.filter_by(status='PENDING').order_by(
         StaffRequest.created_at.desc()
-    ).limit(200).all()
+    ).all()
+
+    processed = StaffRequest.query.filter(
+        StaffRequest.status.in_(['APPROVED', 'REJECTED'])
+    ).order_by(StaffRequest.decided_at.desc()).all()
 
     return render_template(
         'company/ceo/requests.html',
         pending=pending,
         processed=processed
     )
+
 
 
 # ---------- PLANNING: tasks for managers/employees ----------

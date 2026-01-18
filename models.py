@@ -391,6 +391,8 @@ class StaffUser(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     base_salary = db.Column(db.Float, nullable=True)
+    profile_image_path = db.Column(db.String(255))
+    documents_json = db.Column(db.Text)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -470,6 +472,7 @@ class StaffRequest(db.Model):
 
     requester = db.relationship('StaffUser', foreign_keys=[requester_id])
     decided_by = db.relationship('StaffUser', foreign_keys=[decided_by_id])
+    
 
 
 class PlanningTask(db.Model):

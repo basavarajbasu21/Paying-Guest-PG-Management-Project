@@ -321,6 +321,12 @@ CREATE TABLE staff_users (
 );
 GO
 
+ALTER TABLE staff_users
+ADD profile_image_path VARCHAR(255) NULL;
+
+ALTER TABLE staff_users
+ADD documents_json NVARCHAR(MAX) NULL;
+
 -- ==============================================
 -- Company-wide transactions (non-PG specific)
 -- ==============================================
@@ -418,21 +424,8 @@ CREATE TABLE employee_assignments (
 );
 GO
 
--- Extend owner_complaints (only run once; if columns already exist, skip)
-ALTER TABLE owner_complaints
-ADD assigned_manager_id INT NULL,
-    assigned_employee_id INT NULL,
-    work_state VARCHAR(30) NOT NULL DEFAULT('CREATED');
-GO
 
-ALTER TABLE owner_complaints
-ADD CONSTRAINT FK_complaints_manager FOREIGN KEY (assigned_manager_id) REFERENCES staff_users(id);
-GO
-
-ALTER TABLE owner_complaints
-ADD CONSTRAINT FK_complaints_employee FOREIGN KEY (assigned_employee_id) REFERENCES staff_users(id);
-GO
-
+SELECT *FROM owner_complaints
 
 CREATE TABLE ticket_chat (
     id INT IDENTITY(1,1) PRIMARY KEY,
@@ -443,8 +436,11 @@ CREATE TABLE ticket_chat (
     created_at DATETIME DEFAULT(GETDATE()),
     FOREIGN KEY(complaint_id) REFERENCES owner_complaints(id)
 );
-INSERT INTO ticket_chat (sender_role)
-VALUES ('OWNER', 'MANAGER', 'EMPLOYEE');
+
+ALTER TABLE ticket_chat 
+ADD attachment_path NVARCHAR(500) NULL,
+    attachment_name NVARCHAR(255) NULL,
+    attachment_type NVARCHAR(50) NULL;
 
 CREATE TABLE employee_pg_requests (
     id INT IDENTITY(1,1) PRIMARY KEY,
@@ -454,13 +450,12 @@ CREATE TABLE employee_pg_requests (
     owner_mobile VARCHAR(20),
     address NVARCHAR(MAX),
     city VARCHAR(50),
+    pg_data_json NVARCHAR(MAX),
     status VARCHAR(20) DEFAULT 'PENDING',
     created_at DATETIME DEFAULT(GETDATE()),
     FOREIGN KEY(employee_id) REFERENCES staff_users(id)
 );
 
-ALTER TABLE employee_pg_requests
-ADD pg_data_json NVARCHAR(MAX);
 
 
 
@@ -487,7 +482,7 @@ FROM employee_assignments ea
 JOIN staff_users m ON m.id = ea.manager_id
 JOIN staff_users e ON e.id = ea.employee_id;
 
-ALTER TABLE employee_assignments
+ALTER TABLE staff_requests
 ADD CONSTRAINT UQ_manager_employee UNIQUE (manager_id, employee_id);
 
 UPDATE ticket_chat
@@ -495,10 +490,5 @@ SET message = 'Hello, I need help with my complaint.'
 WHERE complaint_id = 2
   AND sender_role = 'EMPLOYEE';
 
-SELECT * 
-FROM ticket_chat WHERE complaint_id = 2
-ORDER BY created_at DESC;
-
-
-
-WHERE id = 2;
+SELECT * FROM staff_requests
+ORDER BY created_at DESC

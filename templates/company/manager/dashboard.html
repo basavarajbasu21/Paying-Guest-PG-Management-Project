@@ -1,79 +1,509 @@
 {% extends 'company/manager/base.html' %} {% block title %}Manager Dashboard{%
-endblock %} {% block content %}
+endblock %} {% block page_title %}Manager Dashboard{% endblock %} {% block
+content %}
+<div class="dashboard-container">
+  <!-- Dashboard Stats Cards -->
+  <div class="row mb-4">
+    <div class="col-xl-3 col-lg-6 mb-4">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Employees</h6>
+            <h2 class="mb-0">{{ employees|length }}</h2>
+          </div>
+          <div class="icon-circle bg-primary">
+            <i class="fas fa-users text-white"></i>
+          </div>
+        </div>
+        <div class="mt-3">
+          <a
+            href="{{ url_for('manager.manager_employees') }}"
+            class="text-decoration-none"
+          >
+            <span class="text-primary"
+              >View All <i class="fas fa-arrow-right ms-1"></i
+            ></span>
+          </a>
+        </div>
+      </div>
+    </div>
 
-<h2 class="mb-4">📊 Manager Dashboard</h2>
+    <div class="col-xl-3 col-lg-6 mb-4">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">PGs (Accessible)</h6>
+            <h2 class="mb-0">{{ pg_count }}</h2>
+            <div class="small mt-1">
+              <span class="badge bg-success">{{ active_pgs }} Active</span>
+              <span class="badge bg-secondary ms-1"
+                >{{ inactive_pgs }} Inactive</span
+              >
+            </div>
+          </div>
+          <div class="icon-circle bg-info">
+            <i class="fas fa-building text-white"></i>
+          </div>
+        </div>
+        <div class="mt-3">
+          <a
+            href="{{ url_for('manager.manager_pgs') }}"
+            class="text-decoration-none"
+          >
+            <span class="text-info"
+              >Manage PGs <i class="fas fa-arrow-right ms-1"></i
+            ></span>
+          </a>
+        </div>
+      </div>
+    </div>
 
-<div class="row mb-4">
-  <div class="col-md-3">
-    <div class="card shadow p-3 text-center">
-      <h6>Employees</h6>
-      <h2>{{ employees|length }}</h2>
+    <div class="col-xl-3 col-lg-6 mb-4">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Total Tickets</h6>
+            <h2 class="mb-0">{{ total_tickets }}</h2>
+            <div class="small mt-1">
+              <span class="badge bg-warning">{{ open_tickets }} Open</span>
+              <span class="badge bg-success ms-1"
+                >{{ closed_tickets }} Closed</span
+              >
+            </div>
+          </div>
+          <div class="icon-circle bg-warning">
+            <i class="fas fa-ticket-alt text-white"></i>
+          </div>
+        </div>
+        <div class="mt-3">
+          <a
+            href="{{ url_for('manager.manager_tickets') }}"
+            class="text-decoration-none"
+          >
+            <span class="text-warning"
+              >Manage Tickets <i class="fas fa-arrow-right ms-1"></i
+            ></span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-lg-6 mb-4">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted mb-1">Tickets Assigned to Employees</h6>
+            <h2 class="mb-0">{{ employee_tickets }}</h2>
+            <div class="small mt-1 text-muted">Currently assigned</div>
+          </div>
+          <div class="icon-circle bg-success">
+            <i class="fas fa-user-check text-white"></i>
+          </div>
+        </div>
+        <div class="mt-3">
+          <a
+            href="{{ url_for('manager.manager_tickets') }}"
+            class="text-decoration-none"
+          >
+            <span class="text-success"
+              >Assign Tickets <i class="fas fa-arrow-right ms-1"></i
+            ></span>
+          </a>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="card shadow p-3 text-center">
-      <h6>PGs (Accessible)</h6>
-      <h2>{{ pg_count }}</h2>
-      <div>Active: {{ active_pgs }} | Inactive: {{ inactive_pgs }}</div>
+
+  <!-- Main Content Row -->
+  <div class="row">
+    <!-- Complaints per PG Section -->
+    <div class="col-lg-7 mb-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-white border-0 py-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+              <i class="fas fa-chart-bar text-primary me-2"></i>Complaints per
+              PG
+            </h5>
+            {% if complaints_per_pg %}
+            <span class="badge bg-primary"
+              >{{ complaints_per_pg|length }} PGs</span
+            >
+            {% endif %}
+          </div>
+        </div>
+        <div class="card-body">
+          {% if complaints_per_pg %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>PG ID</th>
+                  <th>Complaints Count</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in complaints_per_pg %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <div class="pg-icon me-2">
+                        <i class="fas fa-home"></i>
+                      </div>
+                      <div>
+                        <strong>PG-{{ row.pg_id }}</strong>
+                        <div class="text-muted small">ID: {{ row.pg_id }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <div
+                        class="progress flex-grow-1 me-2"
+                        style="height: 8px; max-width: 100px"
+                      >
+                        {% set max_count =
+                        complaints_per_pg|map(attribute='cnt')|max %} {% set
+                        percentage = (row.cnt / max_count * 100) if max_count >
+                        0 else 0 %}
+                        <div
+                          class="progress-bar bg-{{ 'danger' if row.cnt > 10 else 'warning' if row.cnt > 5 else 'info' }}"
+                          role="progressbar"
+                          style="width: {{ percentage }}%"
+                        ></div>
+                      </div>
+                      <span class="fw-bold">{{ row.cnt }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    {% if row.cnt == 0 %}
+                    <span class="badge bg-success">No Issues</span>
+                    {% elif row.cnt <= 5 %}
+                    <span class="badge bg-info">Low</span>
+                    {% elif row.cnt <= 10 %}
+                    <span class="badge bg-warning">Medium</span>
+                    {% else %}
+                    <span class="badge bg-danger">High</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <div class="mb-3">
+              <i class="fas fa-inbox fa-3x text-muted"></i>
+            </div>
+            <h5 class="text-muted">No complaints found</h5>
+            <p class="text-muted mb-0">
+              No complaints found for your accessible PGs
+            </p>
+          </div>
+          {% endif %}
+        </div>
+        {% if complaints_per_pg %}
+        <div class="card-footer bg-white border-0 py-3">
+          <div class="row">
+            <div class="col">
+              <small class="text-muted">
+                <i class="fas fa-info-circle me-1"></i>
+                Showing {{ complaints_per_pg|length }} accessible PGs
+              </small>
+            </div>
+            <div class="col-auto">
+              <a
+                href="{{ url_for('manager.manager_tickets') }}"
+                class="btn btn-sm btn-outline-primary"
+              >
+                <i class="fas fa-external-link-alt me-1"></i>View All Tickets
+              </a>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Employee Logs & Quick Actions -->
+    <div class="col-lg-5 mb-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-white border-0 py-3">
+          <h5 class="mb-0">
+            <i class="fas fa-history text-success me-2"></i>Employee Activity
+          </h5>
+        </div>
+        <div class="card-body">
+          {% if logs %}
+          <div class="activity-feed">
+            {% for log in logs[:10] %}
+            <div class="activity-item mb-3">
+              <div class="d-flex">
+                <div class="activity-icon me-3">
+                  <div class="icon-circle-sm bg-light">
+                    {% if log.action.startswith('CREATE') %}
+                    <i class="fas fa-plus text-success"></i>
+                    {% elif log.action.startswith('UPDATE') %}
+                    <i class="fas fa-edit text-warning"></i>
+                    {% elif log.action.startswith('ASSIGN') %}
+                    <i class="fas fa-user-check text-info"></i>
+                    {% elif log.action.startswith('REQUEST') %}
+                    <i class="fas fa-paper-plane text-primary"></i>
+                    {% else %}
+                    <i class="fas fa-circle text-secondary"></i>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="flex-grow-1">
+                  <div class="d-flex justify-content-between">
+                    <h6 class="mb-0">
+                      {{ log.action|replace('_', ' ')|title }}
+                    </h6>
+                    <small class="text-muted"
+                      >{{ log.created_at.strftime('%I:%M %p') }}</small
+                    >
+                  </div>
+                  <p class="text-muted small mb-1">
+                    {% if log.staff and log.staff.full_name %}
+                    <strong>{{ log.staff.full_name }}</strong> • {% endif %} {{
+                    log.target_type|replace('_', ' ') if log.target_type else
+                    'System' }} {% if log.target_id %}#{{ log.target_id }}{%
+                    endif %}
+                  </p>
+                  {% if log.details %}
+                  <p class="small text-truncate mb-0" title="{{ log.details }}">
+                    <i class="fas fa-info-circle me-1"></i>{{
+                    log.details|truncate(50) }}
+                  </p>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% if not loop.last %}
+            <hr class="my-2" />
+            {% endif %} {% endfor %}
+          </div>
+
+          <!-- Export Section -->
+          <div class="card mt-4 border-0 bg-light">
+            <div class="card-body">
+              <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                  <h6 class="mb-1">
+                    <i class="fas fa-file-excel text-success me-2"></i>Export
+                    Employee Logs
+                  </h6>
+                  <p class="small text-muted mb-0">
+                    Download complete activity logs including actions, targets,
+                    and timestamps.
+                  </p>
+                </div>
+                <div class="ms-3">
+                  <a
+                    href="{{ url_for('manager.export_employee_logs') }}"
+                    class="btn btn-success"
+                  >
+                    <i class="fas fa-download me-2"></i>Export Excel
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <div class="mb-3">
+              <i class="fas fa-user-clock fa-3x text-muted"></i>
+            </div>
+            <h5 class="text-muted">No activity logs</h5>
+            <p class="text-muted mb-4">No logs found for your employees</p>
+            <a
+              href="{{ url_for('manager.manager_employees') }}"
+              class="btn btn-outline-primary"
+            >
+              <i class="fas fa-users me-2"></i>View Employees
+            </a>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if logs|length > 10 %}
+        <div class="card-footer bg-white border-0 py-3">
+          <div class="text-center">
+            <small class="text-muted">
+              Showing 10 of {{ logs|length }} recent activities
+            </small>
+          </div>
+        </div>
+        {% endif %}
+      </div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="card shadow p-3 text-center">
-      <h6>Total Tickets</h6>
-      <h2>{{ total_tickets }}</h2>
-      <div>Open: {{ open_tickets }} | Closed: {{ closed_tickets }}</div>
-    </div>
-  </div>
-  <div class="col-md-3">
-    <div class="card shadow p-3 text-center">
-      <h6>Tickets Assigned to Employees</h6>
-      <h2>{{ employee_tickets }}</h2>
+
+  <!-- Quick Stats Row -->
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-white border-0 py-3">
+          <h5 class="mb-0">
+            <i class="fas fa-tachometer-alt text-info me-2"></i>Quick Overview
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-md-2 col-6 mb-3">
+              <div class="p-3">
+                <div class="stat-number">{{ employees|length }}</div>
+                <div class="stat-label">Employees</div>
+              </div>
+            </div>
+            <div class="col-md-2 col-6 mb-3">
+              <div class="p-3">
+                <div class="stat-number">{{ active_pgs }}</div>
+                <div class="stat-label">Active PGs</div>
+              </div>
+            </div>
+            <div class="col-md-2 col-6 mb-3">
+              <div class="p-3">
+                <div class="stat-number">{{ open_tickets }}</div>
+                <div class="stat-label">Open Tickets</div>
+              </div>
+            </div>
+            <div class="col-md-2 col-6 mb-3">
+              <div class="p-3">
+                <div class="stat-number">{{ employee_tickets }}</div>
+                <div class="stat-label">Assigned Tickets</div>
+              </div>
+            </div>
+            <div class="col-md-2 col-6 mb-3">
+              <div class="p-3">
+                <div class="stat-number">{{ total_tickets }}</div>
+                <div class="stat-label">Total Tickets</div>
+              </div>
+            </div>
+            <div class="col-md-2 col-6 mb-3">
+              <div class="p-3">
+                <div class="stat-number">{{ pg_count }}</div>
+                <div class="stat-label">Total PGs</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
-<h4>Complaints per PG</h4>
-<table class="table table-bordered table-striped mb-4">
-  <thead class="table-dark">
-    <tr>
-      <th>PG ID</th>
-      <th>Complaints Count</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for row in complaints_per_pg %}
-    <tr>
-      <td>{{ row.pg_id }}</td>
-      <td>{{ row.cnt }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<style>
+  /* Custom Dashboard Styles */
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    border: 1px solid #eef2f7;
+    height: 100%;
+    transition: all 0.3s ease;
+  }
 
-<h4>Recent Employee Logs</h4>
-{% if logs %}
-<table class="table table-bordered table-striped">
-  <thead class="table-dark">
-    <tr>
-      <th>Employee</th>
-      <th>Action</th>
-      <th>Target</th>
-      <th>Details</th>
-      <th>Time</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for log in logs %}
-    <tr>
-      <td>{{ log.staff.full_name if log.staff else '-' }}</td>
-      <td>{{ log.action }}</td>
-      <td>{{ log.target_type }} ({{ log.target_id }})</td>
-      <td>{{ log.details }}</td>
-      <td>{{ log.created_at }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="text-muted">No logs found for your employees.</p>
-{% endif %} {% endblock %}
+  .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  }
+
+  .icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+
+  .icon-circle-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+
+  .stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1e40af;
+    margin-bottom: 5px;
+  }
+
+  .stat-label {
+    font-size: 0.9rem;
+    color: #64748b;
+    font-weight: 500;
+  }
+
+  .activity-item:hover {
+    background-color: #f8fafc;
+    border-radius: 8px;
+    padding: 8px;
+    margin-left: -8px;
+    margin-right: -8px;
+  }
+
+  .pg-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #eef2ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4f46e5;
+  }
+
+  .progress {
+    border-radius: 4px;
+  }
+
+  .activity-feed {
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 10px;
+  }
+
+  /* Scrollbar styling for activity feed */
+  .activity-feed::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .activity-feed::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+  }
+
+  .activity-feed::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 10px;
+  }
+
+  .activity-feed::-webkit-scrollbar-thumb:hover {
+    background: #a1a1a1;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .stat-number {
+      font-size: 1.5rem;
+    }
+
+    .icon-circle {
+      width: 40px;
+      height: 40px;
+      font-size: 1.1rem;
+    }
+  }
+</style>
+{% endblock %}
