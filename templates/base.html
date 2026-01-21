@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta name="csrf-token" content="{{ csrf_token() }}" />
@@ -824,7 +824,7 @@
         <div class="row footer-bottom">
           <div class="col-md-6 text-center text-md-start">
             <p class="mb-0">
-              &copy; 2025 PG Management System. All rights reserved.
+              &copy; 2026 - 2030 PG Management System. All rights reserved.
             </p>
           </div>
           <div class="col-md-6 text-center text-md-end">
@@ -844,7 +844,7 @@
       // Toggle sidebar on mobile
       document.addEventListener("DOMContentLoaded", function () {
         const sidebarToggler = document.querySelector(
-          '[data-bs-target="#sidebarCollapse"]'
+          '[data-bs-target="#sidebarCollapse"]',
         );
         const sidebar = document.querySelector(".sidebar");
 
@@ -866,7 +866,7 @@
 
         // Add Resident button functionality from sidebar
         const sidebarAddResidentBtn = document.querySelector(
-          "#sidebarAddResidentBtn"
+          "#sidebarAddResidentBtn",
         );
         if (sidebarAddResidentBtn) {
           sidebarAddResidentBtn.addEventListener("click", function (e) {

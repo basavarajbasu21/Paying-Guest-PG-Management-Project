@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PG Management | Smart Property & Tenant Management Platform</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='landingpage/css/main.css') }}"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cabinet+Grotesk:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="bg-surface text-text selection:bg-accent selection:text-white">
+    <!-- Header -->
+    <header
+      class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-primary/10"
+    >
+      <div
+        class="max-w-[1800px] mx-auto flex items-center justify-between px-6 md:px-12 h-20"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 bg-gradient-to-br from-accent to-secondary rounded-xl flex items-center justify-center"
+          >
+            <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
+          </div>
+          <a href="#" class="text-2xl font-black tracking-tight"
+            >PG Management</a
+          >
+        </div>
+
+        <nav
+          class="hidden lg:flex items-center gap-10 text-sm font-bold uppercase tracking-wider"
+        >
+          <a href="#features" class="hover:text-accent transition-colors"
+            >Features</a
+          >
+          <a href="#how-it-works" class="hover:text-accent transition-colors"
+            >How It Works</a
+          >
+          <a href="#testimonials" class="hover:text-accent transition-colors"
+            >Stories</a
+          >
+          <a href="#pricing" class="hover:text-accent transition-colors"
+            >Pricing</a
+          >
+        </nav>
+
+        <div class="flex items-center gap-4">
+          <button
+            class="text-sm font-bold uppercase tracking-wider hover:text-accent transition-colors hidden md:block"
+          >
+            Login
+          </button>
+          <button
+            class="bg-accent text-white px-6 py-3 rounded-full text-sm font-bold uppercase tracking-wider hover:bg-accent/90 transition-all shadow-lg shadow-accent/20"
+          >
+            Start Free Trial
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="pt-20">
+      <!-- Hero Section -->
+      <section class="py-20 md:py-32 px-6 md:px-12 border-b-8 border-primary">
+        <div class="max-w-[1800px] mx-auto">
+          <div class="mb-12 flex items-center gap-4">
+            <div class="h-1 w-12 bg-accent"></div>
+            <span
+              class="text-xs font-black uppercase tracking-[0.3em] text-accent"
+              >Property Management Reimagined</span
+            >
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-12 items-center mb-16">
+            <div class="lg:col-span-7 space-y-8">
+              <h1
+                class="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter uppercase leading-[0.85] magazine-heading"
+              >
+                Manage <br />
+                <span class="text-primary/20">Every</span> <br />
+                PG Property.
+              </h1>
+              <p
+                class="text-xl md:text-2xl text-text/60 leading-relaxed max-w-2xl font-medium"
+              >
+                One dashboard to manage all your paying guest properties.
+                Automated rent collection, digital agreements, and happy
+                tenants.
+              </p>
+
+              <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                <button
+                  class="bg-primary text-white px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
+                >
+                  Start Free Trial
+                </button>
+                <button
+                  class="border-4 border-primary text-primary px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary hover:text-white transition-all"
+                >
+                  Watch Demo
+                </button>
+              </div>
+
+              <div
+                class="grid grid-cols-3 gap-8 pt-8 border-t border-primary/10"
+              >
+                <div class="space-y-2">
+                  <p class="text-4xl font-black text-primary">500+</p>
+                  <p
+                    class="text-xs font-black uppercase tracking-widest text-text/40"
+                  >
+                    PGs Managed
+                  </p>
+                </div>
+                <div class="space-y-2">
+                  <p class="text-4xl font-black text-primary">10K+</p>
+                  <p
+                    class="text-xs font-black uppercase tracking-widest text-text/40"
+                  >
+                    Happy Tenants
+                  </p>
+                </div>
+                <div class="space-y-2">
+                  <p class="text-4xl font-black text-primary">98%</p>
+                  <p
+                    class="text-xs font-black uppercase tracking-widest text-text/40"
+                  >
+                    Satisfaction
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 relative">
+              <div
+                class="aspect-square rounded-[40px] overflow-hidden border-8 border-primary relative group"
+              >
+                <img
+                  src="https://img.rocket.new/generatedImages/rocket_gen_img_1cfa005fd-1768470898201.png"
+                  alt="Modern PG accommodation with well-furnished rooms showing comfortable beds and study areas"
+                  class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000"
+                />
+                <div
+                  class="absolute inset-0 bg-gradient-to-t from-primary/80 to-transparent opacity-60"
+                ></div>
+                <div
+                  class="absolute bottom-8 left-8 right-8 text-white space-y-2"
+                >
+                  <p
+                    class="text-xs font-black uppercase tracking-widest opacity-80"
+                  >
+                    Featured Property
+                  </p>
+                  <p class="text-2xl font-black">Premium Student Living</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Owner Dashboard Section -->
+      <section
+        id="dashboard"
+        class="py-32 px-6 md:px-12 bg-surface animate-on-scroll"
+      >
+        <div class="max-w-[1400px] mx-auto">
+          <div class="text-center mb-16 space-y-4">
+            <span
+              class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+              >For Property Owners</span
+            >
+            <h2
+              class="text-5xl md:text-7xl font-black uppercase tracking-tighter"
+            >
+              Complete Control.<br />One Dashboard.
+            </h2>
+            <p class="text-lg text-text/60 max-w-2xl mx-auto">
+              Manage all your properties, track payments, handle maintenance
+              requests, and communicate with tenants from a single powerful
+              interface.
+            </p>
+          </div>
+
+          <div
+            class="bg-white/40 backdrop-blur-xl rounded-[60px] border border-primary/20 p-8 md:p-16 shadow-2xl relative overflow-hidden"
+          >
+            <div
+              class="absolute inset-0 bg-gradient-radial from-accent/5 to-transparent"
+            ></div>
+
+            <!-- Dashboard Mockup -->
+            <div class="relative z-10">
+              <div class="bg-primary rounded-[40px] p-8 shadow-2xl">
+                <!-- Header -->
+                <div
+                  class="flex items-center justify-between mb-8 pb-6 border-b border-white/10"
+                >
+                  <div class="flex items-center gap-4">
+                    <div
+                      class="w-12 h-12 bg-accent rounded-xl flex items-center justify-center"
+                    >
+                      <i
+                        data-lucide="layout-dashboard"
+                        class="w-6 h-6 text-white"
+                      ></i>
+                    </div>
+                    <div>
+                      <p class="text-white font-bold">Owner Dashboard</p>
+                      <p class="text-white/40 text-sm">
+                        Last updated: Just now
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex gap-2">
+                    <div class="w-3 h-3 rounded-full bg-white/20"></div>
+                    <div class="w-3 h-3 rounded-full bg-white/20"></div>
+                    <div class="w-3 h-3 rounded-full bg-white/20"></div>
+                  </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                  <div
+                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
+                  >
+                    <p
+                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
+                    >
+                      Total Properties
+                    </p>
+                    <p class="text-4xl font-black text-white">8</p>
+                    <div
+                      class="mt-4 flex items-center gap-2 text-secondary text-sm font-bold"
+                    >
+                      <i data-lucide="trending-up" class="w-4 h-4"></i>
+                      <span>+2 this month</span>
+                    </div>
+                  </div>
+                  <div
+                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
+                  >
+                    <p
+                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
+                    >
+                      Occupancy
+                    </p>
+                    <p class="text-4xl font-black text-white">94%</p>
+                    <div
+                      class="mt-4 h-2 bg-white/10 rounded-full overflow-hidden"
+                    >
+                      <div class="h-full bg-secondary w-[94%]"></div>
+                    </div>
+                  </div>
+                  <div
+                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
+                  >
+                    <p
+                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
+                    >
+                      Monthly Revenue
+                    </p>
+                    <p class="text-4xl font-black text-white">₹2.8L</p>
+                    <div
+                      class="mt-4 flex items-center gap-2 text-secondary text-sm font-bold"
+                    >
+                      <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                      <span>+12% MoM</span>
+                    </div>
+                  </div>
+                  <div
+                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
+                  >
+                    <p
+                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
+                    >
+                      Pending Requests
+                    </p>
+                    <p class="text-4xl font-black text-white">3</p>
+                    <div
+                      class="mt-4 flex items-center gap-2 text-accent text-sm font-bold"
+                    >
+                      <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                      <span>Action needed</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div
+                  class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
+                >
+                  <p class="text-white font-bold mb-4 flex items-center gap-2">
+                    <i data-lucide="activity" class="w-5 h-5"></i>
+                    Recent Activity
+                  </p>
+                  <div class="space-y-3">
+                    <div
+                      class="flex items-center justify-between py-3 border-b border-white/5"
+                    >
+                      <div class="flex items-center gap-3">
+                        <div class="w-2 h-2 rounded-full bg-secondary"></div>
+                        <span class="text-white/80 text-sm"
+                          >Rent collected - Room 204</span
+                        >
+                      </div>
+                      <span class="text-white/40 text-xs">2 min ago</span>
+                    </div>
+                    <div
+                      class="flex items-center justify-between py-3 border-b border-white/5"
+                    >
+                      <div class="flex items-center gap-3">
+                        <div class="w-2 h-2 rounded-full bg-accent"></div>
+                        <span class="text-white/80 text-sm"
+                          >New booking request</span
+                        >
+                      </div>
+                      <span class="text-white/40 text-xs">15 min ago</span>
+                    </div>
+                    <div class="flex items-center justify-between py-3">
+                      <div class="flex items-center gap-3">
+                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
+                        <span class="text-white/80 text-sm"
+                          >Maintenance completed - AC Repair</span
+                        >
+                      </div>
+                      <span class="text-white/40 text-xs">1 hour ago</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center mt-12">
+            <button
+              class="bg-primary text-white px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all shadow-xl inline-flex items-center gap-3"
+            >
+              <span>Explore Full Dashboard</span>
+              <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tenant Booking Section -->
+      <section
+        id="how-it-works"
+        class="py-32 px-6 md:px-12 bg-primary text-white animate-on-scroll"
+      >
+        <div class="max-w-[1400px] mx-auto">
+          <div class="grid lg:grid-cols-2 gap-16 items-center">
+            <div class="space-y-8">
+              <div class="space-y-4">
+                <span
+                  class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+                  >For Tenants</span
+                >
+                <h2
+                  class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9]"
+                >
+                  Book Your Room In 3 Clicks.
+                </h2>
+              </div>
+
+              <p class="text-xl text-white/80 leading-relaxed">
+                Finding and booking a PG has never been easier. Browse verified
+                properties, check real-time availability, and move in within 24
+                hours.
+              </p>
+
+              <div class="space-y-6 pt-8">
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    01
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">
+                      Search & Filter
+                    </h4>
+                    <p class="text-white/60">
+                      Find PGs by location, budget, and amenities. Real photos,
+                      verified reviews.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    02
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">
+                      Book Instantly
+                    </h4>
+                    <p class="text-white/60">
+                      Select your room, pay security deposit online, sign
+                      digital agreement.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    03
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">Move In</h4>
+                    <p class="text-white/60">
+                      Get keys, complete KYC, and settle in. Automated rent
+                      reminders included.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                class="bg-white text-primary px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-white/90 transition-all shadow-xl mt-8"
+              >
+                Download Tenant App
+              </button>
+            </div>
+
+            <div class="relative">
+              <div
+                class="aspect-[9/16] max-w-sm mx-auto bg-white/10 backdrop-blur-xl rounded-[60px] border-8 border-white/20 p-4 shadow-2xl"
+              >
+                <div class="bg-surface rounded-[48px] h-full overflow-hidden">
+                  <!-- Mobile App Mockup -->
+                  <div class="p-6 space-y-6">
+                    <div class="flex items-center justify-between">
+                      <i data-lucide="menu" class="w-6 h-6 text-primary"></i>
+                      <div class="w-10 h-10 bg-accent rounded-full"></div>
+                    </div>
+
+                    <div>
+                      <p class="text-sm text-text/60 mb-2">Search Location</p>
+                      <div
+                        class="bg-white border-2 border-primary/20 rounded-2xl p-4 flex items-center gap-3"
+                      >
+                        <i
+                          data-lucide="map-pin"
+                          class="w-5 h-5 text-accent"
+                        ></i>
+                        <span class="font-bold text-primary"
+                          >Koramangala, Bangalore</span
+                        >
+                      </div>
+                    </div>
+
+                    <div class="space-y-3">
+                      <div
+                        class="bg-white rounded-2xl p-4 border-2 border-accent shadow-lg"
+                      >
+                        <div class="flex items-start gap-3 mb-3">
+                          <div class="w-20 h-20 bg-primary/10 rounded-xl"></div>
+                          <div class="flex-grow">
+                            <p class="font-bold text-primary mb-1">
+                              Comfort Stay PG
+                            </p>
+                            <p class="text-xs text-text/60 mb-2">
+                              Single Room • Attached Bath
+                            </p>
+                            <p class="text-lg font-black text-accent">
+                              ₹8,500/mo
+                            </p>
+                          </div>
+                        </div>
+                        <div class="flex gap-2">
+                          <span
+                            class="text-xs bg-secondary/20 text-secondary px-3 py-1 rounded-full font-bold"
+                            >Available</span
+                          >
+                          <span
+                            class="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full font-bold"
+                            >WiFi</span
+                          >
+                        </div>
+                      </div>
+
+                      <div
+                        class="bg-white rounded-2xl p-4 border-2 border-primary/10"
+                      >
+                        <div class="flex items-start gap-3 mb-3">
+                          <div class="w-20 h-20 bg-primary/10 rounded-xl"></div>
+                          <div class="flex-grow">
+                            <p class="font-bold text-primary mb-1">
+                              Elite Residency
+                            </p>
+                            <p class="text-xs text-text/60 mb-2">
+                              Double Sharing • AC
+                            </p>
+                            <p class="text-lg font-black text-primary">
+                              ₹6,000/mo
+                            </p>
+                          </div>
+                        </div>
+                        <div class="flex gap-2">
+                          <span
+                            class="text-xs bg-accent/20 text-accent px-3 py-1 rounded-full font-bold"
+                            >2 Rooms Left</span
+                          >
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Section -->
+      <section
+        id="features"
+        class="py-32 px-6 md:px-12 bg-surface animate-on-scroll"
+      >
+        <div class="max-w-[1400px] mx-auto">
+          <div class="text-center mb-20 space-y-4">
+            <span
+              class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+              >Complete Solution</span
+            >
+            <h2
+              class="text-5xl md:text-7xl font-black uppercase tracking-tighter"
+            >
+              Everything You Need.
+            </h2>
+          </div>
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-1 bg-primary">
+            <div
+              class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-b border-primary/10"
+            >
+              <div
+                class="w-16 h-16 bg-accent/10 rounded-2xl flex items-center justify-center group-hover:bg-accent transition-all"
+              >
+                <i
+                  data-lucide="credit-card"
+                  class="w-8 h-8 text-accent group-hover:text-white transition-colors"
+                ></i>
+              </div>
+              <div>
+                <h3 class="text-2xl font-black uppercase mb-3">
+                  Automated Payments
+                </h3>
+                <p class="text-text/60">
+                  Collect rent automatically on due date. Send reminders, track
+                  late payments, generate receipts instantly.
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-b border-primary/10"
+            >
+              <div
+                class="w-16 h-16 bg-secondary/10 rounded-2xl flex items-center justify-center group-hover:bg-secondary transition-all"
+              >
+                <i
+                  data-lucide="file-text"
+                  class="w-8 h-8 text-secondary group-hover:text-white transition-colors"
+                ></i>
+              </div>
+              <div>
+                <h3 class="text-2xl font-black uppercase mb-3">
+                  Digital Agreements
+                </h3>
+                <p class="text-text/60">
+                  Create, sign, and store rental agreements digitally. Legally
+                  compliant templates included.
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-b border-primary/10"
+            >
+              <div
+                class="w-16 h-16 bg-accent/10 rounded-2xl flex items-center justify-center group-hover:bg-accent transition-all"
+              >
+                <i
+                  data-lucide="wrench"
+                  class="w-8 h-8 text-accent group-hover:text-white transition-colors"
+                ></i>
+              </div>
+              <div>
+                <h3 class="text-2xl font-black uppercase mb-3">
+                  Maintenance Tracking
+                </h3>
+                <p class="text-text/60">
+                  Tenants raise requests via app. Track status, assign vendors,
+                  close tickets efficiently.
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-primary/10"
+            >
+              <div
+                class="w-16 h-16 bg-secondary/10 rounded-2xl flex items-center justify-center group-hover:bg-secondary transition-all"
+              >
+                <i
+                  data-lucide="users"
+                  class="w-8 h-8 text-secondary group-hover:text-white transition-colors"
+                ></i>
+              </div>
+              <div>
+                <h3 class="text-2xl font-black uppercase mb-3">
+                  Tenant Management
+                </h3>
+                <p class="text-text/60">
+                  Store KYC documents, track check-in/out dates, manage security
+                  deposits seamlessly.
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-primary/10"
+            >
+              <div
+                class="w-16 h-16 bg-accent/10 rounded-2xl flex items-center justify-center group-hover:bg-accent transition-all"
+              >
+                <i
+                  data-lucide="bar-chart-3"
+                  class="w-8 h-8 text-accent group-hover:text-white transition-colors"
+                ></i>
+              </div>
+              <div>
+                <h3 class="text-2xl font-black uppercase mb-3">
+                  Analytics Dashboard
+                </h3>
+                <p class="text-text/60">
+                  Revenue reports, occupancy trends, expense tracking. Make
+                  data-driven decisions.
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer"
+            >
+              <div
+                class="w-16 h-16 bg-secondary/10 rounded-2xl flex items-center justify-center group-hover:bg-secondary transition-all"
+              >
+                <i
+                  data-lucide="message-circle"
+                  class="w-8 h-8 text-secondary group-hover:text-white transition-colors"
+                ></i>
+              </div>
+              <div>
+                <h3 class="text-2xl font-black uppercase mb-3">
+                  Communication Hub
+                </h3>
+                <p class="text-text/60">
+                  Send announcements, notices, and updates to all tenants with
+                  one click. Chat support included.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Testimonials Section -->
+      <section
+        id="testimonials"
+        class="py-32 px-6 md:px-12 bg-white animate-on-scroll"
+      >
+        <div class="max-w-[1400px] mx-auto">
+          <div class="text-center mb-20 space-y-4">
+            <span
+              class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+              >Success Stories</span
+            >
+            <h2
+              class="text-5xl md:text-7xl font-black uppercase tracking-tighter"
+            >
+              Real Results.
+            </h2>
+          </div>
+
+          <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Owner Testimonial -->
+            <div
+              class="bg-surface p-12 rounded-[40px] border-4 border-primary/10 space-y-8"
+            >
+              <div class="flex items-center gap-4">
+                <div
+                  class="w-20 h-20 rounded-full overflow-hidden border-4 border-white grayscale"
+                >
+                  <img
+                    src="https://i.pravatar.cc/200?u=rajesh"
+                    alt="Rajesh Kumar, PG owner managing 8 properties"
+                    class="w-full h-full object-cover"
+                  />
+                </div>
+                <div>
+                  <p class="font-black uppercase tracking-widest text-lg">
+                    Rajesh Kumar
+                  </p>
+                  <p
+                    class="text-sm text-text/60 uppercase font-bold tracking-wider"
+                  >
+                    8 PG Properties, Bangalore
+                  </p>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <i data-lucide="quote" class="w-12 h-12 text-accent/20"></i>
+                <p class="text-2xl font-medium leading-relaxed italic">
+                  "Reduced my admin work by
+                  <span class="font-black text-accent">15 hours per week</span>.
+                  Rent collection is automatic, and I can track everything from
+                  my phone. Best investment for my business."
+                </p>
+              </div>
+
+              <div class="flex gap-4 pt-4">
+                <div
+                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-accent/20"
+                >
+                  <p
+                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
+                  >
+                    Time Saved
+                  </p>
+                  <p class="text-3xl font-black text-accent">15hrs/wk</p>
+                </div>
+                <div
+                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-primary/20"
+                >
+                  <p
+                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
+                  >
+                    Revenue Up
+                  </p>
+                  <p class="text-3xl font-black text-primary">+18%</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tenant Testimonial -->
+            <div
+              class="bg-secondary/10 p-12 rounded-[40px] border-4 border-secondary/20 space-y-8"
+            >
+              <div class="flex items-center gap-4">
+                <div
+                  class="w-20 h-20 rounded-full overflow-hidden border-4 border-white grayscale"
+                >
+                  <img
+                    src="https://i.pravatar.cc/200?u=priya"
+                    alt="Priya Sharma, student who booked PG through app"
+                    class="w-full h-full object-cover"
+                  />
+                </div>
+                <div>
+                  <p class="font-black uppercase tracking-widest text-lg">
+                    Priya Sharma
+                  </p>
+                  <p
+                    class="text-sm text-text/60 uppercase font-bold tracking-wider"
+                  >
+                    Engineering Student, Pune
+                  </p>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <i data-lucide="quote" class="w-12 h-12 text-secondary/20"></i>
+                <p class="text-2xl font-medium leading-relaxed italic">
+                  "Found my perfect PG in
+                  <span class="font-black text-secondary">2 days</span>. No
+                  broker fees, no hassle. The app showed real photos and I could
+                  book instantly. Moved in the next week!"
+                </p>
+              </div>
+
+              <div class="flex gap-4 pt-4">
+                <div
+                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-secondary/20"
+                >
+                  <p
+                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
+                  >
+                    Booking Time
+                  </p>
+                  <p class="text-3xl font-black text-secondary">2 Days</p>
+                </div>
+                <div
+                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-accent/20"
+                >
+                  <p
+                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
+                  >
+                    Saved
+                  </p>
+                  <p class="text-3xl font-black text-accent">₹0</p>
+                  <p class="text-xs text-text/60 font-bold">Brokerage</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Section -->
+      <section
+        id="pricing"
+        class="py-32 px-6 md:px-12 bg-surface animate-on-scroll"
+      >
+        <div class="max-w-[1400px] mx-auto">
+          <div class="text-center mb-20 space-y-4">
+            <span
+              class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+              >Simple Pricing</span
+            >
+            <h2
+              class="text-5xl md:text-7xl font-black uppercase tracking-tighter"
+            >
+              Choose Your Plan.
+            </h2>
+            <p class="text-lg text-text/60 max-w-2xl mx-auto">
+              Transparent pricing with no hidden fees. Start free, upgrade
+              anytime.
+            </p>
+          </div>
+
+          <div
+            class="grid md:grid-cols-3 gap-1 bg-primary border-4 border-primary"
+          >
+            <!-- Starter Plan -->
+            <div
+              class="bg-white p-12 flex flex-col justify-between min-h-[600px]"
+            >
+              <div class="space-y-8">
+                <div class="space-y-4">
+                  <span
+                    class="text-xs font-black uppercase tracking-widest text-text/40"
+                    >For Beginners</span
+                  >
+                  <h3 class="text-4xl font-black uppercase">Starter</h3>
+                  <p class="text-text/60">
+                    Perfect for owners managing 1-2 properties just getting
+                    started.
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <p class="text-6xl font-black">₹0</p>
+                  <p class="text-sm font-bold text-text/40 uppercase">
+                    Forever Free
+                  </p>
+                </div>
+
+                <ul
+                  class="space-y-4 text-sm font-bold uppercase tracking-wider"
+                >
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-secondary shrink-0"
+                    ></i>
+                    <span>Up to 2 Properties</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-secondary shrink-0"
+                    ></i>
+                    <span>20 Tenants Max</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-secondary shrink-0"
+                    ></i>
+                    <span>Basic Dashboard</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-secondary shrink-0"
+                    ></i>
+                    <span>Digital Agreements</span>
+                  </li>
+                  <li class="flex items-center gap-3 text-text/30">
+                    <i data-lucide="x" class="w-5 h-5 shrink-0"></i>
+                    <span>Automated Payments</span>
+                  </li>
+                  <li class="flex items-center gap-3 text-text/30">
+                    <i data-lucide="x" class="w-5 h-5 shrink-0"></i>
+                    <span>Priority Support</span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                class="w-full border-4 border-primary py-6 font-black uppercase tracking-[0.3em] text-sm hover:bg-primary hover:text-white transition-all"
+              >
+                Get Started Free
+              </button>
+            </div>
+
+            <!-- Professional Plan -->
+            <div
+              class="bg-white p-12 flex flex-col justify-between min-h-[600px] relative overflow-hidden border-4 border-accent"
+            >
+              <div
+                class="absolute top-0 right-0 bg-accent text-white px-6 py-2 text-xs font-black uppercase tracking-widest"
+              >
+                Most Popular
+              </div>
+
+              <div class="space-y-8 pt-8">
+                <div class="space-y-4">
+                  <span
+                    class="text-xs font-black uppercase tracking-widest text-accent"
+                    >For Professionals</span
+                  >
+                  <h3 class="text-4xl font-black uppercase">Professional</h3>
+                  <p class="text-text/60">
+                    Advanced features for serious PG business owners.
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <p class="text-6xl font-black">₹999</p>
+                  <p class="text-sm font-bold text-text/40 uppercase">
+                    Per Property / Month
+                  </p>
+                </div>
+
+                <ul
+                  class="space-y-4 text-sm font-bold uppercase tracking-wider"
+                >
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-accent shrink-0"
+                    ></i>
+                    <span>Unlimited Properties</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-accent shrink-0"
+                    ></i>
+                    <span>Unlimited Tenants</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-accent shrink-0"
+                    ></i>
+                    <span>Advanced Dashboard</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-accent shrink-0"
+                    ></i>
+                    <span>Automated Payments</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-accent shrink-0"
+                    ></i>
+                    <span>Maintenance Tracking</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-accent shrink-0"
+                    ></i>
+                    <span>Priority Support</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-accent shrink-0"
+                    ></i>
+                    <span>Analytics & Reports</span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                class="w-full bg-accent text-white py-6 font-black uppercase tracking-[0.3em] text-sm hover:bg-accent/90 transition-all shadow-xl shadow-accent/20"
+              >
+                Start 14-Day Trial
+              </button>
+            </div>
+
+            <!-- Enterprise Plan -->
+            <div
+              class="bg-white p-12 flex flex-col justify-between min-h-[600px]"
+            >
+              <div class="space-y-8">
+                <div class="space-y-4">
+                  <span
+                    class="text-xs font-black uppercase tracking-widest text-text/40"
+                    >For Enterprises</span
+                  >
+                  <h3 class="text-4xl font-black uppercase">Enterprise</h3>
+                  <p class="text-text/60">
+                    Custom solutions for large-scale PG operations.
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <p class="text-6xl font-black">Custom</p>
+                  <p class="text-sm font-bold text-text/40 uppercase">
+                    Let's Talk
+                  </p>
+                </div>
+
+                <ul
+                  class="space-y-4 text-sm font-bold uppercase tracking-wider"
+                >
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <span>Everything in Pro</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <span>Dedicated Server</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <span>Custom Integrations</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <span>White-Label Option</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <span>24/7 Support</span>
+                  </li>
+                  <li class="flex items-center gap-3">
+                    <i
+                      data-lucide="check"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <span>Account Manager</span>
+                  </li>
+                </ul>
+              </div>
+
+              <button
+                class="w-full border-4 border-primary py-6 font-black uppercase tracking-[0.3em] text-sm hover:bg-primary hover:text-white transition-all"
+              >
+                Contact Sales
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center mt-12 text-text/60 text-sm">
+            <p class="font-bold uppercase tracking-wider">
+              All plans include: Mobile app access • Email support • Regular
+              updates • No setup fees
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final CTA Section -->
+      <section class="py-32 px-6 md:px-12 bg-primary text-white">
+        <div class="max-w-4xl mx-auto text-center space-y-12">
+          <div class="space-y-6">
+            <h2
+              class="text-6xl md:text-8xl font-black uppercase tracking-tighter leading-[0.9]"
+            >
+              Start Managing <br />
+              <span class="text-white/20">Smarter</span> Today.
+            </h2>
+            <p class="text-xl text-white/80 max-w-2xl mx-auto">
+              Join 500+ PG owners who've automated their operations. No credit
+              card required for trial.
+            </p>
+          </div>
+
+          <div
+            class="flex flex-col sm:flex-row gap-4 justify-center items-center"
+          >
+            <button
+              class="bg-accent text-white px-12 py-6 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-accent/90 transition-all shadow-2xl shadow-accent/20"
+            >
+              Start Free Trial
+            </button>
+            <button
+              class="border-4 border-white text-white px-12 py-6 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-white hover:text-primary transition-all"
+            >
+              Schedule Demo
+            </button>
+          </div>
+
+          <div
+            class="pt-12 flex justify-center gap-16 text-sm font-black uppercase tracking-wider opacity-60"
+          >
+            <span>✓ 14-Day Free Trial</span>
+            <span>✓ No Credit Card</span>
+            <span>✓ Cancel Anytime</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-surface border-t-4 border-primary/10 py-16 px-6 md:px-12">
+      <div class="max-w-[1800px] mx-auto">
+        <div class="grid md:grid-cols-12 gap-12 mb-12">
+          <div class="md:col-span-4 space-y-6">
+            <div class="flex items-center gap-3">
+              <div
+                class="w-12 h-12 bg-gradient-to-br from-accent to-secondary rounded-xl flex items-center justify-center"
+              >
+                <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
+              </div>
+              <span class="text-2xl font-black tracking-tight"
+                >PG Management</span
+              >
+            </div>
+            <p class="text-text/60 leading-relaxed">
+              Simplifying PG operations across India. Built for owners, loved by
+              tenants.
+            </p>
+          </div>
+
+          <div class="md:col-span-2 space-y-4">
+            <h6
+              class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
+            >
+              Product
+            </h6>
+            <ul class="space-y-3 text-sm font-bold uppercase tracking-wider">
+              <li>
+                <a href="#features" class="hover:text-accent transition-colors"
+                  >Features</a
+                >
+              </li>
+              <li>
+                <a href="#pricing" class="hover:text-accent transition-colors"
+                  >Pricing</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-accent transition-colors"
+                  >Mobile App</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div class="md:col-span-2 space-y-4">
+            <h6
+              class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
+            >
+              Company
+            </h6>
+            <ul class="space-y-3 text-sm font-bold uppercase tracking-wider">
+              <li>
+                <a href="#" class="hover:text-accent transition-colors"
+                  >About Us</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-accent transition-colors"
+                  >Contact</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-accent transition-colors"
+                  >Careers</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div class="md:col-span-2 space-y-4">
+            <h6
+              class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
+            >
+              Legal
+            </h6>
+            <ul class="space-y-3 text-sm font-bold uppercase tracking-wider">
+              <li>
+                <a href="#" class="hover:text-accent transition-colors"
+                  >Privacy</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-accent transition-colors"
+                  >Terms</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div class="md:col-span-2 space-y-4">
+            <h6
+              class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
+            >
+              Connect
+            </h6>
+            <div class="flex gap-3">
+              <a
+                href="#"
+                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
+              >
+                <i data-lucide="twitter" class="w-5 h-5"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
+              >
+                <i data-lucide="linkedin" class="w-5 h-5"></i>
+              </a>
+              <a
+                href="#"
+                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
+              >
+                <i data-lucide="instagram" class="w-5 h-5"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="pt-8 border-t border-primary/10 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-text/40 font-bold uppercase tracking-wider"
+        >
+          <p>© 2026 PG Management. All Rights Reserved.</p>
+          <p>Made in India 🇮🇳</p>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      lucide.createIcons();
+
+      // Scroll reveal animation with Intersection Observer
+      document.addEventListener("DOMContentLoaded", () => {
+        const observerOptions = {
+          threshold: 0.1,
+          rootMargin: "0px 0px -100px 0px",
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.style.opacity = "1";
+              entry.target.style.transform = "translateY(0)";
+              observer.unobserve(entry.target);
+            }
+          });
+        }, observerOptions);
+
+        // Apply initial hidden state and observe
+        document.querySelectorAll(".animate-on-scroll").forEach((el) => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(60px)";
+          el.style.transition =
+            "opacity 1s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1)";
+          observer.observe(el);
+        });
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+          anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute("href"));
+            if (target) {
+              target.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

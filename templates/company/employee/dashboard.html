@@ -1,10 +1,199 @@
 {% extends 'company/employee/base.html' %} {% block content %}
 <div class="container">
-  <h1 class="mb-4">Employee Dashboard</h1>
+  <!-- Statistics Cards Row -->
+  <div class="row mb-4">
+    <!-- PG Registration Stats -->
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-primary shadow h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div
+                class="text-xs font-weight-bold text-primary text-uppercase mb-1"
+              >
+                Total PG Registered
+              </div>
+              <div class="h5 mb-0 font-weight-bold text-gray-800">
+                {{ pg_stats.total_registered }}
+              </div>
+              <div class="mt-2">
+                <small class="text-success">
+                  <i class="fas fa-check-circle me-1"></i>
+                  {{ pg_stats.active }} Active
+                </small>
+                <small class="text-warning ms-2">
+                  <i class="fas fa-clock me-1"></i>
+                  {{ pg_stats.pending_approval }} Pending
+                </small>
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-building fa-2x text-gray-300"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-  <!-- My Tasks Section -->
+    <!-- Ticket Stats -->
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-info shadow h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div
+                class="text-xs font-weight-bold text-info text-uppercase mb-1"
+              >
+                Ticket Statistics
+              </div>
+              <div class="row no-gutters">
+                <div class="col-6">
+                  <div class="h5 mb-0 font-weight-bold text-gray-800">
+                    {{ ticket_stats.assigned }}
+                  </div>
+                  <div class="text-xs text-muted">Assigned</div>
+                </div>
+                <div class="col-6">
+                  <div class="h5 mb-0 font-weight-bold text-gray-800">
+                    {{ ticket_stats.resolved }}
+                  </div>
+                  <div class="text-xs text-muted">Resolved</div>
+                </div>
+              </div>
+              <div class="mt-2">
+                <small class="text-warning">
+                  <i class="fas fa-spinner me-1"></i>
+                  {{ ticket_stats.in_progress }} In Progress
+                </small>
+                <small class="text-secondary ms-2">
+                  <i class="fas fa-times-circle me-1"></i>
+                  {{ ticket_stats.closed }} Closed
+                </small>
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-ticket-alt fa-2x text-gray-300"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reporting Manager -->
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-success shadow h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div
+                class="text-xs font-weight-bold text-success text-uppercase mb-1"
+              >
+                Reporting Manager
+              </div>
+              <div class="h5 mb-0 font-weight-bold text-gray-800">
+                {% if reporting_manager %} {{ reporting_manager.full_name }} {%
+                else %} Not Assigned {% endif %}
+              </div>
+              <div class="mt-2">
+                {% if reporting_manager %}
+                <small class="text-muted">
+                  <i class="fas fa-envelope me-1"></i>
+                  {{ reporting_manager.email }} </small
+                ><br />
+                <small class="text-muted">
+                  <i class="fas fa-phone me-1"></i>
+                  {{ reporting_manager.mobile }}
+                </small>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-user-tie fa-2x text-gray-300"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PG Registration Timeframe -->
+    <div class="col-xl-3 col-md-6 mb-4">
+      <div class="card border-left-warning shadow h-100 py-2">
+        <div class="card-body">
+          <div class="row no-gutters align-items-center">
+            <div class="col mr-2">
+              <div
+                class="text-xs font-weight-bold text-warning text-uppercase mb-1"
+              >
+                PG Registrations (This {{ timeframe|default('Month') }})
+              </div>
+              <div class="h5 mb-0 font-weight-bold text-gray-800">
+                {{ pg_stats.timeframe_count }}
+              </div>
+              <div class="mt-2">
+                <!-- Timeframe Filter -->
+                <div class="dropdown">
+                  <button
+                    class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                    type="button"
+                    id="timeframeDropdown"
+                    data-bs-toggle="dropdown"
+                  >
+                    <i class="fas fa-calendar me-1"></i>
+                    {{ timeframe|default('This Month') }}
+                  </button>
+                  <div class="dropdown-menu">
+                    <a
+                      class="dropdown-item"
+                      href="{{ url_for('employee.employee_dashboard', timeframe='today') }}"
+                    >
+                      Today
+                    </a>
+                    <a
+                      class="dropdown-item"
+                      href="{{ url_for('employee.employee_dashboard', timeframe='week') }}"
+                    >
+                      This Week
+                    </a>
+                    <a
+                      class="dropdown-item"
+                      href="{{ url_for('employee.employee_dashboard', timeframe='month') }}"
+                    >
+                      This Month
+                    </a>
+                    <a
+                      class="dropdown-item"
+                      href="{{ url_for('employee.employee_dashboard', timeframe='quarter') }}"
+                    >
+                      This Quarter
+                    </a>
+                    <a
+                      class="dropdown-item"
+                      href="{{ url_for('employee.employee_dashboard', timeframe='year') }}"
+                    >
+                      This Year
+                    </a>
+                    <a
+                      class="dropdown-item"
+                      href="{{ url_for('employee.employee_dashboard', timeframe='all') }}"
+                    >
+                      All Time
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-auto">
+              <i class="fas fa-chart-line fa-2x text-gray-300"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Row -->
   <div class="row">
-    <!-- Assigned Tickets -->
+    <!-- My Tasks Section -->
     <div class="col-md-6 mb-4">
       <div class="card shadow">
         <div class="card-header bg-primary text-white">
@@ -189,6 +378,60 @@
     </div>
   </div>
 
+  <!-- PG Registration Statistics Chart (Optional) -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card shadow">
+        <div class="card-header bg-secondary text-white">
+          <h5 class="mb-0">
+            <i class="fas fa-chart-bar me-2"></i>PG Registration Overview
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-md-3 mb-3">
+              <div class="p-3 border rounded">
+                <h3 class="text-primary">{{ pg_stats.total_registered }}</h3>
+                <p class="text-muted mb-0">Total Registered</p>
+              </div>
+            </div>
+            <div class="col-md-3 mb-3">
+              <div class="p-3 border rounded">
+                <h3 class="text-success">{{ pg_stats.active }}</h3>
+                <p class="text-muted mb-0">Active PGs</p>
+              </div>
+            </div>
+            <div class="col-md-3 mb-3">
+              <div class="p-3 border rounded">
+                <h3 class="text-warning">{{ pg_stats.pending_approval }}</h3>
+                <p class="text-muted mb-0">Pending Approval</p>
+              </div>
+            </div>
+            <div class="col-md-3 mb-3">
+              <div class="p-3 border rounded">
+                <h3 class="text-danger">{{ pg_stats.inactive }}</h3>
+                <p class="text-muted mb-0">Inactive PGs</p>
+              </div>
+            </div>
+          </div>
+          <hr />
+          <div class="text-center">
+            <p class="text-muted">
+              <i class="fas fa-info-circle me-1"></i>
+              These statistics show PGs you have registered through the system.
+            </p>
+            <a
+              href="{{ url_for('employee.employee_pg_requests') }}"
+              class="btn btn-outline-primary btn-sm"
+            >
+              <i class="fas fa-list me-1"></i>View All PG Requests
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Recent Activity (Optional) -->
   <div class="row mt-4">
     <div class="col-12">
@@ -216,28 +459,58 @@
     transform: translateY(-1px);
     transition: all 0.2s ease;
   }
+
   .badge {
     font-size: 0.75em;
   }
+
   .card {
     border-radius: 10px;
     border: none;
   }
+
   .card-header {
     border-radius: 10px 10px 0 0 !important;
   }
+
   .btn-outline-primary,
   .btn-outline-success,
   .btn-outline-warning,
   .btn-outline-info {
     border-width: 2px;
   }
+
   .btn-outline-primary:hover,
   .btn-outline-success:hover,
   .btn-outline-warning:hover,
   .btn-outline-info:hover {
     transform: translateY(-2px);
     transition: all 0.2s ease;
+  }
+
+  /* Statistics cards styling */
+  .border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+  }
+
+  .border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+  }
+
+  .border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+  }
+
+  .border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+  }
+
+  .text-gray-800 {
+    color: #5a5c69 !important;
+  }
+
+  .text-gray-300 {
+    color: #dddfeb !important;
   }
 </style>
 

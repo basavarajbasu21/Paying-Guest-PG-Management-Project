@@ -1,0 +1,24 @@
+{
+  "name": "pg-management",
+  "version": "1.0.0",
+  "description": "PG Management Platform",
+  "main": "app.py",
+  "scripts": {
+    "dev": "concurrently \"npm run watch:css\" \"flask run\"",
+    "build:css": "npx tailwindcss -i ./static/landingpage/css/tailwind.css -o ./static/landingpage/css/main.css --minify",
+    "watch:css": "npx tailwindcss -i ./static/landingpage/css/tailwind.css -o ./static/landingpage/css/main.css --watch",
+    "start": "flask run"
+  },
+  "dependencies": {
+    "@dhiwise/component-tagger": "^1.0.14",
+    "concurrently": "^8.2.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "^0.5.7",
+    "@tailwindcss/typography": "^0.5.16",
+    "@tailwindcss/aspect-ratio": "^0.4.2",
+    "@tailwindcss/container-queries": "^0.1.1",
+    "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7"
+  }
+}

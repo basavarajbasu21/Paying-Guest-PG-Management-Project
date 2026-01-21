@@ -9,7 +9,7 @@ from sqlalchemy import or_, cast, String
 from complaints.complaint_utils import WORKSTATE_STATUS_MAP
 from models import (
     db, StaffUser, OwnerComplaint, TicketChat, EmployeePGRequest,
-    PlanningTask, StaffActivityLog, PGList, PGRooms, Beds, OwnerComplaintMessage
+    PlanningTask, StaffActivityLog, PGList, PGRooms, Beds, OwnerComplaintMessage, EmployeeAssignment
 )
 from forms import RoomForm
 from complaints.complaint_utils import is_chat_enabled
@@ -130,22 +130,164 @@ def employee_logout():
 @employee_login_required
 def employee_dashboard():
     employee_id = session['staff_id']
+    timeframe = request.args.get('timeframe', 'month')  # Default to month
 
-    # tickets assigned to this employee
+    # Get tickets assigned to this employee
     assigned_tickets = OwnerComplaint.query.filter_by(
         assigned_employee_id=employee_id
     ).order_by(OwnerComplaint.created_at.desc()).all()
 
-    # planning tasks assigned to this employee
+    # Get planning tasks assigned to this employee
     tasks = PlanningTask.query.filter_by(
         assignee_id=employee_id
     ).order_by(PlanningTask.created_at.desc()).all()
 
+    # Get employee's reporting manager from EmployeeAssignment table
+    reporting_manager = None
+    manager_assignment = EmployeeAssignment.query.filter_by(
+        employee_id=employee_id
+    ).order_by(EmployeeAssignment.created_at.desc()).first()
+    
+    if manager_assignment and manager_assignment.manager:
+        reporting_manager = manager_assignment.manager
+
+    # Calculate PG registration statistics
+    pg_stats = calculate_pg_registration_stats(employee_id, timeframe)
+    
+    # Calculate ticket statistics
+    ticket_stats = calculate_ticket_stats(employee_id)
+
     return render_template(
         'company/employee/dashboard.html',
         tickets=assigned_tickets,
-        tasks=tasks
+        tasks=tasks,
+        reporting_manager=reporting_manager,
+        pg_stats=pg_stats,
+        ticket_stats=ticket_stats,
+        timeframe=timeframe
     )
+
+
+def calculate_pg_registration_stats(employee_id, timeframe='month'):
+    """
+    Calculate PG registration statistics for an employee
+    """
+    from datetime import datetime, timedelta
+    from sqlalchemy import and_, extract
+    
+    now = datetime.utcnow()
+    
+    # Timeframe filters
+    timeframe_filters = {
+        'today': and_(
+            extract('year', EmployeePGRequest.created_at) == now.year,
+            extract('month', EmployeePGRequest.created_at) == now.month,
+            extract('day', EmployeePGRequest.created_at) == now.day
+        ),
+        'week': EmployeePGRequest.created_at >= now - timedelta(days=7),
+        'month': and_(
+            extract('year', EmployeePGRequest.created_at) == now.year,
+            extract('month', EmployeePGRequest.created_at) == now.month
+        ),
+        'quarter': EmployeePGRequest.created_at >= now - timedelta(days=90),
+        'year': extract('year', EmployeePGRequest.created_at) == now.year,
+        'all': True  # No filter for all time
+    }
+    
+    # Base query for PG requests by this employee
+    base_query = EmployeePGRequest.query.filter_by(employee_id=employee_id)
+    
+    # Get PG requests count for the timeframe
+    timeframe_filter = timeframe_filters.get(timeframe, timeframe_filters['month'])
+    if timeframe_filter is not True:  # 'all' case
+        pg_requests_query = base_query.filter(timeframe_filter)
+    else:
+        pg_requests_query = base_query
+    
+    # Count total PG registrations (approved and pending)
+    total_registered = pg_requests_query.count()
+    
+    # Count pending approvals
+    pending_approval = pg_requests_query.filter_by(status='PENDING').count()
+    
+    # Get approved PG requests
+    approved_requests = base_query.filter_by(status='APPROVED').all()
+    
+    # Extract PG IDs from approved requests
+    approved_pg_ids = []
+    for req in approved_requests:
+        try:
+            data = json.loads(req.pg_data_json)
+            pg_name = data.get('pg', {}).get('pg_name')
+            owner_mobile = data.get('pg', {}).get('owner_mobile')
+            if pg_name and owner_mobile:
+                # Find the actual PG in PGList
+                pg = PGList.query.filter_by(
+                    pg_name=pg_name, 
+                    owner_mobile=owner_mobile
+                ).first()
+                if pg:
+                    approved_pg_ids.append(pg.pg_id)  # Note: using pg_id
+        except Exception as e:
+            current_app.logger.error(f"Error processing PG request {req.id}: {e}")
+            continue
+    
+    # Count active/inactive PGs
+    active_count = 0
+    inactive_count = 0
+    
+    if approved_pg_ids:
+        active_count = PGList.query.filter(
+            PGList.pg_id.in_(approved_pg_ids),
+            PGList.is_active == True
+        ).count()
+        
+        inactive_count = PGList.query.filter(
+            PGList.pg_id.in_(approved_pg_ids),
+            PGList.is_active == False
+        ).count()
+    
+    return {
+        'total_registered': total_registered,
+        'pending_approval': pending_approval,
+        'active': active_count,
+        'inactive': inactive_count,
+        'timeframe_count': total_registered  # Count for the selected timeframe
+    }
+
+
+def calculate_ticket_stats(employee_id):
+    """
+    Calculate ticket statistics for an employee
+    """
+    # Count tickets by status
+    assigned_count = OwnerComplaint.query.filter_by(
+        assigned_employee_id=employee_id,
+        work_state='ASSIGNED'
+    ).count()
+    
+    in_progress_count = OwnerComplaint.query.filter_by(
+        assigned_employee_id=employee_id,
+        work_state='IN_PROGRESS'
+    ).count()
+    
+    resolved_count = OwnerComplaint.query.filter_by(
+        assigned_employee_id=employee_id,
+        work_state='RESOLVED'
+    ).count()
+    
+    closed_count = OwnerComplaint.query.filter_by(
+        assigned_employee_id=employee_id,
+        work_state='CLOSED'
+    ).count()
+    
+    return {
+        'assigned': assigned_count,
+        'in_progress': in_progress_count,
+        'resolved': resolved_count,
+        'closed': closed_count,
+        'total': assigned_count + in_progress_count + resolved_count + closed_count
+    }
 
 # -------------------- LIST / VIEW TICKETS --------------------
 
