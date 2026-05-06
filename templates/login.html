@@ -1,60 +1,258 @@
-{% extends "base.html" %} {% block content %}
-<div class="container">
-  <div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-      <div class="card border-0 shadow-sm mt-5">
-        <div class="card-body p-5">
-          <div class="text-center mb-4">
-            <i class="fas fa-home fa-3x text-primary mb-3"></i>
-            <h1 class="h3 mb-3 fw-normal">PG Management Login</h1>
-            <p class="text-muted">Sign in to access your dashboard</p>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | PG Management</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='landingpage/css/main.css') }}"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cabinet+Grotesk:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+  </head>
+  <body class="bg-surface text-text min-h-screen">
+    <!-- Header -->
+    <header
+      class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-primary/10"
+    >
+      <div
+        class="max-w-[1800px] mx-auto flex items-center justify-between px-6 md:px-12 h-20"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 bg-gradient-to-br from-accent to-secondary rounded-xl flex items-center justify-center"
+          >
+            <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
           </div>
+          <a href="/" class="text-2xl font-black tracking-tight"
+            >PG Management</a
+          >
+        </div>
 
-          <form method="POST" class="needs-validation" novalidate>
-            {{ form.hidden_tag() }}
-
-            <div class="mb-3">
-              {{ form.owner_mobile.label(class="form-label small text-muted") }}
-              <div class="input-group">
-                <span class="input-group-text"
-                  ><i class="fas fa-mobile-alt"></i
-                ></span>
-                {{ form.owner_mobile(class="form-control form-control-lg",
-                placeholder="Enter mobile number") }}
-              </div>
-              <div class="invalid-feedback">
-                Please provide a valid mobile number.
-              </div>
-            </div>
-
-            <div class="mb-4">
-              {{ form.password.label(class="form-label small text-muted") }}
-              <div class="input-group">
-                <span class="input-group-text"
-                  ><i class="fas fa-lock"></i
-                ></span>
-                {{ form.password(class="form-control form-control-lg",
-                placeholder="Enter password") }}
-              </div>
-              <div class="invalid-feedback">Please provide your password.</div>
-            </div>
-
-            <div class="d-grid mb-3">
-              {{ form.submit(class="btn btn-primary btn-lg rounded-pill") }}
-            </div>
-
-            <div class="text-center small">
-              <a
-                href="{{ url_for('forgot_password') }}"
-                class="text-decoration-none"
-              >
-                <i class="fas fa-question-circle me-1"></i>Forgot Password?
-              </a>
-            </div>
-          </form>
+        <div class="flex items-center gap-4">
+          <button
+            class="text-sm font-bold uppercase tracking-wider hover:text-accent transition-colors"
+          >
+            <a href="{{ url_for('login') }}" class="nav-link">Login</a>
+          </button>
+          <button
+            class="bg-accent text-white px-6 py-3 rounded-full text-sm font-bold uppercase tracking-wider hover:bg-accent/90 transition-all shadow-lg shadow-accent/20"
+          >
+            <a href="landingpage/">Back to Home</a>
+          </button>
         </div>
       </div>
-    </div>
-  </div>
-</div>
-{% endblock %}
+    </header>
+
+    <main class="pt-20 min-h-screen flex items-center">
+      <div class="max-w-[1400px] mx-auto w-full px-6 md:px-12 py-20">
+        <div class="grid lg:grid-cols-2 gap-16 items-center">
+          <!-- Left Column - Branding -->
+          <div class="space-y-8">
+            <div class="flex items-center gap-4 mb-6">
+              <div class="h-1 w-12 bg-accent"></div>
+              <span
+                class="text-xs font-black uppercase tracking-[0.3em] text-accent"
+                >Secure ACCESS</span
+              >
+            </div>
+
+            <h1
+              class="text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.85] magazine-heading"
+            >
+              Owner<br />
+              <span class="text-primary/20">Dashboard</span><br />
+              Login.
+            </h1>
+
+            <p
+              class="text-xl text-text/60 leading-relaxed max-w-xl font-medium"
+            >
+              Access your complete property management dashboard. Track
+              payments, manage tenants, and handle maintenance requests from one
+              powerful interface.
+            </p>
+          </div>
+
+          <!-- Right Column - Login Form -->
+          <div class="relative">
+            <div
+              class="bg-white/40 backdrop-blur-xl rounded-[60px] border border-primary/20 p-8 md:p-12 shadow-2xl relative overflow-hidden"
+            >
+              <div
+                class="absolute inset-0 bg-gradient-radial from-accent/5 to-transparent"
+              ></div>
+
+              <div class="relative z-10">
+                <!-- Form Header -->
+                <div class="text-center mb-10">
+                  <div
+                    class="w-20 h-20 bg-gradient-to-br from-accent to-secondary rounded-2xl flex items-center justify-center mx-auto mb-6"
+                  >
+                    <i data-lucide="lock" class="w-10 h-10 text-white"></i>
+                  </div>
+                  <h2 class="text-4xl font-black uppercase tracking-tight mb-2">
+                    Owner Login
+                  </h2>
+                  <p class="text-text/60 font-medium">
+                    Login in to manage your properties
+                  </p>
+                </div>
+
+                <!-- Login Form -->
+                <form method="POST" class="space-y-8">
+                  {{ form.hidden_tag() }}
+
+                  <!-- Mobile Number Field -->
+                  <div class="space-y-2">
+                    <label
+                      class="text-sm font-black uppercase tracking-wider text-text/80"
+                    >
+                      Mobile Number
+                    </label>
+                    <div class="relative group">
+                      <div
+                        class="absolute left-4 top-1/2 -translate-y-1/2 text-text/40 group-focus-within:text-accent transition-colors"
+                      >
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                      </div>
+                      {{ form.owner_mobile(class="w-full bg-white/50
+                      backdrop-blur-sm border-2 border-primary/10 rounded-2xl
+                      py-5 pl-12 pr-4 text-lg font-bold text-primary
+                      placeholder:text-primary/30 focus:border-accent
+                      focus:outline-none focus:ring-4 focus:ring-accent/20
+                      transition-all", placeholder="Enter 10-digit mobile
+                      number") }}
+                    </div>
+                  </div>
+
+                  <!-- Password Field -->
+                  <div class="space-y-2">
+                    <label
+                      class="text-sm font-black uppercase tracking-wider text-text/80"
+                    >
+                      Password
+                    </label>
+                    <div class="relative group">
+                      <div
+                        class="absolute left-4 top-1/2 -translate-y-1/2 text-text/40 group-focus-within:text-accent transition-colors"
+                      >
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                      </div>
+                      {{ form.password(class="w-full bg-white/50
+                      backdrop-blur-sm border-2 border-primary/10 rounded-2xl
+                      py-5 pl-12 pr-12 text-lg font-bold text-primary
+                      placeholder:text-primary/30 focus:border-accent
+                      focus:outline-none focus:ring-4 focus:ring-accent/20
+                      transition-all", placeholder="Enter your password") }}
+                      <button
+                        type="button"
+                        class="absolute right-4 top-1/2 -translate-y-1/2 text-text/40 hover:text-accent transition-colors"
+                        onclick="togglePassword()"
+                      >
+                        <i
+                          data-lucide="eye"
+                          class="w-5 h-5"
+                          id="password-toggle"
+                        ></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Submit Button -->
+                  <div>
+                    <button
+                      type="submit"
+                      class="w-full bg-accent text-white py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-accent/90 transition-all shadow-xl shadow-accent/20 flex items-center justify-center gap-3 group"
+                    >
+                      <a href="{{ url_for('index') }}">
+                        <i
+                          class="w-5 h-5 group-hover:translate-x-1 transition-transform"
+                        ></i>
+                        Login
+                      </a>
+                    </button>
+                  </div>
+
+                  <!-- Forgot Password Link -->
+                  <div class="text-center pt-6 border-t border-primary/10">
+                    <a
+                      href="{{ url_for('forgot_password') }}"
+                      class="text-sm font-bold uppercase tracking-wider text-text/60 hover:text-accent transition-colors inline-flex items-center gap-2"
+                    >
+                      <i data-lucide="help-circle" class="w-4 h-4"></i>
+                      Forgot Password?
+                    </a>
+                  </div>
+
+                  <!------ Register Your PG ------->
+                  <div>
+                    <p
+                      class="text-xl text-text/40 leading-relaxed max-w-xl font-low"
+                    >
+                      If you don't have an account, please register your PG
+                    </p>
+                    <button
+                      type="submit"
+                      class="w-full bg-accent text-white py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-accent/90 transition-all shadow-xl shadow-accent/20 flex items-center justify-center gap-3 group"
+                    >
+                      <a href="{{ url_for('register') }}">
+                        <i data-lucide="home-plus" class="w-4 h-4"></i>
+                        Register Your PG
+                      </a>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Decorative Elements -->
+            <div
+              class="absolute -bottom-6 -right-6 w-32 h-32 bg-secondary/10 rounded-full blur-3xl"
+            ></div>
+            <div
+              class="absolute -top-6 -left-6 w-40 h-40 bg-accent/10 rounded-full blur-3xl"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      lucide.createIcons();
+
+      // Toggle password visibility
+      function togglePassword() {
+        const passwordInput = document.querySelector('input[name="password"]');
+        const toggleIcon = document.getElementById("password-toggle");
+
+        if (passwordInput.type === "password") {
+          passwordInput.type = "text";
+          toggleIcon.setAttribute("data-lucide", "eye-off");
+        } else {
+          passwordInput.type = "password";
+          toggleIcon.setAttribute("data-lucide", "eye");
+        }
+
+        lucide.createIcons();
+      }
+
+      // Add focus effects to form inputs
+      document.querySelectorAll("input").forEach((input) => {
+        input.addEventListener("focus", function () {
+          this.parentElement.classList.add("ring-4", "ring-accent/20");
+        });
+
+        input.addEventListener("blur", function () {
+          this.parentElement.classList.remove("ring-4", "ring-accent/20");
+        });
+      });
+    </script>
+  </body>
+</html>

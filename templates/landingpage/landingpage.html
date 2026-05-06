@@ -30,7 +30,7 @@
           >
             <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
           </div>
-          <a href="#" class="text-2xl font-black tracking-tight"
+          <a href="" class="text-2xl font-black tracking-tight"
             >PG Management</a
           >
         </div>
@@ -56,12 +56,14 @@
           <button
             class="text-sm font-bold uppercase tracking-wider hover:text-accent transition-colors hidden md:block"
           >
-            Login
+            <a class="nav-link" href="{{ url_for('login') }}">
+              Login To PG Manager</a
+            >
           </button>
           <button
             class="bg-accent text-white px-6 py-3 rounded-full text-sm font-bold uppercase tracking-wider hover:bg-accent/90 transition-all shadow-lg shadow-accent/20"
           >
-            Start Free Trial
+            <a href="{{ url_for('register') }}">Register New PG</a>
           </button>
         </div>
       </div>
