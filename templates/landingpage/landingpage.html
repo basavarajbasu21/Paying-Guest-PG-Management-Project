@@ -42,7 +42,7 @@
             >Features</a
           >
           <a href="#how-it-works" class="hover:text-accent transition-colors"
-            >How It Works</a
+            >How To Register</a
           >
           <a href="#testimonials" class="hover:text-accent transition-colors"
             >Stories</a
@@ -63,7 +63,7 @@
           <button
             class="bg-accent text-white px-6 py-3 rounded-full text-sm font-bold uppercase tracking-wider hover:bg-accent/90 transition-all shadow-lg shadow-accent/20"
           >
-            <a href="{{ url_for('register') }}">Register New PG</a>
+            <a href="{{ url_for('register') }}">Register New PG - FREE</a>
           </button>
         </div>
       </div>
@@ -87,7 +87,14 @@
                 class="text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter uppercase leading-[0.85] magazine-heading"
               >
                 Manage <br />
-                <span class="text-primary/20">Every</span> <br />
+                <span class="rotating-word-wrapper relative inline-block">
+                  <span
+                    class="rotating-word text-primary/20 inline-block transition-all duration-500"
+                    id="rotatingWord"
+                    >EVERY</span
+                  >
+                </span>
+                <br />
                 PG Property.
               </h1>
               <p
@@ -102,7 +109,9 @@
                 <button
                   class="bg-primary text-white px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
                 >
-                  Start Free Trial
+                  <a href="{{ url_for('register') }}"
+                    >Start Free PG Management</a
+                  >
                 </button>
                 <button
                   class="border-4 border-primary text-primary px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary hover:text-white transition-all"
@@ -161,7 +170,7 @@
                   >
                     Featured Property
                   </p>
-                  <p class="text-2xl font-black">Premium Student Living</p>
+                  <p class="text-2xl font-black">Advance PG Management</p>
                 </div>
               </div>
             </div>
@@ -199,331 +208,200 @@
               class="absolute inset-0 bg-gradient-radial from-accent/5 to-transparent"
             ></div>
 
-            <!-- Dashboard Mockup -->
+            <!-- Dashboard Image -->
             <div class="relative z-10">
-              <div class="bg-primary rounded-[40px] p-8 shadow-2xl">
-                <!-- Header -->
-                <div
-                  class="flex items-center justify-between mb-8 pb-6 border-b border-white/10"
-                >
-                  <div class="flex items-center gap-4">
-                    <div
-                      class="w-12 h-12 bg-accent rounded-xl flex items-center justify-center"
-                    >
-                      <i
-                        data-lucide="layout-dashboard"
-                        class="w-6 h-6 text-white"
-                      ></i>
-                    </div>
-                    <div>
-                      <p class="text-white font-bold">Owner Dashboard</p>
-                      <p class="text-white/40 text-sm">
-                        Last updated: Just now
-                      </p>
-                    </div>
-                  </div>
-                  <div class="flex gap-2">
-                    <div class="w-3 h-3 rounded-full bg-white/20"></div>
-                    <div class="w-3 h-3 rounded-full bg-white/20"></div>
-                    <div class="w-3 h-3 rounded-full bg-white/20"></div>
-                  </div>
-                </div>
-
-                <!-- Stats Grid -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                  <div
-                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
-                  >
-                    <p
-                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
-                    >
-                      Total Properties
-                    </p>
-                    <p class="text-4xl font-black text-white">8</p>
-                    <div
-                      class="mt-4 flex items-center gap-2 text-secondary text-sm font-bold"
-                    >
-                      <i data-lucide="trending-up" class="w-4 h-4"></i>
-                      <span>+2 this month</span>
-                    </div>
-                  </div>
-                  <div
-                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
-                  >
-                    <p
-                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
-                    >
-                      Occupancy
-                    </p>
-                    <p class="text-4xl font-black text-white">94%</p>
-                    <div
-                      class="mt-4 h-2 bg-white/10 rounded-full overflow-hidden"
-                    >
-                      <div class="h-full bg-secondary w-[94%]"></div>
-                    </div>
-                  </div>
-                  <div
-                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
-                  >
-                    <p
-                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
-                    >
-                      Monthly Revenue
-                    </p>
-                    <p class="text-4xl font-black text-white">₹2.8L</p>
-                    <div
-                      class="mt-4 flex items-center gap-2 text-secondary text-sm font-bold"
-                    >
-                      <i data-lucide="arrow-up" class="w-4 h-4"></i>
-                      <span>+12% MoM</span>
-                    </div>
-                  </div>
-                  <div
-                    class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
-                  >
-                    <p
-                      class="text-white/60 text-xs font-bold uppercase tracking-wider mb-2"
-                    >
-                      Pending Requests
-                    </p>
-                    <p class="text-4xl font-black text-white">3</p>
-                    <div
-                      class="mt-4 flex items-center gap-2 text-accent text-sm font-bold"
-                    >
-                      <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                      <span>Action needed</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Recent Activity -->
-                <div
-                  class="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10"
-                >
-                  <p class="text-white font-bold mb-4 flex items-center gap-2">
-                    <i data-lucide="activity" class="w-5 h-5"></i>
-                    Recent Activity
-                  </p>
-                  <div class="space-y-3">
-                    <div
-                      class="flex items-center justify-between py-3 border-b border-white/5"
-                    >
-                      <div class="flex items-center gap-3">
-                        <div class="w-2 h-2 rounded-full bg-secondary"></div>
-                        <span class="text-white/80 text-sm"
-                          >Rent collected - Room 204</span
-                        >
-                      </div>
-                      <span class="text-white/40 text-xs">2 min ago</span>
-                    </div>
-                    <div
-                      class="flex items-center justify-between py-3 border-b border-white/5"
-                    >
-                      <div class="flex items-center gap-3">
-                        <div class="w-2 h-2 rounded-full bg-accent"></div>
-                        <span class="text-white/80 text-sm"
-                          >New booking request</span
-                        >
-                      </div>
-                      <span class="text-white/40 text-xs">15 min ago</span>
-                    </div>
-                    <div class="flex items-center justify-between py-3">
-                      <div class="flex items-center gap-3">
-                        <div class="w-2 h-2 rounded-full bg-white/40"></div>
-                        <span class="text-white/80 text-sm"
-                          >Maintenance completed - AC Repair</span
-                        >
-                      </div>
-                      <span class="text-white/40 text-xs">1 hour ago</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <img
+                src="{{ url_for('static', filename='landingpage/owner_dashboard.png') }}"
+                alt="PG Management Dashboard showing occupancy rates, revenue, expenses, and profit metrics"
+                class="w-full h-auto rounded-[40px] shadow-2xl"
+              />
             </div>
           </div>
 
+          <!-- Explore Full Dashboard Button -->
           <div class="text-center mt-12">
             <button
+              id="exploreDashboardBtn"
               class="bg-primary text-white px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all shadow-xl inline-flex items-center gap-3"
             >
               <span>Explore Full Dashboard</span>
               <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </button>
           </div>
-        </div>
+
+          <!-- Dashboard Slideshow Modal -->
+<div
+  id="dashboardModal"
+  class="fixed inset-0 z-[200] hidden bg-primary/95 backdrop-blur-xl"
+>
+  <!-- Close Button -->
+  <button
+    id="closeModal"
+    class="absolute top-8 right-8 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
+  >
+    <i data-lucide="x" class="w-8 h-8 text-white"></i>
+  </button>
+
+  <!-- Navigation Arrows -->
+  <button
+    id="prevSlide"
+    class="absolute left-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
+  >
+    <i data-lucide="chevron-left" class="w-8 h-8 text-white"></i>
+  </button>
+
+  <button
+    id="nextSlide"
+    class="absolute right-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
+  >
+    <i data-lucide="chevron-right" class="w-8 h-8 text-white"></i>
+  </button>
+
+  <!-- Image Container -->
+  <div id="imageContainer" class="w-full h-full flex items-center justify-center p-8 md:p-20 pt-24 md:pt-28">
+    <img
+      id="slideImage"
+      src=""
+      alt="Dashboard screenshot"
+      class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl cursor-pointer"
+    />
+  </div>
+
+  <!-- Counter -->
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-50">
+    <div class="bg-white/10 backdrop-blur-sm px-8 py-3 rounded-full border border-white/20">
+      <span id="slideCounter" class="text-white font-black text-lg tracking-wider">1 / 11</span>
+    </div>
+  </div>
+
+  <!-- Dot Navigation -->
+  <div class="absolute bottom-24 left-1/2 -translate-x-1/2 z-50 flex gap-3">
+  </div>
+</div>
       </section>
 
       <!-- Tenant Booking Section -->
-      <section
-        id="how-it-works"
-        class="py-32 px-6 md:px-12 bg-primary text-white animate-on-scroll"
-      >
-        <div class="max-w-[1400px] mx-auto">
-          <div class="grid lg:grid-cols-2 gap-16 items-center">
-            <div class="space-y-8">
-              <div class="space-y-4">
-                <span
-                  class="text-xs font-black uppercase tracking-[0.5em] text-accent"
-                  >For Tenants</span
-                >
-                <h2
-                  class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9]"
-                >
-                  Book Your Room In 3 Clicks.
-                </h2>
-              </div>
+<section
+  id="how-it-works"
+  class="py-32 px-6 md:px-12 bg-primary text-white animate-on-scroll"
+>
+  <div class="max-w-[1400px] mx-auto">
+    <div class="grid lg:grid-cols-2 gap-16 items-center">
+      <div class="space-y-8">
+        <div class="space-y-4">
+          <span
+            class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+            >For REGISTRATION</span
+          >
+          <h2
+            class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9]"
+          >
+            Register Your PG In 5 Clicks.
+          </h2>
+        </div>
 
-              <p class="text-xl text-white/80 leading-relaxed">
-                Finding and booking a PG has never been easier. Browse verified
-                properties, check real-time availability, and move in within 24
-                hours.
-              </p>
+        <p class="text-xl text-white/80 leading-relaxed">
+          Registering your PG on our platform is quick and easy. Just follow these simple steps to get started and reach thousands of potential tenants instantly.
+        </p>
 
-              <div class="space-y-6 pt-8">
-                <div class="flex gap-6 items-start group">
-                  <div
-                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-                  >
-                    01
-                  </div>
-                  <div>
-                    <h4 class="font-black text-xl mb-2 uppercase">
-                      Search & Filter
-                    </h4>
-                    <p class="text-white/60">
-                      Find PGs by location, budget, and amenities. Real photos,
-                      verified reviews.
-                    </p>
-                  </div>
-                </div>
-                <div class="flex gap-6 items-start group">
-                  <div
-                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-                  >
-                    02
-                  </div>
-                  <div>
-                    <h4 class="font-black text-xl mb-2 uppercase">
-                      Book Instantly
-                    </h4>
-                    <p class="text-white/60">
-                      Select your room, pay security deposit online, sign
-                      digital agreement.
-                    </p>
-                  </div>
-                </div>
-                <div class="flex gap-6 items-start group">
-                  <div
-                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-                  >
-                    03
-                  </div>
-                  <div>
-                    <h4 class="font-black text-xl mb-2 uppercase">Move In</h4>
-                    <p class="text-white/60">
-                      Get keys, complete KYC, and settle in. Automated rent
-                      reminders included.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                class="bg-white text-primary px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-white/90 transition-all shadow-xl mt-8"
-              >
-                Download Tenant App
-              </button>
+        <div class="space-y-6 pt-8">
+          <div class="flex gap-6 items-start group">
+            <div
+              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+            >
+              01
             </div>
-
-            <div class="relative">
-              <div
-                class="aspect-[9/16] max-w-sm mx-auto bg-white/10 backdrop-blur-xl rounded-[60px] border-8 border-white/20 p-4 shadow-2xl"
-              >
-                <div class="bg-surface rounded-[48px] h-full overflow-hidden">
-                  <!-- Mobile App Mockup -->
-                  <div class="p-6 space-y-6">
-                    <div class="flex items-center justify-between">
-                      <i data-lucide="menu" class="w-6 h-6 text-primary"></i>
-                      <div class="w-10 h-10 bg-accent rounded-full"></div>
-                    </div>
-
-                    <div>
-                      <p class="text-sm text-text/60 mb-2">Search Location</p>
-                      <div
-                        class="bg-white border-2 border-primary/20 rounded-2xl p-4 flex items-center gap-3"
-                      >
-                        <i
-                          data-lucide="map-pin"
-                          class="w-5 h-5 text-accent"
-                        ></i>
-                        <span class="font-bold text-primary"
-                          >Koramangala, Bangalore</span
-                        >
-                      </div>
-                    </div>
-
-                    <div class="space-y-3">
-                      <div
-                        class="bg-white rounded-2xl p-4 border-2 border-accent shadow-lg"
-                      >
-                        <div class="flex items-start gap-3 mb-3">
-                          <div class="w-20 h-20 bg-primary/10 rounded-xl"></div>
-                          <div class="flex-grow">
-                            <p class="font-bold text-primary mb-1">
-                              Comfort Stay PG
-                            </p>
-                            <p class="text-xs text-text/60 mb-2">
-                              Single Room • Attached Bath
-                            </p>
-                            <p class="text-lg font-black text-accent">
-                              ₹8,500/mo
-                            </p>
-                          </div>
-                        </div>
-                        <div class="flex gap-2">
-                          <span
-                            class="text-xs bg-secondary/20 text-secondary px-3 py-1 rounded-full font-bold"
-                            >Available</span
-                          >
-                          <span
-                            class="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full font-bold"
-                            >WiFi</span
-                          >
-                        </div>
-                      </div>
-
-                      <div
-                        class="bg-white rounded-2xl p-4 border-2 border-primary/10"
-                      >
-                        <div class="flex items-start gap-3 mb-3">
-                          <div class="w-20 h-20 bg-primary/10 rounded-xl"></div>
-                          <div class="flex-grow">
-                            <p class="font-bold text-primary mb-1">
-                              Elite Residency
-                            </p>
-                            <p class="text-xs text-text/60 mb-2">
-                              Double Sharing • AC
-                            </p>
-                            <p class="text-lg font-black text-primary">
-                              ₹6,000/mo
-                            </p>
-                          </div>
-                        </div>
-                        <div class="flex gap-2">
-                          <span
-                            class="text-xs bg-accent/20 text-accent px-3 py-1 rounded-full font-bold"
-                            >2 Rooms Left</span
-                          >
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div>
+              <h4 class="font-black text-xl mb-2 uppercase">
+                Owner & PG Details
+              </h4>
+              <p class="text-white/60">
+                Add the owner's name, contact info, and PG details like name, location, and amenities. No technical skills needed.
+              </p>
             </div>
           </div>
+          <div class="flex gap-6 items-start group">
+            <div
+              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+            >
+              02
+            </div>
+            <div>
+              <h4 class="font-black text-xl mb-2 uppercase">
+                Location & Manager Details
+              </h4>
+              <p class="text-white/60">
+                Pin your PG location on the map and add manager contact
+                details. This helps tenants find you and get in touch
+                easily.
+              </p>
+            </div>
+          </div>
+          <div class="flex gap-6 items-start group">
+            <div
+              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+            >
+              03
+            </div>
+            <div>
+              <h4 class="font-black text-xl mb-2 uppercase">PG Options & Pricing</h4>
+              <p class="text-white/60">
+                Add different room types, amenities, and set your pricing.
+                You can update this anytime as your business grows.
+              </p>
+            </div>
+          </div>
+          <div class="flex gap-6 items-start group">
+            <div
+              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+            >
+              04
+            </div>
+            <div>
+              <h4 class="font-black text-xl mb-2 uppercase">Documents & Images</h4>
+              <p class="text-white/60">
+                Upload photos of your PG and any necessary documents. This builds trust with potential tenants and helps them make informed decisions.
+              </p>
+            </div>
+          </div>
+          <div class="flex gap-6 items-start group">
+            <div
+              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+            >
+              05
+            </div>
+            <div>
+              <h4 class="font-black text-xl mb-2 uppercase">Room Details</h4>
+              <p class="text-white/60">
+                Add details about the rooms available in your PG, including size, furnishings, and any additional amenities.
+              </p>
+            </div>
+          </div>
+          
+          <div class="bg-accent/20 border-2 border-accent rounded-2xl px-6 py-4 inline-block">
+            <p class="font-black text-accent uppercase tracking-wider text-lg">
+              ✓ Successfully PG Registered
+            </p>
+          </div>
         </div>
-      </section>
+      </div>
+
+      <div class="relative w-full scale-125 lg:ml-16">
+        <div
+          class="bg-white/10 backdrop-blur-xl rounded-[60px] border-8 border-white/20 p-5 shadow-2xl"
+        >
+          <div class="bg-surface rounded-[48px] overflow-hidden">
+            <img
+              src="{{ url_for('static', filename='landingpage/PG_Registration_Steps.png') }}"
+              alt="Registration process"
+              class="w-full h-auto object-contain"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
       <!-- Features Section -->
       <section
@@ -1133,9 +1011,9 @@
           <div
             class="pt-12 flex justify-center gap-16 text-sm font-black uppercase tracking-wider opacity-60"
           >
-            <span>✓ 14-Day Free Trial</span>
+            <span>✓ Free of Cost</span>
             <span>✓ No Credit Card</span>
-            <span>✓ Cancel Anytime</span>
+            <span>✓ Deactivate PG Anytime</span>
           </div>
         </div>
       </section>
@@ -1273,6 +1151,42 @@
     <script>
       lucide.createIcons();
 
+      // Rotating text with slide effect
+      const wordWrapper = document.querySelector(".rotating-word-wrapper");
+      const rotatingWord = document.getElementById("rotatingWord");
+      const words = [
+        { text: "EVERY", class: "text-primary/20" },
+        { text: "FREE", class: "text-primary/20" },
+      ];
+      let currentWordIndex = 0;
+
+      function rotateText() {
+        // Slide current word up and out
+        rotatingWord.style.transform = "translateY(-100%)";
+        rotatingWord.style.opacity = "0";
+
+        setTimeout(() => {
+          // Switch to next word
+          currentWordIndex = (currentWordIndex + 1) % words.length;
+          rotatingWord.textContent = words[currentWordIndex].text;
+          rotatingWord.className = `rotating-word inline-block transition-all duration-300 ${words[currentWordIndex].class}`;
+          rotatingWord.style.transform = "translateY(20px)";
+
+          // Slide new word up and in
+          setTimeout(() => {
+            rotatingWord.style.transform = "translateY(0)";
+            rotatingWord.style.opacity = "1";
+          }, 50);
+        }, 300);
+      }
+
+      // Initial setup
+      rotatingWord.style.transition =
+        "opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)";
+
+      // Rotate every 2.5 seconds
+      setInterval(rotateText, 2500);
+
       // Scroll reveal animation with Intersection Observer
       document.addEventListener("DOMContentLoaded", () => {
         const observerOptions = {
@@ -1312,6 +1226,154 @@
             }
           });
         });
+
+        // Dashboard Slideshow Functionality
+const modal = document.getElementById("dashboardModal");
+const exploreBtn = document.getElementById("exploreDashboardBtn");
+const closeBtn = document.getElementById("closeModal");
+const prevBtn = document.getElementById("prevSlide");
+const nextBtn = document.getElementById("nextSlide");
+const slideImage = document.getElementById("slideImage");
+const slideCounter = document.getElementById("slideCounter");
+const imageContainer = document.getElementById("imageContainer");
+
+let currentSlide = 0;
+const totalSlides = 11; // 0 to 10
+let autoSlideInterval;
+
+// Update slide
+function updateSlide() {
+  // Update image
+  slideImage.src = `/static/landingpage/explore_dashboard_${currentSlide}.png`;
+  
+  // Update counter
+  slideCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+  
+  // Update dot indicators
+  document.querySelectorAll(".dot-indicator").forEach((dot, index) => {
+    if (index === currentSlide) {
+      dot.classList.add("bg-white");
+      dot.classList.remove("bg-white/30");
+    } else {
+      dot.classList.add("bg-white/30");
+      dot.classList.remove("bg-white");
+    }
+  });
+}
+
+// Start auto slideshow
+function startAutoSlide() {
+  stopAutoSlide(); // Clear any existing interval
+  autoSlideInterval = setInterval(() => {
+    currentSlide = (currentSlide + 1) % totalSlides;
+    updateSlide();
+  }, 3000); // Change slide every 3 seconds
+}
+
+// Stop auto slideshow
+function stopAutoSlide() {
+  if (autoSlideInterval) {
+    clearInterval(autoSlideInterval);
+    autoSlideInterval = null;
+  }
+}
+
+// Open modal
+exploreBtn.addEventListener("click", () => {
+  currentSlide = 0;
+  updateSlide();
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden"; // Prevent scrolling
+  startAutoSlide(); // Start auto slideshow
+});
+
+// Close modal
+function closeModal() {
+  modal.classList.add("hidden");
+  document.body.style.overflow = ""; // Restore scrolling
+  stopAutoSlide(); // Stop auto slideshow
+}
+
+closeBtn.addEventListener("click", closeModal);
+
+// Close modal on ESC key
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+    closeModal();
+  }
+});
+
+// Close modal when clicking outside the image (on the background)
+modal.addEventListener("click", (e) => {
+  // Check if the click was on the modal background, not on buttons or image
+  if (e.target === modal || e.target === imageContainer) {
+    closeModal();
+  }
+});
+
+// Prevent closing when clicking on the image itself
+slideImage.addEventListener("click", (e) => {
+  e.stopPropagation(); // Stop the click from bubbling up to modal
+});
+
+// Previous slide
+prevBtn.addEventListener("click", (e) => {
+  e.stopPropagation(); // Prevent modal close
+  stopAutoSlide(); // Stop auto-slide on manual navigation
+  currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+  updateSlide();
+  startAutoSlide(); // Restart auto-slide after manual navigation
+});
+
+// Next slide
+nextBtn.addEventListener("click", (e) => {
+  e.stopPropagation(); // Prevent modal close
+  stopAutoSlide(); // Stop auto-slide on manual navigation
+  currentSlide = (currentSlide + 1) % totalSlides;
+  updateSlide();
+  startAutoSlide(); // Restart auto-slide after manual navigation
+});
+
+// Keyboard navigation
+document.addEventListener("keydown", (e) => {
+  if (modal.classList.contains("hidden")) return;
+  
+  if (e.key === "ArrowLeft") {
+    stopAutoSlide();
+    currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+    updateSlide();
+    startAutoSlide();
+  } else if (e.key === "ArrowRight") {
+    stopAutoSlide();
+    currentSlide = (currentSlide + 1) % totalSlides;
+    updateSlide();
+    startAutoSlide();
+  }
+});
+
+// Create dot indicators
+const dotContainer = document.querySelector("#dashboardModal .flex.gap-3");
+for (let i = 0; i < totalSlides; i++) {
+  const dot = document.createElement("button");
+  dot.className = `dot-indicator w-3 h-3 rounded-full transition-all ${
+    i === 0 ? "bg-white" : "bg-white/30"
+  } hover:bg-white/60`;
+  dot.addEventListener("click", (e) => {
+    e.stopPropagation(); // Prevent modal close
+    stopAutoSlide();
+    currentSlide = i;
+    updateSlide();
+    startAutoSlide();
+  });
+  dotContainer.appendChild(dot);
+}
+
+// Initial load of first image
+slideImage.src = `/static/landingpage/explore_dashboard_0.png`;
+
+// Pause auto-slide on hover
+modal.addEventListener("mouseenter", stopAutoSlide);
+modal.addEventListener("mouseleave", startAutoSlide);
       });
     </script>
   </body>
