@@ -15,6 +15,39 @@
       rel="stylesheet"
     />
     <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+      .stat-number {
+        font-size: 3rem;
+        line-height: 1;
+      }
+      .metric-card {
+        transition: all 0.3s ease;
+      }
+      .metric-card:hover {
+        transform: translateY(-4px);
+      }
+      .feature-list-item {
+        transition: all 0.2s ease;
+      }
+      .feature-list-item:hover {
+        transform: translateX(4px);
+      }
+      @media (max-width: 768px) {
+        .stat-number {
+          font-size: 2rem;
+        }
+      }
+      .bg-dot-pattern {
+        background-image: radial-gradient(
+          rgba(255, 255, 255, 0.1) 1px,
+          transparent 1px
+        );
+        background-size: 20px 20px;
+      }
+      .pricing-check-icon {
+        color: #10b981;
+      } /* emerald-500 for checkmarks */
+    </style>
   </head>
   <body class="bg-surface text-text selection:bg-accent selection:text-white">
     <!-- Header -->
@@ -34,7 +67,6 @@
             >PG Management</a
           >
         </div>
-
         <nav
           class="hidden lg:flex items-center gap-10 text-sm font-bold uppercase tracking-wider"
         >
@@ -44,20 +76,22 @@
           <a href="#how-it-works" class="hover:text-accent transition-colors"
             >How To Register</a
           >
-          <a href="#testimonials" class="hover:text-accent transition-colors"
-            >Stories</a
+          <a href="#key-results" class="hover:text-accent transition-colors"
+            >Business Impact</a
+          >
+          <a href="#why-choose" class="hover:text-accent transition-colors"
+            >Why Choose Us</a
           >
           <a href="#pricing" class="hover:text-accent transition-colors"
             >Pricing</a
           >
         </nav>
-
         <div class="flex items-center gap-4">
           <button
             class="text-sm font-bold uppercase tracking-wider hover:text-accent transition-colors hidden md:block"
           >
-            <a class="nav-link" href="{{ url_for('login') }}">
-              Login To PG Manager</a
+            <a class="nav-link" href="{{ url_for('login') }}"
+              >Login To PG Manager</a
             >
           </button>
           <button
@@ -80,7 +114,6 @@
               >Property Management Reimagined</span
             >
           </div>
-
           <div class="grid lg:grid-cols-12 gap-12 items-center mb-16">
             <div class="lg:col-span-7 space-y-8">
               <h1
@@ -104,7 +137,6 @@
                 Automated rent collection, digital agreements, and happy
                 tenants.
               </p>
-
               <div class="flex flex-col sm:flex-row gap-4 pt-4">
                 <button
                   class="bg-primary text-white px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
@@ -119,7 +151,6 @@
                   Watch Demo
                 </button>
               </div>
-
               <div
                 class="grid grid-cols-3 gap-8 pt-8 border-t border-primary/10"
               >
@@ -149,14 +180,13 @@
                 </div>
               </div>
             </div>
-
             <div class="lg:col-span-5 relative">
               <div
                 class="aspect-square rounded-[40px] overflow-hidden border-8 border-primary relative group"
               >
                 <img
                   src="https://img.rocket.new/generatedImages/rocket_gen_img_1cfa005fd-1768470898201.png"
-                  alt="Modern PG accommodation with well-furnished rooms showing comfortable beds and study areas"
+                  alt="Modern PG accommodation"
                   class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-1000"
                 />
                 <div
@@ -200,25 +230,20 @@
               interface.
             </p>
           </div>
-
           <div
             class="bg-white/40 backdrop-blur-xl rounded-[60px] border border-primary/20 p-8 md:p-16 shadow-2xl relative overflow-hidden"
           >
             <div
               class="absolute inset-0 bg-gradient-radial from-accent/5 to-transparent"
             ></div>
-
-            <!-- Dashboard Image -->
             <div class="relative z-10">
               <img
                 src="{{ url_for('static', filename='landingpage/owner_dashboard.png') }}"
-                alt="PG Management Dashboard showing occupancy rates, revenue, expenses, and profit metrics"
+                alt="PG Management Dashboard"
                 class="w-full h-auto rounded-[40px] shadow-2xl"
               />
             </div>
           </div>
-
-          <!-- Explore Full Dashboard Button -->
           <div class="text-center mt-12">
             <button
               id="exploreDashboardBtn"
@@ -228,180 +253,186 @@
               <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </button>
           </div>
-
-          <!-- Dashboard Slideshow Modal -->
-<div
-  id="dashboardModal"
-  class="fixed inset-0 z-[200] hidden bg-primary/95 backdrop-blur-xl"
->
-  <!-- Close Button -->
-  <button
-    id="closeModal"
-    class="absolute top-8 right-8 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
-  >
-    <i data-lucide="x" class="w-8 h-8 text-white"></i>
-  </button>
-
-  <!-- Navigation Arrows -->
-  <button
-    id="prevSlide"
-    class="absolute left-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
-  >
-    <i data-lucide="chevron-left" class="w-8 h-8 text-white"></i>
-  </button>
-
-  <button
-    id="nextSlide"
-    class="absolute right-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
-  >
-    <i data-lucide="chevron-right" class="w-8 h-8 text-white"></i>
-  </button>
-
-  <!-- Image Container -->
-  <div id="imageContainer" class="w-full h-full flex items-center justify-center p-8 md:p-20 pt-24 md:pt-28">
-    <img
-      id="slideImage"
-      src=""
-      alt="Dashboard screenshot"
-      class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl cursor-pointer"
-    />
-  </div>
-
-  <!-- Counter -->
-  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-50">
-    <div class="bg-white/10 backdrop-blur-sm px-8 py-3 rounded-full border border-white/20">
-      <span id="slideCounter" class="text-white font-black text-lg tracking-wider">1 / 11</span>
-    </div>
-  </div>
-
-  <!-- Dot Navigation -->
-  <div class="absolute bottom-24 left-1/2 -translate-x-1/2 z-50 flex gap-3">
-  </div>
-</div>
+          <div
+            id="dashboardModal"
+            class="fixed inset-0 z-[200] hidden bg-primary/95 backdrop-blur-xl"
+          >
+            <button
+              id="closeModal"
+              class="absolute top-8 right-8 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
+            >
+              <i data-lucide="x" class="w-8 h-8 text-white"></i>
+            </button>
+            <button
+              id="prevSlide"
+              class="absolute left-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
+            >
+              <i data-lucide="chevron-left" class="w-8 h-8 text-white"></i>
+            </button>
+            <button
+              id="nextSlide"
+              class="absolute right-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
+            >
+              <i data-lucide="chevron-right" class="w-8 h-8 text-white"></i>
+            </button>
+            <div
+              id="imageContainer"
+              class="w-full h-full flex items-center justify-center p-8 md:p-20 pt-24 md:pt-28"
+            >
+              <img
+                id="slideImage"
+                src=""
+                alt="Dashboard screenshot"
+                class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl cursor-pointer"
+              />
+            </div>
+            <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-50">
+              <div
+                class="bg-white/10 backdrop-blur-sm px-8 py-3 rounded-full border border-white/20"
+              >
+                <span
+                  id="slideCounter"
+                  class="text-white font-black text-lg tracking-wider"
+                  >1 / 11</span
+                >
+              </div>
+            </div>
+            <div
+              class="absolute bottom-24 left-1/2 -translate-x-1/2 z-50 flex gap-3"
+            ></div>
+          </div>
+        </div>
       </section>
 
-      <!-- Tenant Booking Section -->
-<section
-  id="how-it-works"
-  class="py-32 px-6 md:px-12 bg-primary text-white animate-on-scroll"
->
-  <div class="max-w-[1400px] mx-auto">
-    <div class="grid lg:grid-cols-2 gap-16 items-center">
-      <div class="space-y-8">
-        <div class="space-y-4">
-          <span
-            class="text-xs font-black uppercase tracking-[0.5em] text-accent"
-            >For REGISTRATION</span
-          >
-          <h2
-            class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9]"
-          >
-            Register Your PG In 5 Clicks.
-          </h2>
+      <!-- Tenant Booking / Registration Section -->
+      <section
+        id="how-it-works"
+        class="py-32 px-6 md:px-12 bg-primary text-white animate-on-scroll"
+      >
+        <div class="max-w-[1400px] mx-auto">
+          <div class="grid lg:grid-cols-2 gap-16 items-center">
+            <div class="space-y-8">
+              <div class="space-y-4">
+                <span
+                  class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+                  >For REGISTRATION</span
+                >
+                <h2
+                  class="text-5xl md:text-7xl font-black uppercase tracking-tighter leading-[0.9]"
+                >
+                  Register Your PG In 5 Clicks.
+                </h2>
+              </div>
+              <p class="text-xl text-white/80 leading-relaxed">
+                Registering your PG on our platform is quick and easy. Just
+                follow these simple steps to get started and reach thousands of
+                potential tenants instantly.
+              </p>
+              <div class="space-y-6 pt-8">
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    01
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">
+                      Owner & PG Details
+                    </h4>
+                    <p class="text-white/60">
+                      Add the owner's name, contact info, and PG details like
+                      name, location, and amenities.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    02
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">
+                      Location & Manager Details
+                    </h4>
+                    <p class="text-white/60">
+                      Pin your PG location on the map and add manager contact
+                      details.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    03
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">
+                      PG Options & Pricing
+                    </h4>
+                    <p class="text-white/60">
+                      Add different room types, amenities, and set your pricing.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    04
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">
+                      Documents & Images
+                    </h4>
+                    <p class="text-white/60">
+                      Upload photos of your PG and any necessary documents.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex gap-6 items-start group">
+                  <div
+                    class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
+                  >
+                    05
+                  </div>
+                  <div>
+                    <h4 class="font-black text-xl mb-2 uppercase">
+                      Room Details
+                    </h4>
+                    <p class="text-white/60">
+                      Add details about the rooms available in your PG.
+                    </p>
+                  </div>
+                </div>
+                <div
+                  class="bg-accent/20 border-2 border-accent rounded-2xl px-6 py-4 inline-block"
+                >
+                  <p
+                    class="font-black text-accent uppercase tracking-wider text-lg"
+                  >
+                    ✓ Successfully PG Registered
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div class="relative w-full scale-125 lg:ml-16">
+              <div
+                class="bg-white/10 backdrop-blur-xl rounded-[60px] border-8 border-white/20 p-5 shadow-2xl"
+              >
+                <div class="bg-surface rounded-[48px] overflow-hidden">
+                  <img
+                    src="{{ url_for('static', filename='landingpage/PG_Registration_Steps.png') }}"
+                    alt="Registration process"
+                    class="w-full h-auto object-contain"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-
-        <p class="text-xl text-white/80 leading-relaxed">
-          Registering your PG on our platform is quick and easy. Just follow these simple steps to get started and reach thousands of potential tenants instantly.
-        </p>
-
-        <div class="space-y-6 pt-8">
-          <div class="flex gap-6 items-start group">
-            <div
-              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-            >
-              01
-            </div>
-            <div>
-              <h4 class="font-black text-xl mb-2 uppercase">
-                Owner & PG Details
-              </h4>
-              <p class="text-white/60">
-                Add the owner's name, contact info, and PG details like name, location, and amenities. No technical skills needed.
-              </p>
-            </div>
-          </div>
-          <div class="flex gap-6 items-start group">
-            <div
-              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-            >
-              02
-            </div>
-            <div>
-              <h4 class="font-black text-xl mb-2 uppercase">
-                Location & Manager Details
-              </h4>
-              <p class="text-white/60">
-                Pin your PG location on the map and add manager contact
-                details. This helps tenants find you and get in touch
-                easily.
-              </p>
-            </div>
-          </div>
-          <div class="flex gap-6 items-start group">
-            <div
-              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-            >
-              03
-            </div>
-            <div>
-              <h4 class="font-black text-xl mb-2 uppercase">PG Options & Pricing</h4>
-              <p class="text-white/60">
-                Add different room types, amenities, and set your pricing.
-                You can update this anytime as your business grows.
-              </p>
-            </div>
-          </div>
-          <div class="flex gap-6 items-start group">
-            <div
-              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-            >
-              04
-            </div>
-            <div>
-              <h4 class="font-black text-xl mb-2 uppercase">Documents & Images</h4>
-              <p class="text-white/60">
-                Upload photos of your PG and any necessary documents. This builds trust with potential tenants and helps them make informed decisions.
-              </p>
-            </div>
-          </div>
-          <div class="flex gap-6 items-start group">
-            <div
-              class="w-12 h-12 bg-accent rounded-full flex items-center justify-center shrink-0 font-black text-white"
-            >
-              05
-            </div>
-            <div>
-              <h4 class="font-black text-xl mb-2 uppercase">Room Details</h4>
-              <p class="text-white/60">
-                Add details about the rooms available in your PG, including size, furnishings, and any additional amenities.
-              </p>
-            </div>
-          </div>
-          
-          <div class="bg-accent/20 border-2 border-accent rounded-2xl px-6 py-4 inline-block">
-            <p class="font-black text-accent uppercase tracking-wider text-lg">
-              ✓ Successfully PG Registered
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="relative w-full scale-125 lg:ml-16">
-        <div
-          class="bg-white/10 backdrop-blur-xl rounded-[60px] border-8 border-white/20 p-5 shadow-2xl"
-        >
-          <div class="bg-surface rounded-[48px] overflow-hidden">
-            <img
-              src="{{ url_for('static', filename='landingpage/PG_Registration_Steps.png') }}"
-              alt="Registration process"
-              class="w-full h-auto object-contain"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+      </section>
 
       <!-- Features Section -->
       <section
@@ -420,7 +451,6 @@
               Everything You Need.
             </h2>
           </div>
-
           <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-1 bg-primary">
             <div
               class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-b border-primary/10"
@@ -443,7 +473,6 @@
                 </p>
               </div>
             </div>
-
             <div
               class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-b border-primary/10"
             >
@@ -465,7 +494,6 @@
                 </p>
               </div>
             </div>
-
             <div
               class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-b border-primary/10"
             >
@@ -487,7 +515,6 @@
                 </p>
               </div>
             </div>
-
             <div
               class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-primary/10"
             >
@@ -509,7 +536,6 @@
                 </p>
               </div>
             </div>
-
             <div
               class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer border-r border-primary/10"
             >
@@ -531,7 +557,6 @@
                 </p>
               </div>
             </div>
-
             <div
               class="bg-surface p-12 space-y-6 group hover:bg-white transition-all cursor-pointer"
             >
@@ -557,422 +582,570 @@
         </div>
       </section>
 
-      <!-- Testimonials Section -->
+      <!-- Key Results & Business Impact -->
       <section
-        id="testimonials"
+        id="key-results"
         class="py-32 px-6 md:px-12 bg-white animate-on-scroll"
       >
         <div class="max-w-[1400px] mx-auto">
-          <div class="text-center mb-20 space-y-4">
+          <div class="text-center mb-16 space-y-4">
             <span
               class="text-xs font-black uppercase tracking-[0.5em] text-accent"
-              >Success Stories</span
+              >Performance Metrics</span
             >
             <h2
               class="text-5xl md:text-7xl font-black uppercase tracking-tighter"
             >
-              Real Results.
+              Key Results & Business Impact
             </h2>
+            <p class="text-lg text-text/60 max-w-3xl mx-auto">
+              Real-time insights that transform your PG operations into a
+              data-driven powerhouse
+            </p>
           </div>
-
-          <div class="grid lg:grid-cols-2 gap-8">
-            <!-- Owner Testimonial -->
+          <div class="grid md:grid-cols-4 gap-6 mb-20">
             <div
-              class="bg-surface p-12 rounded-[40px] border-4 border-primary/10 space-y-8"
+              class="bg-surface p-8 rounded-3xl border border-primary/10 text-center metric-card"
             >
-              <div class="flex items-center gap-4">
-                <div
-                  class="w-20 h-20 rounded-full overflow-hidden border-4 border-white grayscale"
-                >
-                  <img
-                    src="https://i.pravatar.cc/200?u=rajesh"
-                    alt="Rajesh Kumar, PG owner managing 8 properties"
-                    class="w-full h-full object-cover"
-                  />
-                </div>
-                <div>
-                  <p class="font-black uppercase tracking-widest text-lg">
-                    Rajesh Kumar
-                  </p>
-                  <p
-                    class="text-sm text-text/60 uppercase font-bold tracking-wider"
-                  >
-                    8 PG Properties, Bangalore
-                  </p>
-                </div>
+              <div class="text-accent mb-2">
+                <i data-lucide="trending-up" class="w-10 h-10 mx-auto"></i>
               </div>
-
-              <div class="space-y-4">
-                <i data-lucide="quote" class="w-12 h-12 text-accent/20"></i>
-                <p class="text-2xl font-medium leading-relaxed italic">
-                  "Reduced my admin work by
-                  <span class="font-black text-accent">15 hours per week</span>.
-                  Rent collection is automatic, and I can track everything from
-                  my phone. Best investment for my business."
-                </p>
-              </div>
-
-              <div class="flex gap-4 pt-4">
-                <div
-                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-accent/20"
-                >
-                  <p
-                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
-                  >
-                    Time Saved
-                  </p>
-                  <p class="text-3xl font-black text-accent">15hrs/wk</p>
-                </div>
-                <div
-                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-primary/20"
-                >
-                  <p
-                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
-                  >
-                    Revenue Up
-                  </p>
-                  <p class="text-3xl font-black text-primary">+18%</p>
-                </div>
-              </div>
+              <p class="text-5xl font-black text-primary mb-2">94%</p>
+              <p class="font-black uppercase tracking-wider text-sm">
+                Occupancy Tracking
+              </p>
+              <p class="text-xs text-text/50 mt-2">
+                Monitor rooms, beds & growth
+              </p>
             </div>
-
-            <!-- Tenant Testimonial -->
             <div
-              class="bg-secondary/10 p-12 rounded-[40px] border-4 border-secondary/20 space-y-8"
+              class="bg-surface p-8 rounded-3xl border border-primary/10 text-center metric-card"
             >
-              <div class="flex items-center gap-4">
-                <div
-                  class="w-20 h-20 rounded-full overflow-hidden border-4 border-white grayscale"
-                >
-                  <img
-                    src="https://i.pravatar.cc/200?u=priya"
-                    alt="Priya Sharma, student who booked PG through app"
-                    class="w-full h-full object-cover"
-                  />
-                </div>
-                <div>
-                  <p class="font-black uppercase tracking-widest text-lg">
-                    Priya Sharma
-                  </p>
-                  <p
-                    class="text-sm text-text/60 uppercase font-bold tracking-wider"
-                  >
-                    Engineering Student, Pune
-                  </p>
-                </div>
+              <div class="text-accent mb-2">
+                <i data-lucide="wallet" class="w-10 h-10 mx-auto"></i>
               </div>
-
-              <div class="space-y-4">
-                <i data-lucide="quote" class="w-12 h-12 text-secondary/20"></i>
-                <p class="text-2xl font-medium leading-relaxed italic">
-                  "Found my perfect PG in
-                  <span class="font-black text-secondary">2 days</span>. No
-                  broker fees, no hassle. The app showed real photos and I could
-                  book instantly. Moved in the next week!"
-                </p>
+              <p class="text-5xl font-black text-primary mb-2">₹0</p>
+              <p class="font-black uppercase tracking-wider text-sm">
+                Financial Clarity
+              </p>
+              <p class="text-xs text-text/50 mt-2">
+                Rent, deposits, advances, P&L
+              </p>
+            </div>
+            <div
+              class="bg-surface p-8 rounded-3xl border border-primary/10 text-center metric-card"
+            >
+              <div class="text-accent mb-2">
+                <i data-lucide="bed" class="w-10 h-10 mx-auto"></i>
               </div>
-
-              <div class="flex gap-4 pt-4">
-                <div
-                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-secondary/20"
-                >
-                  <p
-                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
-                  >
-                    Booking Time
-                  </p>
-                  <p class="text-3xl font-black text-secondary">2 Days</p>
-                </div>
-                <div
-                  class="bg-white rounded-2xl p-4 flex-1 border-2 border-accent/20"
-                >
-                  <p
-                    class="text-xs text-text/60 font-bold uppercase tracking-wider mb-1"
-                  >
-                    Saved
-                  </p>
-                  <p class="text-3xl font-black text-accent">₹0</p>
-                  <p class="text-xs text-text/60 font-bold">Brokerage</p>
-                </div>
+              <p class="text-5xl font-black text-primary mb-2">100%</p>
+              <p class="font-black uppercase tracking-wider text-sm">
+                Room & Bed Control
+              </p>
+              <p class="text-xs text-text/50 mt-2">
+                Floors, sharing, availability
+              </p>
+            </div>
+            <div
+              class="bg-surface p-8 rounded-3xl border border-primary/10 text-center metric-card"
+            >
+              <div class="text-accent mb-2">
+                <i data-lucide="life-buoy" class="w-10 h-10 mx-auto"></i>
               </div>
+              <p class="text-5xl font-black text-primary mb-2">24/7</p>
+              <p class="font-black uppercase tracking-wider text-sm">
+                Helpdesk Coverage
+              </p>
+              <p class="text-xs text-text/50 mt-2">
+                Ticket & complaint management
+              </p>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div
+              class="bg-surface p-8 rounded-3xl border-l-8 border-accent shadow-md"
+            >
+              <div class="flex items-center gap-3 mb-4">
+                <i data-lucide="coins" class="w-7 h-7 text-accent"></i>
+                <h3 class="text-xl font-black uppercase">
+                  Financial Management
+                </h3>
+              </div>
+              <ul class="space-y-2 text-text/80">
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Rent collection & pending payments
+                </li>
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Security & advance deposits
+                </li>
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Profit & loss analytics
+                </li>
+              </ul>
+            </div>
+            <div
+              class="bg-surface p-8 rounded-3xl border-l-8 border-secondary shadow-md"
+            >
+              <div class="flex items-center gap-3 mb-4">
+                <i data-lucide="users" class="w-7 h-7 text-secondary"></i>
+                <h3 class="text-xl font-black uppercase">Resident Lifecycle</h3>
+              </div>
+              <ul class="space-y-2 text-text/80">
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Admissions & profile management
+                </li>
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Document uploads & KYC
+                </li>
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Checkout & past resident history
+                </li>
+              </ul>
+            </div>
+            <div
+              class="bg-surface p-8 rounded-3xl border-l-8 border-accent shadow-md"
+            >
+              <div class="flex items-center gap-3 mb-4">
+                <i data-lucide="bell-ring" class="w-7 h-7 text-accent"></i>
+                <h3 class="text-xl font-black uppercase">
+                  Smart Communication
+                </h3>
+              </div>
+              <ul class="space-y-2 text-text/80">
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Rent reminders & announcements
+                </li>
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >SMS / Email / WhatsApp alerts
+                </li>
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Maintenance updates
+                </li>
+              </ul>
+            </div>
+            <div
+              class="bg-surface p-8 rounded-3xl border-l-8 border-secondary shadow-md"
+            >
+              <div class="flex items-center gap-3 mb-4">
+                <i data-lucide="utensils" class="w-7 h-7 text-secondary"></i>
+                <h3 class="text-xl font-black uppercase">
+                  Food & Expense Analytics
+                </h3>
+              </div>
+              <ul class="space-y-2 text-text/80">
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Weekly & special food menus
+                </li>
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Monthly expenses & revenue trends
+                </li>
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Category-wise expense tracking
+                </li>
+              </ul>
+            </div>
+            <div
+              class="bg-surface p-8 rounded-3xl border-l-8 border-accent shadow-md"
+            >
+              <div class="flex items-center gap-3 mb-4">
+                <i data-lucide="bar-chart-2" class="w-7 h-7 text-accent"></i>
+                <h3 class="text-xl font-black uppercase">
+                  Advanced Business Reports
+                </h3>
+              </div>
+              <ul class="space-y-2 text-text/80">
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Occupancy & revenue analysis
+                </li>
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Operational health dashboards
+                </li>
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
+                  >Payment analytics
+                </li>
+              </ul>
+            </div>
+            <div
+              class="bg-surface p-8 rounded-3xl border-l-8 border-secondary shadow-md"
+            >
+              <div class="flex items-center gap-3 mb-4">
+                <i
+                  data-lucide="file-spreadsheet"
+                  class="w-7 h-7 text-secondary"
+                ></i>
+                <h3 class="text-xl font-black uppercase">Export & Reporting</h3>
+              </div>
+              <ul class="space-y-2 text-text/80">
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Export payments & expenses to Excel/PDF
+                </li>
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Resident data & financial reports
+                </li>
+                <li class="flex items-center gap-2">
+                  <i
+                    data-lucide="check-circle"
+                    class="w-4 h-4 text-secondary"
+                  ></i
+                  >Built-in helpdesk ticket tracking
+                </li>
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Pricing Section -->
+      <!-- Why Choose Our PG Management Software -->
+      <section
+        id="why-choose"
+        class="py-32 px-6 md:px-12 bg-primary text-white animate-on-scroll relative overflow-hidden"
+      >
+        <div class="absolute inset-0 bg-dot-pattern opacity-10"></div>
+        <div class="max-w-[1400px] mx-auto relative z-10">
+          <div class="text-center mb-16 space-y-4">
+            <span
+              class="text-xs font-black uppercase tracking-[0.5em] text-accent"
+              >The Advantage</span
+            >
+            <h2
+              class="text-5xl md:text-7xl font-black uppercase tracking-tighter"
+            >
+              Why Choose Our PG Management?
+            </h2>
+            <p class="text-xl text-white/80 max-w-3xl mx-auto">
+              Engineered for efficiency, designed for growth — the smartest
+              decision for PG owners
+            </p>
+          </div>
+          <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i
+                  data-lucide="layout-dashboard"
+                  class="w-12 h-12 text-accent"
+                ></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">
+                Centralized Operations
+              </h3>
+              <p class="text-white/70">
+                All PG activities from one dashboard – no more scattered sheets
+              </p>
+            </div>
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i data-lucide="file-minus" class="w-12 h-12 text-accent"></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">
+                Reduce Paperwork
+              </h3>
+              <p class="text-white/70">
+                Digital agreements, automated invoices, zero manual effort
+              </p>
+            </div>
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i data-lucide="zap" class="w-12 h-12 text-accent"></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">
+                Rent Collection Efficiency
+              </h3>
+              <p class="text-white/70">
+                Auto-reminders & UPI links – get paid on time, every time
+              </p>
+            </div>
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i
+                  data-lucide="message-square"
+                  class="w-12 h-12 text-accent"
+                ></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">
+                Better Communication
+              </h3>
+              <p class="text-white/70">
+                Instant updates, broadcast messages, and chat all in one place
+              </p>
+            </div>
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i data-lucide="activity" class="w-12 h-12 text-accent"></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">
+                Real-Time Analytics
+              </h3>
+              <p class="text-white/70">
+                Live dashboards for occupancy, revenue, and profit insights
+              </p>
+            </div>
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i data-lucide="trending-up" class="w-12 h-12 text-accent"></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">
+                Scalable for Growth
+              </h3>
+              <p class="text-white/70">
+                From 1 to 100+ PGs – unlimited properties and tenants
+              </p>
+            </div>
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i data-lucide="smartphone" class="w-12 h-12 text-accent"></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">
+                Mobile-Friendly UI
+              </h3>
+              <p class="text-white/70">
+                Access on any device – flawless responsive design
+              </p>
+            </div>
+            <div
+              class="bg-white/10 backdrop-blur-sm p-8 rounded-3xl border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <div class="mb-4">
+                <i data-lucide="shield" class="w-12 h-12 text-accent"></i>
+              </div>
+              <h3 class="text-xl font-black uppercase mb-2">Secure Records</h3>
+              <p class="text-white/70">
+                Bank-grade security for financial & resident data
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NEW PRICING SECTION: Free Forever Plan -->
       <section
         id="pricing"
         class="py-32 px-6 md:px-12 bg-surface animate-on-scroll"
       >
         <div class="max-w-[1400px] mx-auto">
-          <div class="text-center mb-20 space-y-4">
+          <div class="text-center mb-16 space-y-4">
             <span
               class="text-xs font-black uppercase tracking-[0.5em] text-accent"
-              >Simple Pricing</span
+              >Pricing</span
             >
             <h2
               class="text-5xl md:text-7xl font-black uppercase tracking-tighter"
             >
-              Choose Your Plan.
+              Start Free. Grow with Confidence.
             </h2>
             <p class="text-lg text-text/60 max-w-2xl mx-auto">
-              Transparent pricing with no hidden fees. Start free, upgrade
-              anytime.
+              No hidden fees, no contracts. Just the tools you need to run your
+              PG business efficiently.
             </p>
           </div>
 
-          <div
-            class="grid md:grid-cols-3 gap-1 bg-primary border-4 border-primary"
-          >
-            <!-- Starter Plan -->
+          <!-- Single Free Plan Card -->
+          <div class="max-w-3xl mx-auto">
             <div
-              class="bg-white p-12 flex flex-col justify-between min-h-[600px]"
-            >
-              <div class="space-y-8">
-                <div class="space-y-4">
-                  <span
-                    class="text-xs font-black uppercase tracking-widest text-text/40"
-                    >For Beginners</span
-                  >
-                  <h3 class="text-4xl font-black uppercase">Starter</h3>
-                  <p class="text-text/60">
-                    Perfect for owners managing 1-2 properties just getting
-                    started.
-                  </p>
-                </div>
-
-                <div class="space-y-2">
-                  <p class="text-6xl font-black">₹0</p>
-                  <p class="text-sm font-bold text-text/40 uppercase">
-                    Forever Free
-                  </p>
-                </div>
-
-                <ul
-                  class="space-y-4 text-sm font-bold uppercase tracking-wider"
-                >
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-secondary shrink-0"
-                    ></i>
-                    <span>Up to 2 Properties</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-secondary shrink-0"
-                    ></i>
-                    <span>20 Tenants Max</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-secondary shrink-0"
-                    ></i>
-                    <span>Basic Dashboard</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-secondary shrink-0"
-                    ></i>
-                    <span>Digital Agreements</span>
-                  </li>
-                  <li class="flex items-center gap-3 text-text/30">
-                    <i data-lucide="x" class="w-5 h-5 shrink-0"></i>
-                    <span>Automated Payments</span>
-                  </li>
-                  <li class="flex items-center gap-3 text-text/30">
-                    <i data-lucide="x" class="w-5 h-5 shrink-0"></i>
-                    <span>Priority Support</span>
-                  </li>
-                </ul>
-              </div>
-
-              <button
-                class="w-full border-4 border-primary py-6 font-black uppercase tracking-[0.3em] text-sm hover:bg-primary hover:text-white transition-all"
-              >
-                Get Started Free
-              </button>
-            </div>
-
-            <!-- Professional Plan -->
-            <div
-              class="bg-white p-12 flex flex-col justify-between min-h-[600px] relative overflow-hidden border-4 border-accent"
+              class="bg-white rounded-[40px] border-4 border-accent shadow-2xl shadow-accent/10 overflow-hidden relative"
             >
               <div
-                class="absolute top-0 right-0 bg-accent text-white px-6 py-2 text-xs font-black uppercase tracking-widest"
+                class="absolute top-0 right-0 bg-accent text-white px-8 py-3 text-sm font-black uppercase tracking-widest rounded-bl-[40px]"
               >
                 Most Popular
               </div>
+              <div class="p-10 md:p-16">
+                <div class="text-center space-y-8">
+                  <div>
+                    <h3 class="text-4xl font-black uppercase mb-2">
+                      Free Forever
+                    </h3>
+                    <div class="flex items-baseline justify-center gap-2">
+                      <span class="text-7xl font-black">₹0</span>
+                      <span class="text-xl font-bold text-text/40 uppercase"
+                        >/ month</span
+                      >
+                    </div>
+                    <p class="text-text/60 mt-2 font-medium">
+                      Complete access to all features. No time limits.
+                    </p>
+                  </div>
 
-              <div class="space-y-8 pt-8">
-                <div class="space-y-4">
-                  <span
-                    class="text-xs font-black uppercase tracking-widest text-accent"
-                    >For Professionals</span
+                  <!-- Feature List Grid -->
+                  <div
+                    class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left pt-4"
                   >
-                  <h3 class="text-4xl font-black uppercase">Professional</h3>
-                  <p class="text-text/60">
-                    Advanced features for serious PG business owners.
-                  </p>
-                </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Unlimited PG Properties</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Unlimited Rooms & Beds</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Resident Management</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Rent & Payment Tracking</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Expense Management</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Food Menu Management</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Complaint & Helpdesk</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Reports & Analytics</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Communication Center</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Export to Excel/PDF</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Occupancy Dashboard</span
+                      >
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <i
+                        data-lucide="check-circle"
+                        class="w-6 h-6 pricing-check-icon shrink-0"
+                      ></i
+                      ><span class="font-bold uppercase tracking-wider text-sm"
+                        >Automated Reminders</span
+                      >
+                    </div>
+                  </div>
 
-                <div class="space-y-2">
-                  <p class="text-6xl font-black">₹999</p>
-                  <p class="text-sm font-bold text-text/40 uppercase">
-                    Per Property / Month
-                  </p>
-                </div>
-
-                <ul
-                  class="space-y-4 text-sm font-bold uppercase tracking-wider"
-                >
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-accent shrink-0"
-                    ></i>
-                    <span>Unlimited Properties</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-accent shrink-0"
-                    ></i>
-                    <span>Unlimited Tenants</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-accent shrink-0"
-                    ></i>
-                    <span>Advanced Dashboard</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-accent shrink-0"
-                    ></i>
-                    <span>Automated Payments</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-accent shrink-0"
-                    ></i>
-                    <span>Maintenance Tracking</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-accent shrink-0"
-                    ></i>
-                    <span>Priority Support</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-accent shrink-0"
-                    ></i>
-                    <span>Analytics & Reports</span>
-                  </li>
-                </ul>
-              </div>
-
-              <button
-                class="w-full bg-accent text-white py-6 font-black uppercase tracking-[0.3em] text-sm hover:bg-accent/90 transition-all shadow-xl shadow-accent/20"
-              >
-                Start 14-Day Trial
-              </button>
-            </div>
-
-            <!-- Enterprise Plan -->
-            <div
-              class="bg-white p-12 flex flex-col justify-between min-h-[600px]"
-            >
-              <div class="space-y-8">
-                <div class="space-y-4">
-                  <span
-                    class="text-xs font-black uppercase tracking-widest text-text/40"
-                    >For Enterprises</span
+                  <a
+                    href="{{ url_for('register') }}"
+                    class="block bg-accent text-white px-12 py-6 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-accent/90 transition-all shadow-xl shadow-accent/20 mt-4"
                   >
-                  <h3 class="text-4xl font-black uppercase">Enterprise</h3>
-                  <p class="text-text/60">
-                    Custom solutions for large-scale PG operations.
+                    Get Started Free →
+                  </a>
+                  <p class="text-text/40 text-sm font-medium">
+                    No credit card required • Free forever
                   </p>
                 </div>
-
-                <div class="space-y-2">
-                  <p class="text-6xl font-black">Custom</p>
-                  <p class="text-sm font-bold text-text/40 uppercase">
-                    Let's Talk
-                  </p>
-                </div>
-
-                <ul
-                  class="space-y-4 text-sm font-bold uppercase tracking-wider"
-                >
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-primary shrink-0"
-                    ></i>
-                    <span>Everything in Pro</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-primary shrink-0"
-                    ></i>
-                    <span>Dedicated Server</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-primary shrink-0"
-                    ></i>
-                    <span>Custom Integrations</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-primary shrink-0"
-                    ></i>
-                    <span>White-Label Option</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-primary shrink-0"
-                    ></i>
-                    <span>24/7 Support</span>
-                  </li>
-                  <li class="flex items-center gap-3">
-                    <i
-                      data-lucide="check"
-                      class="w-5 h-5 text-primary shrink-0"
-                    ></i>
-                    <span>Account Manager</span>
-                  </li>
-                </ul>
               </div>
-
-              <button
-                class="w-full border-4 border-primary py-6 font-black uppercase tracking-[0.3em] text-sm hover:bg-primary hover:text-white transition-all"
-              >
-                Contact Sales
-              </button>
             </div>
-          </div>
-
-          <div class="text-center mt-12 text-text/60 text-sm">
-            <p class="font-bold uppercase tracking-wider">
-              All plans include: Mobile app access • Email support • Regular
-              updates • No setup fees
-            </p>
           </div>
         </div>
       </section>
@@ -984,36 +1157,8 @@
             <h2
               class="text-6xl md:text-8xl font-black uppercase tracking-tighter leading-[0.9]"
             >
-              Start Managing <br />
-              <span class="text-white/20">Smarter</span> Today.
+              Ready to digitize your PG business?
             </h2>
-            <p class="text-xl text-white/80 max-w-2xl mx-auto">
-              Join 500+ PG owners who've automated their operations. No credit
-              card required for trial.
-            </p>
-          </div>
-
-          <div
-            class="flex flex-col sm:flex-row gap-4 justify-center items-center"
-          >
-            <button
-              class="bg-accent text-white px-12 py-6 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-accent/90 transition-all shadow-2xl shadow-accent/20"
-            >
-              Start Free Trial
-            </button>
-            <button
-              class="border-4 border-white text-white px-12 py-6 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-white hover:text-primary transition-all"
-            >
-              Schedule Demo
-            </button>
-          </div>
-
-          <div
-            class="pt-12 flex justify-center gap-16 text-sm font-black uppercase tracking-wider opacity-60"
-          >
-            <span>✓ Free of Cost</span>
-            <span>✓ No Credit Card</span>
-            <span>✓ Deactivate PG Anytime</span>
           </div>
         </div>
       </section>
@@ -1039,7 +1184,6 @@
               tenants.
             </p>
           </div>
-
           <div class="md:col-span-2 space-y-4">
             <h6
               class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
@@ -1057,14 +1201,8 @@
                   >Pricing</a
                 >
               </li>
-              <li>
-                <a href="#" class="hover:text-accent transition-colors"
-                  >Mobile App</a
-                >
-              </li>
             </ul>
           </div>
-
           <div class="md:col-span-2 space-y-4">
             <h6
               class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
@@ -1073,23 +1211,23 @@
             </h6>
             <ul class="space-y-3 text-sm font-bold uppercase tracking-wider">
               <li>
-                <a href="#" class="hover:text-accent transition-colors"
-                  >About Us</a
+                <button
+                  onclick="openModal('aboutModal')"
+                  class="hover:text-accent transition-colors uppercase"
                 >
+                  About Us
+                </button>
               </li>
               <li>
-                <a href="#" class="hover:text-accent transition-colors"
-                  >Contact</a
+                <button
+                  onclick="openModal('contactModal')"
+                  class="hover:text-accent transition-colors uppercase"
                 >
-              </li>
-              <li>
-                <a href="#" class="hover:text-accent transition-colors"
-                  >Careers</a
-                >
+                  Contact
+                </button>
               </li>
             </ul>
           </div>
-
           <div class="md:col-span-2 space-y-4">
             <h6
               class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
@@ -1098,18 +1236,23 @@
             </h6>
             <ul class="space-y-3 text-sm font-bold uppercase tracking-wider">
               <li>
-                <a href="#" class="hover:text-accent transition-colors"
-                  >Privacy</a
+                <button
+                  onclick="openModal('privacyModal')"
+                  class="hover:text-accent transition-colors uppercase"
                 >
+                  Privacy
+                </button>
               </li>
               <li>
-                <a href="#" class="hover:text-accent transition-colors"
-                  >Terms</a
+                <button
+                  onclick="openModal('termsModal')"
+                  class="hover:text-accent transition-colors uppercase"
                 >
+                  Terms
+                </button>
               </li>
             </ul>
           </div>
-
           <div class="md:col-span-2 space-y-4">
             <h6
               class="text-xs font-black uppercase tracking-[0.3em] text-text/40"
@@ -1119,26 +1262,19 @@
             <div class="flex gap-3">
               <a
                 href="#"
-                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
+                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white"
               >
                 <i data-lucide="twitter" class="w-5 h-5"></i>
               </a>
               <a
                 href="#"
-                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
+                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white"
               >
                 <i data-lucide="linkedin" class="w-5 h-5"></i>
-              </a>
-              <a
-                href="#"
-                class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary transition-all"
-              >
-                <i data-lucide="instagram" class="w-5 h-5"></i>
               </a>
             </div>
           </div>
         </div>
-
         <div
           class="pt-8 border-t border-primary/10 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-text/40 font-bold uppercase tracking-wider"
         >
@@ -1148,232 +1284,863 @@
       </div>
     </footer>
 
+    <!-- Modal Overlay Style -->
+    <style>
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-overlay.hidden {
+        display: none;
+      }
+      .modal-box {
+        background: white;
+        border-radius: 24px;
+        width: 100%;
+        max-width: 640px;
+        max-height: 85vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      }
+      .modal-box-sm {
+        max-width: 420px;
+      }
+      .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 20px 24px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        flex-shrink: 0;
+      }
+      .modal-body {
+        padding: 20px 24px;
+        overflow-y: auto;
+        flex: 1;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      .modal-close-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #f5f5f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: pointer;
+        border: none;
+        transition: background 0.2s;
+        margin-left: 12px;
+      }
+      .modal-close-btn:hover {
+        background: #e5e5e5;
+      }
+      @media (max-width: 640px) {
+        .modal-overlay {
+          padding: 8px;
+          align-items: flex-end;
+        }
+        .modal-box {
+          max-height: 90vh;
+          border-radius: 20px 20px 0 0;
+          max-width: 100%;
+        }
+      }
+    </style>
+
+    <!-- Privacy Policy Modal -->
+    <div
+      id="privacyModal"
+      class="modal-overlay hidden"
+      onclick="if (event.target === this) closeModal('privacyModal');"
+    >
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <span
+              class="text-xs font-black uppercase tracking-[0.3em] text-accent"
+              >Legal</span
+            >
+            <h2
+              class="text-xl md:text-2xl font-black uppercase tracking-tighter mt-0.5"
+            >
+              Privacy Policy
+            </h2>
+            <p class="text-xs text-text/40 font-bold mt-1">
+              Last Updated: May 2026
+            </p>
+          </div>
+          <button onclick="closeModal('privacyModal')" class="modal-close-btn">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="space-y-5 text-text/80 leading-relaxed text-sm">
+            <p>
+              Welcome to PG Management. Your privacy is important to us. This
+              Privacy Policy explains how we collect, use, store, and protect
+              your information when you use our platform and services.
+            </p>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                1. Information We Collect
+              </h3>
+              <p class="mb-1.5 text-xs">
+                We may collect the following information:
+              </p>
+              <div class="space-y-2.5">
+                <div>
+                  <h4 class="font-black uppercase text-xs mb-0.5 text-text/60">
+                    Personal Information
+                  </h4>
+                  <ul class="list-disc pl-4 space-y-0.5 text-xs">
+                    <li>Name</li>
+                    <li>Mobile number</li>
+                    <li>Email address</li>
+                    <li>Address details</li>
+                    <li>Identity proof/documents uploaded by users</li>
+                    <li>Profile images</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 class="font-black uppercase text-xs mb-0.5 text-text/60">
+                    PG & Business Information
+                  </h4>
+                  <ul class="list-disc pl-4 space-y-0.5 text-xs">
+                    <li>Property details</li>
+                    <li>Room and resident information</li>
+                    <li>Payment and expense records</li>
+                    <li>Reports and analytics data</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 class="font-black uppercase text-xs mb-0.5 text-text/60">
+                    Technical Information
+                  </h4>
+                  <ul class="list-disc pl-4 space-y-0.5 text-xs">
+                    <li>IP address</li>
+                    <li>Browser type</li>
+                    <li>Device information</li>
+                    <li>Login activity</li>
+                    <li>Cookies and session data</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                2. How We Use Your Information
+              </h3>
+              <ul class="list-disc pl-4 space-y-0.5 text-xs">
+                <li>Provide and improve platform services</li>
+                <li>Manage PG operations digitally</li>
+                <li>Process resident and payment information</li>
+                <li>Generate reports and analytics</li>
+                <li>Send notifications and reminders</li>
+                <li>Provide customer support</li>
+                <li>Maintain platform security</li>
+                <li>Prevent fraud or misuse</li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                3. Data Storage & Security
+              </h3>
+              <p class="text-xs">
+                We implement appropriate security measures to protect your
+                information from unauthorized access, loss, misuse, or
+                disclosure. However, no online platform can guarantee 100%
+                security. Users are responsible for maintaining account
+                confidentiality.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                4. Data Sharing
+              </h3>
+              <p class="text-xs">
+                We do not sell your personal information. We may share
+                information only when required by law, to comply with legal
+                obligations, to protect platform security, or with trusted
+                third-party service providers necessary for platform operations.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">5. Cookies</h3>
+              <p class="text-xs">
+                Our platform may use cookies to improve user experience,
+                remember login sessions, analyze platform usage, and enhance
+                performance. Users may disable cookies through browser settings.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                6. User Responsibilities
+              </h3>
+              <ul class="list-disc pl-4 space-y-0.5 text-xs">
+                <li>Providing accurate information</li>
+                <li>Maintaining login credentials securely</li>
+                <li>Using the platform legally</li>
+                <li>Obtaining resident consent before uploading documents</li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                7. Third-Party Services
+              </h3>
+              <p class="text-xs">
+                The platform may integrate with payment gateways, SMS providers,
+                email services, and cloud hosting providers. We are not
+                responsible for third-party privacy practices.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                8. Data Retention
+              </h3>
+              <p class="text-xs">
+                We retain data as long as necessary for service functionality,
+                legal compliance, security, and business operations. Users may
+                request data deletion subject to applicable laws.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                9. Children's Privacy
+              </h3>
+              <p class="text-xs">
+                Our platform is not intended for users under 18 without
+                supervision.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                10. Changes to Privacy Policy
+              </h3>
+              <p class="text-xs">
+                We may update this policy periodically. Continued use after
+                updates constitutes acceptance.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                11. Contact Us
+              </h3>
+              <p class="text-xs">
+                PG Management Support<br />Email: support@pgmanagement.com
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terms & Conditions Modal -->
+    <div
+      id="termsModal"
+      class="modal-overlay hidden"
+      onclick="if (event.target === this) closeModal('termsModal');"
+    >
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <span
+              class="text-xs font-black uppercase tracking-[0.3em] text-accent"
+              >Legal</span
+            >
+            <h2
+              class="text-xl md:text-2xl font-black uppercase tracking-tighter mt-0.5"
+            >
+              Terms & Conditions
+            </h2>
+            <p class="text-xs text-text/40 font-bold mt-1">
+              Last Updated: May 2026
+            </p>
+          </div>
+          <button onclick="closeModal('termsModal')" class="modal-close-btn">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="space-y-5 text-text/80 leading-relaxed text-sm">
+            <p>
+              These Terms & Conditions govern your use of the PG Management
+              platform. By accessing or using the platform, you agree to these
+              terms.
+            </p>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                1. Acceptance of Terms
+              </h3>
+              <p class="text-xs">
+                By using this platform, you confirm that you are legally
+                authorized, agree to comply with these terms, and will use the
+                platform responsibly.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                2. Platform Services
+              </h3>
+              <p class="text-xs">
+                PG Management provides tools for PG/property management,
+                resident management, payment tracking, expense management,
+                reporting, communication, and helpdesk. Features may change over
+                time.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                3. User Accounts
+              </h3>
+              <p class="text-xs">
+                Users are responsible for maintaining account confidentiality,
+                providing accurate information, and all activities under their
+                account. We reserve the right to suspend accounts involved in
+                misuse.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                4. Acceptable Use
+              </h3>
+              <p class="text-xs">
+                Users must not upload false information, violate laws, attempt
+                unauthorized access, distribute malware, misuse resident data,
+                or use the platform for fraud.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                5. Payments & Financial Data
+              </h3>
+              <p class="text-xs">
+                The platform stores payment records for management. Users are
+                responsible for rent collection, financial compliance, tax
+                obligations, and payment accuracy. We are not liable for
+                owner-resident disputes.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                6. Document Uploads
+              </h3>
+              <p class="text-xs">
+                Users uploading documents confirm they have lawful authority and
+                consent. Illegal uploads are prohibited.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                7. Service Availability
+              </h3>
+              <p class="text-xs">
+                We strive for uninterrupted service but don't guarantee
+                continuous availability or error-free operation. Maintenance may
+                occur.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                8. Intellectual Property
+              </h3>
+              <p class="text-xs">
+                All platform content, branding, and software belong to PG
+                Management. Unauthorized copying is prohibited.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                9. Limitation of Liability
+              </h3>
+              <p class="text-xs">
+                PG Management is not liable for data loss, business
+                interruption, financial loss, resident disputes, or
+                consequential damages. Use is at your own risk.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                10. Termination
+              </h3>
+              <p class="text-xs">
+                We may suspend access for terms violations, illegal activity, or
+                misuse. Users may discontinue anytime.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                11. Modifications
+              </h3>
+              <p class="text-xs">
+                We may modify these terms anytime. Continued use after updates
+                constitutes acceptance.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                12. Governing Law
+              </h3>
+              <p class="text-xs">These Terms are governed by laws of India.</p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">13. Contact</h3>
+              <p class="text-xs">
+                PG Management Support<br />Email: support@pgmanagement.com
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- About Us Modal -->
+    <div
+      id="aboutModal"
+      class="modal-overlay hidden"
+      onclick="if (event.target === this) closeModal('aboutModal');"
+    >
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <span
+              class="text-xs font-black uppercase tracking-[0.3em] text-accent"
+              >Company</span
+            >
+            <h2
+              class="text-xl md:text-2xl font-black uppercase tracking-tighter mt-0.5"
+            >
+              About Us
+            </h2>
+          </div>
+          <button onclick="closeModal('aboutModal')" class="modal-close-btn">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="space-y-5 text-text/80 leading-relaxed text-sm">
+            <p class="text-text/60 font-medium">
+              Simplifying PG & Hostel Management for Everyone
+            </p>
+            <p>
+              PG Management is a modern digital platform built to help PG
+              owners, hostel managers, and rental property operators manage
+              their entire business from one powerful dashboard.
+            </p>
+            <p>
+              We understand the daily challenges of running PG accommodations —
+              managing rooms, tracking rent payments, handling residents,
+              maintaining records, managing expenses, responding to complaints,
+              and staying organized. Our goal is to make these operations
+              simple, efficient, and fully digital.
+            </p>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">What We Do</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Room & Bed Management</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Resident Management</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Rent & Payment Tracking</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Expense Management</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Food Menu Management</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Complaints & Helpdesk</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Communication & Notifications</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Reports & Analytics</span
+                >
+                <span class="flex items-center gap-1.5"
+                  ><i
+                    data-lucide="check-circle"
+                    class="w-3.5 h-3.5 text-accent shrink-0"
+                  ></i>
+                  Document Management</span
+                >
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                Why We Built This
+              </h3>
+              <p class="text-xs">
+                Many PG owners still use notebooks, spreadsheets, and manual
+                tracking — creating confusion and inefficiency. We built PG
+                Management to centralize operations and help owners focus on
+                growth.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">Our Mission</h3>
+              <div class="flex flex-wrap gap-1.5">
+                <span
+                  class="bg-accent/10 text-accent px-3 py-1 rounded-full font-black uppercase text-xs"
+                  >Simple</span
+                >
+                <span
+                  class="bg-accent/10 text-accent px-3 py-1 rounded-full font-black uppercase text-xs"
+                  >Digital</span
+                >
+                <span
+                  class="bg-accent/10 text-accent px-3 py-1 rounded-full font-black uppercase text-xs"
+                  >Affordable</span
+                >
+                <span
+                  class="bg-accent/10 text-accent px-3 py-1 rounded-full font-black uppercase text-xs"
+                  >Accessible</span
+                >
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">
+                What Makes Us Different
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                <span>✅ Modern Dashboard</span
+                ><span>✅ Digital Operations</span>
+                <span>✅ Smart Financial Tracking</span
+                ><span>✅ Automated Reminders</span>
+                <span>✅ Real-Time Analytics</span
+                ><span>✅ Multi-Property Support</span>
+                <span>✅ Mobile-Friendly</span><span>✅ No Hidden Charges</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">Our Vision</h3>
+              <p class="text-xs">
+                To become the trusted platform for PG and hostel management
+                across India.
+              </p>
+            </div>
+
+            <div>
+              <h3 class="text-base font-black uppercase mb-1.5">Contact</h3>
+              <p class="text-xs">
+                PG Management Support<br />Email: support@pgmanagement.com
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contact Modal -->
+    <div
+      id="contactModal"
+      class="modal-overlay hidden"
+      onclick="if (event.target === this) closeModal('contactModal');"
+    >
+      <div class="modal-box modal-box-sm" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <span
+              class="text-xs font-black uppercase tracking-[0.3em] text-accent"
+              >Support</span
+            >
+            <h2
+              class="text-xl md:text-2xl font-black uppercase tracking-tighter mt-0.5"
+            >
+              Contact Us
+            </h2>
+          </div>
+          <button onclick="closeModal('contactModal')" class="modal-close-btn">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="modal-body text-center">
+          <div
+            class="w-14 h-14 bg-accent/10 rounded-2xl flex items-center justify-center mx-auto mb-4"
+          >
+            <i data-lucide="mail" class="w-7 h-7 text-accent"></i>
+          </div>
+          <p class="text-text/60 text-sm mb-5">
+            Have questions or need support? We're here to help.
+          </p>
+          <div class="space-y-3 text-left bg-surface p-4 rounded-2xl">
+            <div class="flex items-center gap-3">
+              <i data-lucide="mail" class="w-4 h-4 text-accent shrink-0"></i>
+              <span class="font-bold text-sm">support@pgmanagement.com</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <i data-lucide="phone" class="w-4 h-4 text-accent shrink-0"></i>
+              <span class="font-bold text-sm">+91 99999 99999</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <i data-lucide="map-pin" class="w-4 h-4 text-accent shrink-0"></i>
+              <span class="font-bold text-sm">Bengaluru, India</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+          modal.classList.remove("hidden");
+          document.body.style.overflow = "hidden";
+          if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+          }
+        }
+      }
+
+      function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+          modal.classList.add("hidden");
+          document.body.style.overflow = "";
+        }
+      }
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          document
+            .querySelectorAll(".modal-overlay:not(.hidden)")
+            .forEach((modal) => {
+              modal.classList.add("hidden");
+              document.body.style.overflow = "";
+            });
+        }
+      });
+    </script>
+
     <script>
       lucide.createIcons();
-
-      // Rotating text with slide effect
-      const wordWrapper = document.querySelector(".rotating-word-wrapper");
       const rotatingWord = document.getElementById("rotatingWord");
       const words = [
         { text: "EVERY", class: "text-primary/20" },
         { text: "FREE", class: "text-primary/20" },
       ];
       let currentWordIndex = 0;
-
       function rotateText() {
-        // Slide current word up and out
         rotatingWord.style.transform = "translateY(-100%)";
         rotatingWord.style.opacity = "0";
-
         setTimeout(() => {
-          // Switch to next word
           currentWordIndex = (currentWordIndex + 1) % words.length;
           rotatingWord.textContent = words[currentWordIndex].text;
-          rotatingWord.className = `rotating-word inline-block transition-all duration-300 ${words[currentWordIndex].class}`;
           rotatingWord.style.transform = "translateY(20px)";
-
-          // Slide new word up and in
           setTimeout(() => {
             rotatingWord.style.transform = "translateY(0)";
             rotatingWord.style.opacity = "1";
           }, 50);
         }, 300);
       }
-
-      // Initial setup
       rotatingWord.style.transition =
         "opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)";
-
-      // Rotate every 2.5 seconds
       setInterval(rotateText, 2500);
 
-      // Scroll reveal animation with Intersection Observer
       document.addEventListener("DOMContentLoaded", () => {
-        const observerOptions = {
-          threshold: 0.1,
-          rootMargin: "0px 0px -100px 0px",
-        };
-
-        const observer = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.style.opacity = "1";
-              entry.target.style.transform = "translateY(0)";
-              observer.unobserve(entry.target);
-            }
-          });
-        }, observerOptions);
-
-        // Apply initial hidden state and observe
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.style.opacity = "1";
+                e.target.style.transform = "translateY(0)";
+                observer.unobserve(e.target);
+              }
+            });
+          },
+          { threshold: 0.1 },
+        );
         document.querySelectorAll(".animate-on-scroll").forEach((el) => {
           el.style.opacity = "0";
           el.style.transform = "translateY(60px)";
           el.style.transition =
-            "opacity 1s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1)";
+            "opacity 1s cubic-bezier(0.22,1,0.36,1), transform 1s cubic-bezier(0.22,1,0.36,1)";
           observer.observe(el);
         });
-
-        // Smooth scroll for anchor links
         document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
           anchor.addEventListener("click", function (e) {
             e.preventDefault();
             const target = document.querySelector(this.getAttribute("href"));
-            if (target) {
-              target.scrollIntoView({
-                behavior: "smooth",
-                block: "start",
-              });
-            }
+            if (target)
+              target.scrollIntoView({ behavior: "smooth", block: "start" });
           });
         });
 
-        // Dashboard Slideshow Functionality
-const modal = document.getElementById("dashboardModal");
-const exploreBtn = document.getElementById("exploreDashboardBtn");
-const closeBtn = document.getElementById("closeModal");
-const prevBtn = document.getElementById("prevSlide");
-const nextBtn = document.getElementById("nextSlide");
-const slideImage = document.getElementById("slideImage");
-const slideCounter = document.getElementById("slideCounter");
-const imageContainer = document.getElementById("imageContainer");
-
-let currentSlide = 0;
-const totalSlides = 11; // 0 to 10
-let autoSlideInterval;
-
-// Update slide
-function updateSlide() {
-  // Update image
-  slideImage.src = `/static/landingpage/explore_dashboard_${currentSlide}.png`;
-  
-  // Update counter
-  slideCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
-  
-  // Update dot indicators
-  document.querySelectorAll(".dot-indicator").forEach((dot, index) => {
-    if (index === currentSlide) {
-      dot.classList.add("bg-white");
-      dot.classList.remove("bg-white/30");
-    } else {
-      dot.classList.add("bg-white/30");
-      dot.classList.remove("bg-white");
-    }
-  });
-}
-
-// Start auto slideshow
-function startAutoSlide() {
-  stopAutoSlide(); // Clear any existing interval
-  autoSlideInterval = setInterval(() => {
-    currentSlide = (currentSlide + 1) % totalSlides;
-    updateSlide();
-  }, 3000); // Change slide every 3 seconds
-}
-
-// Stop auto slideshow
-function stopAutoSlide() {
-  if (autoSlideInterval) {
-    clearInterval(autoSlideInterval);
-    autoSlideInterval = null;
-  }
-}
-
-// Open modal
-exploreBtn.addEventListener("click", () => {
-  currentSlide = 0;
-  updateSlide();
-  modal.classList.remove("hidden");
-  document.body.style.overflow = "hidden"; // Prevent scrolling
-  startAutoSlide(); // Start auto slideshow
-});
-
-// Close modal
-function closeModal() {
-  modal.classList.add("hidden");
-  document.body.style.overflow = ""; // Restore scrolling
-  stopAutoSlide(); // Stop auto slideshow
-}
-
-closeBtn.addEventListener("click", closeModal);
-
-// Close modal on ESC key
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !modal.classList.contains("hidden")) {
-    closeModal();
-  }
-});
-
-// Close modal when clicking outside the image (on the background)
-modal.addEventListener("click", (e) => {
-  // Check if the click was on the modal background, not on buttons or image
-  if (e.target === modal || e.target === imageContainer) {
-    closeModal();
-  }
-});
-
-// Prevent closing when clicking on the image itself
-slideImage.addEventListener("click", (e) => {
-  e.stopPropagation(); // Stop the click from bubbling up to modal
-});
-
-// Previous slide
-prevBtn.addEventListener("click", (e) => {
-  e.stopPropagation(); // Prevent modal close
-  stopAutoSlide(); // Stop auto-slide on manual navigation
-  currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
-  updateSlide();
-  startAutoSlide(); // Restart auto-slide after manual navigation
-});
-
-// Next slide
-nextBtn.addEventListener("click", (e) => {
-  e.stopPropagation(); // Prevent modal close
-  stopAutoSlide(); // Stop auto-slide on manual navigation
-  currentSlide = (currentSlide + 1) % totalSlides;
-  updateSlide();
-  startAutoSlide(); // Restart auto-slide after manual navigation
-});
-
-// Keyboard navigation
-document.addEventListener("keydown", (e) => {
-  if (modal.classList.contains("hidden")) return;
-  
-  if (e.key === "ArrowLeft") {
-    stopAutoSlide();
-    currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
-    updateSlide();
-    startAutoSlide();
-  } else if (e.key === "ArrowRight") {
-    stopAutoSlide();
-    currentSlide = (currentSlide + 1) % totalSlides;
-    updateSlide();
-    startAutoSlide();
-  }
-});
-
-// Create dot indicators
-const dotContainer = document.querySelector("#dashboardModal .flex.gap-3");
-for (let i = 0; i < totalSlides; i++) {
-  const dot = document.createElement("button");
-  dot.className = `dot-indicator w-3 h-3 rounded-full transition-all ${
-    i === 0 ? "bg-white" : "bg-white/30"
-  } hover:bg-white/60`;
-  dot.addEventListener("click", (e) => {
-    e.stopPropagation(); // Prevent modal close
-    stopAutoSlide();
-    currentSlide = i;
-    updateSlide();
-    startAutoSlide();
-  });
-  dotContainer.appendChild(dot);
-}
-
-// Initial load of first image
-slideImage.src = `/static/landingpage/explore_dashboard_0.png`;
-
-// Pause auto-slide on hover
-modal.addEventListener("mouseenter", stopAutoSlide);
-modal.addEventListener("mouseleave", startAutoSlide);
+        const modal = document.getElementById("dashboardModal"),
+          exploreBtn = document.getElementById("exploreDashboardBtn"),
+          closeBtn = document.getElementById("closeModal"),
+          prevBtn = document.getElementById("prevSlide"),
+          nextBtn = document.getElementById("nextSlide"),
+          slideImage = document.getElementById("slideImage"),
+          slideCounter = document.getElementById("slideCounter"),
+          imageContainer = document.getElementById("imageContainer");
+        let currentSlide = 0,
+          totalSlides = 11,
+          autoSlideInterval;
+        function updateSlide() {
+          slideImage.src = `/static/landingpage/explore_dashboard_${currentSlide}.png`;
+          slideCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+          document.querySelectorAll(".dot-indicator").forEach((dot, i) => {
+            if (i === currentSlide) {
+              dot.classList.add("bg-white");
+              dot.classList.remove("bg-white/30");
+            } else {
+              dot.classList.add("bg-white/30");
+              dot.classList.remove("bg-white");
+            }
+          });
+        }
+        function startAutoSlide() {
+          if (autoSlideInterval) clearInterval(autoSlideInterval);
+          autoSlideInterval = setInterval(() => {
+            currentSlide = (currentSlide + 1) % totalSlides;
+            updateSlide();
+          }, 3000);
+        }
+        function stopAutoSlide() {
+          if (autoSlideInterval) clearInterval(autoSlideInterval);
+          autoSlideInterval = null;
+        }
+        function closeModal() {
+          modal.classList.add("hidden");
+          document.body.style.overflow = "";
+          stopAutoSlide();
+        }
+        exploreBtn?.addEventListener("click", () => {
+          currentSlide = 0;
+          updateSlide();
+          modal.classList.remove("hidden");
+          document.body.style.overflow = "hidden";
+          startAutoSlide();
+        });
+        closeBtn?.addEventListener("click", closeModal);
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && !modal.classList.contains("hidden"))
+            closeModal();
+          if (!modal.classList.contains("hidden") && e.key === "ArrowLeft") {
+            stopAutoSlide();
+            currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+            updateSlide();
+            startAutoSlide();
+          }
+          if (!modal.classList.contains("hidden") && e.key === "ArrowRight") {
+            stopAutoSlide();
+            currentSlide = (currentSlide + 1) % totalSlides;
+            updateSlide();
+            startAutoSlide();
+          }
+        });
+        prevBtn?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          stopAutoSlide();
+          currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+          updateSlide();
+          startAutoSlide();
+        });
+        nextBtn?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          stopAutoSlide();
+          currentSlide = (currentSlide + 1) % totalSlides;
+          updateSlide();
+          startAutoSlide();
+        });
+        const dotContainer = document.querySelector(
+          "#dashboardModal .flex.gap-3",
+        );
+        if (dotContainer)
+          for (let i = 0; i < totalSlides; i++) {
+            const dot = document.createElement("button");
+            dot.className = `dot-indicator w-3 h-3 rounded-full transition-all ${i === 0 ? "bg-white" : "bg-white/30"} hover:bg-white/60`;
+            dot.addEventListener("click", (e) => {
+              e.stopPropagation();
+              stopAutoSlide();
+              currentSlide = i;
+              updateSlide();
+              startAutoSlide();
+            });
+            dotContainer.appendChild(dot);
+          }
+        if (slideImage)
+          slideImage.src = `/static/landingpage/explore_dashboard_0.png`;
+        modal?.addEventListener("mouseenter", stopAutoSlide);
+        modal?.addEventListener("mouseleave", startAutoSlide);
       });
     </script>
   </body>
