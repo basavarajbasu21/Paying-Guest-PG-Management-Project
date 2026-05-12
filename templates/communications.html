@@ -100,27 +100,43 @@
                             <input type="date" name="menu_date" class="form-control">
                         </div>
 
-                        <!-- Channels -->
+                        <!-- Channels - Updated: Only Email enabled, others disabled with "Coming Soon" tooltip -->
                         <div class="mb-3">
                             <label class="form-label">Channels</label>
                             <div class="d-flex flex-wrap gap-3">
+                                <!-- In-App / Announcement - Disabled with coming soon tooltip -->
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="channels" value="in_app" id="ch_in_app" checked>
-                                    <label class="form-check-label" for="ch_in_app">In-App / Announcement</label>
+                                    <input class="form-check-input" type="checkbox" name="channels" value="in_app" id="ch_in_app" 
+                                           disabled title="Coming Soon">
+                                    <label class="form-check-label" for="ch_in_app" style="cursor: not-allowed; opacity: 0.6;">
+                                        In-App / Announcement
+                                    </label>
                                 </div>
+                                <!-- Email - Enabled (Unchanged) -->
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="channels" value="email" id="ch_email">
-                                    <label class="form-check-label" for="ch_email">Email</label>
+                                    <input class="form-check-input" type="checkbox" name="channels" value="email" id="ch_email" checked>
+                                    <label class="form-check-label" for="ch_email">
+                                        Email
+                                    </label>
                                 </div>
+                                <!-- SMS - Disabled with coming soon tooltip -->
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="channels" value="sms" id="ch_sms">
-                                    <label class="form-check-label" for="ch_sms">SMS</label>
+                                    <input class="form-check-input" type="checkbox" name="channels" value="sms" id="ch_sms" 
+                                           disabled title="Coming Soon">
+                                    <label class="form-check-label" for="ch_sms" style="cursor: not-allowed; opacity: 0.6;">
+                                        SMS
+                                    </label>
                                 </div>
+                                <!-- WhatsApp - Disabled with coming soon tooltip -->
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="channels" value="whatsapp" id="ch_whatsapp">
-                                    <label class="form-check-label" for="ch_whatsapp">WhatsApp</label>
+                                    <input class="form-check-input" type="checkbox" name="channels" value="whatsapp" id="ch_whatsapp" 
+                                           disabled title="Coming Soon">
+                                    <label class="form-check-label" for="ch_whatsapp" style="cursor: not-allowed; opacity: 0.6;">
+                                        WhatsApp
+                                    </label>
                                 </div>
                             </div>
+                            <small class="text-muted">Note: Only Email is currently available. Other channels are coming soon.</small>
                         </div>
 
                         <!-- Attachment -->
@@ -153,19 +169,28 @@
                         <div class="mb-2 fw-semibold">Channels</div>
                         <div class="mb-3">
                             <div class="form-check">
+                                <!-- Email setting remains functional as requested, unchanged -->
                                 <input class="form-check-input" type="checkbox" name="email_enabled" id="set_email"
                                        {% if settings.email_enabled %}checked{% endif %}>
                                 <label class="form-check-label" for="set_email">Enable Email</label>
                             </div>
+                            <!-- SMS setting: disabled with coming soon tooltip, but preserve its previous checked state visually -->
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="sms_enabled" id="set_sms"
-                                       {% if settings.sms_enabled %}checked{% endif %}>
-                                <label class="form-check-label" for="set_sms">Enable SMS (stub)</label>
+                                       {% if settings.sms_enabled %}checked{% endif %}
+                                       disabled title="Coming Soon">
+                                <label class="form-check-label" for="set_sms" style="cursor: not-allowed; opacity: 0.6;">
+                                    Enable SMS (stub) — Coming Soon
+                                </label>
                             </div>
+                            <!-- WhatsApp setting: disabled with coming soon tooltip, preserve previous state -->
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="whatsapp_enabled" id="set_whatsapp"
-                                       {% if settings.whatsapp_enabled %}checked{% endif %}>
-                                <label class="form-check-label" for="set_whatsapp">Enable WhatsApp (stub)</label>
+                                       {% if settings.whatsapp_enabled %}checked{% endif %}
+                                       disabled title="Coming Soon">
+                                <label class="form-check-label" for="set_whatsapp" style="cursor: not-allowed; opacity: 0.6;">
+                                    Enable WhatsApp (stub) — Coming Soon
+                                </label>
                             </div>
                         </div>
 

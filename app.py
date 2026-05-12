@@ -93,6 +93,12 @@ from company_side.manager.routes import manager_bp
 from company_side.employee.routes import employee_bp
 from landingpage.routes import landingpage_bp
 
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from email.mime.base import MIMEBase
+from email import encoders
+
 login_manager = LoginManager()
 
 app = Flask(__name__)
@@ -1072,10 +1078,24 @@ def forgot_password():
                     )
                     msg.body = f"""Hi,
 
-To reset your password, click the following link:
-{reset_link}
+We received a request to reset the password for your PG Management account.
 
-If you did not make this request, ignore this email.
+To create a new password, please click the secure link below:
+
+{ reset_link }
+
+This password reset link will expire shortly for security reasons.
+
+If you did not request a password reset, please ignore this email. Your account will remain secure and no changes will be made.
+
+For security purposes, do not share this link with anyone.
+
+If you continue to experience issues accessing your account, please contact our support team.
+
+Regards,
+PG Management Team
+[support@pgmanagement.com](mailto:support@pgmanagement.com)
+
 """
                     mail.send(msg)
                     flash("Password reset link sent to your email.", "success")
@@ -5925,30 +5945,66 @@ def save_notification_attachment(file, pg):
 
 
 def send_email_notification(recipient_email, subject, body, attachment_path=None):
+    """Send email notification - Working version"""
+
     if not recipient_email:
-        return
+        print(f"ERROR: No recipient email provided")
+        return False
+
+    if not subject or not body:
+        print(f"ERROR: Missing subject or body for email to {recipient_email}")
+        return False
 
     try:
-        msg = Message(
-            subject, sender=app.config["MAIL_USERNAME"], recipients=[recipient_email]
-        )
-        msg.body = body
+        from email.mime.text import MIMEText
+        from email.mime.multipart import MIMEMultipart
+        from email.mime.base import MIMEBase
+        from email import encoders
+        import smtplib
 
+        # Create message
+        msg = MIMEMultipart()
+        msg["From"] = app.config["MAIL_USERNAME"]
+        msg["To"] = recipient_email
+        msg["Subject"] = subject
+
+        # Plain text version
+        msg.attach(MIMEText(body, "plain"))
+
+        # Handle attachment if provided
         if attachment_path:
-            abs_path = os.path.join(app.root_path, "static", attachment_path)
-            if os.path.exists(abs_path):
-                with open(abs_path, "rb") as f:
-                    msg.attach(
-                        filename=os.path.basename(abs_path),
-                        content_type="application/octet-stream",
-                        data=f.read(),
-                    )
+            if attachment_path.startswith("static/"):
+                abs_path = os.path.join(app.root_path, attachment_path)
+            else:
+                abs_path = os.path.join(app.root_path, "static", attachment_path)
 
-        mail.send(msg)
-        logger.info(f"Email sent → {recipient_email}")
+            if os.path.exists(abs_path):
+                with open(abs_path, "rb") as attachment:
+                    part = MIMEBase("application", "octet-stream")
+                    part.set_payload(attachment.read())
+                    encoders.encode_base64(part)
+                    part.add_header(
+                        "Content-Disposition",
+                        f"attachment; filename={os.path.basename(abs_path)}",
+                    )
+                    msg.attach(part)
+
+        # Send email
+        server = smtplib.SMTP(app.config["MAIL_SERVER"], app.config["MAIL_PORT"])
+        server.starttls()
+        server.login(app.config["MAIL_USERNAME"], app.config["MAIL_PASSWORD"])
+        server.send_message(msg)
+        server.quit()
+
+        print(f"Email sent successfully to {recipient_email}")
+        return True
 
     except Exception as e:
-        logger.error(f"Email send error: {str(e)}")
+        print(f"Email failed to {recipient_email}: {str(e)}")
+        import traceback
+
+        traceback.print_exc()
+        return False
 
 
 def send_sms_notification(phone, body):
@@ -6062,16 +6118,16 @@ def communications(owner_mobile):
 
             # --- Update settings ---
             if form_name == "settings":
-                settings.email_enabled = bool(request.form.get("email_enabled"))
-                settings.sms_enabled = bool(request.form.get("sms_enabled"))
-                settings.whatsapp_enabled = bool(request.form.get("whatsapp_enabled"))
-                settings.payment_due_auto = bool(request.form.get("payment_due_auto"))
-                settings.payment_paid_auto = bool(request.form.get("payment_paid_auto"))
-                settings.menu_change_auto = bool(request.form.get("menu_change_auto"))
+                settings.email_enabled = "email_enabled" in request.form
+                settings.sms_enabled = "sms_enabled" in request.form
+                settings.whatsapp_enabled = "whatsapp_enabled" in request.form
+                settings.payment_due_auto = "payment_due_auto" in request.form
+                settings.payment_paid_auto = "payment_paid_auto" in request.form
+                settings.menu_change_auto = "menu_change_auto" in request.form
                 try:
-                    settings.days_before_due = int(
-                        request.form.get("days_before_due") or settings.days_before_due
-                    )
+                    days = request.form.get("days_before_due")
+                    if days:
+                        settings.days_before_due = int(days)
                 except ValueError:
                     pass
 
@@ -6084,10 +6140,13 @@ def communications(owner_mobile):
             message = request.form.get("message", "").strip()
             target_type = request.form.get("target_type", "all")
             message_type = request.form.get("message_type", "general")
-            is_urgent = bool(request.form.get("is_urgent"))
-            channels = request.form.getlist("channels") or [
-                "in_app"
-            ]  # list: in_app, email, sms, whatsapp
+            is_urgent = "is_urgent" in request.form
+            channels = request.form.getlist("channels")
+
+            # CRITICAL FIX: Ensure channels is not empty
+            if not channels:
+                channels = ["in_app"]
+
             channel_str = ",".join(channels)
 
             if not title or not message:
@@ -6099,31 +6158,36 @@ def communications(owner_mobile):
             target_floor = request.form.get("target_floor") or None
             target_room_no = request.form.get("target_room_no") or None
 
-            if resident_id:
+            if resident_id and resident_id != "":
                 try:
                     resident_id = int(resident_id)
                 except ValueError:
                     resident_id = None
+            else:
+                resident_id = None
 
-            if target_floor:
+            if target_floor and target_floor != "":
                 try:
                     target_floor = int(target_floor)
                 except ValueError:
                     target_floor = None
+            else:
+                target_floor = None
+
+            if target_room_no and target_room_no == "":
+                target_room_no = None
 
             # Attachment
             attachment = request.files.get("attachment")
-            attachment_path = (
-                save_notification_attachment(attachment, pg) if attachment else None
-            )
+            attachment_path = None
+            if attachment and attachment.filename:
+                attachment_path = save_notification_attachment(attachment, pg)
 
             # Optional meta (for payment/menu)
             meta = {}
             if message_type == "payment":
                 meta["payment_related"] = True
-                meta["payment_status"] = request.form.get(
-                    "payment_status", "pending"
-                )  # pending/paid
+                meta["payment_status"] = request.form.get("payment_status", "pending")
             if message_type == "menu":
                 meta["menu_related"] = True
                 meta["menu_date"] = request.form.get("menu_date", "")
@@ -6131,42 +6195,42 @@ def communications(owner_mobile):
             meta_json = json.dumps(meta) if meta else None
 
             # Determine recipients
-            # 1) All residents
+            selected_residents = []
+
             if target_type == "all":
                 selected_residents = residents
-
-            # 2) Single resident
             elif target_type == "resident" and resident_id:
                 r = Residents.query.filter_by(
                     pg_id=pg.pg_id, resident_id=resident_id
                 ).first()
-                selected_residents = [r] if r else []
-
-            # 3) Floor-wise
+                if r:
+                    selected_residents = [r]
             elif target_type == "floor" and target_floor is not None:
                 room_ids = [
                     room.room_id for room in rooms if room.floor_no == target_floor
                 ]
-                selected_residents = Residents.query.filter(
-                    Residents.bed_id.in_(
-                        db.session.query(Beds.bed_id).filter(Beds.room_id.in_(room_ids))
-                    )
-                ).all()
-
-            # 4) Room-wise
+                if room_ids:
+                    selected_residents = Residents.query.filter(
+                        Residents.bed_id.in_(
+                            db.session.query(Beds.bed_id).filter(
+                                Beds.room_id.in_(room_ids)
+                            )
+                        )
+                    ).all()
             elif target_type == "room" and target_room_no:
                 room_ids = [
                     room.room_id for room in rooms if room.room_no == target_room_no
                 ]
-                selected_residents = Residents.query.filter(
-                    Residents.bed_id.in_(
-                        db.session.query(Beds.bed_id).filter(Beds.room_id.in_(room_ids))
-                    )
-                ).all()
-            else:
-                selected_residents = []
+                if room_ids:
+                    selected_residents = Residents.query.filter(
+                        Residents.bed_id.in_(
+                            db.session.query(Beds.bed_id).filter(
+                                Beds.room_id.in_(room_ids)
+                            )
+                        )
+                    ).all()
 
-            # If no residents found but still want general announcement, we at least create one PG-wide record
+            # If no residents found create a general notification
             if not selected_residents:
                 notif = Notification(
                     pg_id=pg.pg_id,
@@ -6184,10 +6248,27 @@ def communications(owner_mobile):
                 )
                 db.session.add(notif)
                 db.session.commit()
+
+                # Send email to manager if email channel selected
+                if "email" in channels and settings.email_enabled and pg.manager_email:
+                    email_body = f"Title: {title}\n\nMessage: {message}\n\nThis is a general announcement.\n\nPG: {pg.pg_name}"
+                    if is_urgent:
+                        email_body = f"URGENT: {email_body}"
+
+                    send_email_notification(
+                        recipient_email=pg.manager_email,
+                        subject=f"[{pg.pg_name}] {title}",
+                        body=email_body,
+                        attachment_path=attachment_path,
+                    )
+
                 flash("Notification saved (no active residents matched).", "info")
                 return redirect(url_for("communications", owner_mobile=owner_mobile))
 
             # Create per-resident notifications & send based on channels
+            successful_emails = 0
+            failed_emails = 0
+
             for res in selected_residents:
                 notif = Notification(
                     pg_id=pg.pg_id,
@@ -6204,14 +6285,87 @@ def communications(owner_mobile):
                     meta_json=meta_json,
                 )
                 db.session.add(notif)
-                db.session.flush()  # get notification_id if needed
-                dispatch_notification_to_resident(pg, res, notif, settings)
+                db.session.flush()
+
+                # Send EMAIL - CRITICAL PART
+                if "email" in channels:
+                    if settings.email_enabled:
+                        if res.email and res.email.strip():
+                            # Get room info for context
+                            room_info = "N/A"
+                            if res.bed and res.bed.room:
+                                room_info = f"Floor {res.bed.room.floor_no}, Room {res.bed.room.room_no}, Bed {res.bed.bed_number}"
+
+                            email_body = f"""Title: {title}
+
+Message: {message}
+
+Resident Details:
+-----------------
+Name: {res.name}
+PG: {pg.pg_name}
+Room: {room_info}
+Contact: {res.contact_no}
+
+This is an automated message from your PG Management System."""
+
+                            if is_urgent:
+                                email_subject = f"URGENT: [{pg.pg_name}] {title}"
+                                email_body = f"URGENT NOTICE\n\n{email_body}"
+                            else:
+                                email_subject = f"[{pg.pg_name}] {title}"
+
+                            # Send the email
+                            success = send_email_notification(
+                                recipient_email=res.email,
+                                subject=email_subject,
+                                body=email_body,
+                                attachment_path=attachment_path,
+                            )
+                            if success:
+                                successful_emails += 1
+                            else:
+                                failed_emails += 1
+                    else:
+                        pass  # Email disabled in settings
+
+                # Send SMS if enabled
+                if "sms" in channels and settings.sms_enabled and res.contact_no:
+                    try:
+                        send_sms_notification(res.contact_no, message[:160])
+                    except Exception as e:
+                        logger.error(f"SMS error: {str(e)}")
+
+                # Send WhatsApp if enabled
+                if (
+                    "whatsapp" in channels
+                    and settings.whatsapp_enabled
+                    and res.contact_no
+                ):
+                    try:
+                        send_whatsapp_notification(res.contact_no, message)
+                    except Exception as e:
+                        logger.error(f"WhatsApp error: {str(e)}")
 
             db.session.commit()
-            flash(
-                f"Notification sent to {len(selected_residents)} resident(s).",
-                "success",
-            )
+
+            # Create feedback message
+            if successful_emails > 0:
+                flash(
+                    f"Notification sent successfully! Emails sent to {successful_emails} resident(s).",
+                    "success",
+                )
+            elif failed_emails > 0:
+                flash(
+                    f"Notification saved but email sending failed. Check resident email addresses.",
+                    "warning",
+                )
+            else:
+                flash(
+                    f"Notification sent to {len(selected_residents)} resident(s).",
+                    "success",
+                )
+
             return redirect(url_for("communications", owner_mobile=owner_mobile))
 
         # --- GET: list notifications with search & pagination ---

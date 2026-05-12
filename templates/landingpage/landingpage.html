@@ -16,6 +16,7 @@
     />
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+      /* Additional custom styles */
       .stat-number {
         font-size: 3rem;
         line-height: 1;
@@ -46,7 +47,96 @@
       }
       .pricing-check-icon {
         color: #10b981;
-      } /* emerald-500 for checkmarks */
+      }
+
+      /* Modal Styles */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-overlay.hidden {
+        display: none;
+      }
+      .modal-box {
+        background: white;
+        border-radius: 24px;
+        width: 100%;
+        max-width: 600px;
+        max-height: 85vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      }
+      .modal-box-sm {
+        max-width: 420px;
+      }
+      .modal-box-lg {
+        max-width: 900px;
+        max-height: 90vh;
+      }
+      .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 20px 24px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        flex-shrink: 0;
+      }
+      .modal-body {
+        padding: 20px 24px;
+        overflow-y: auto;
+        flex: 1;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      .modal-close-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #f5f5f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: pointer;
+        border: none;
+        transition: background 0.2s;
+        margin-left: 12px;
+      }
+      .modal-close-btn:hover {
+        background: #e5e5e5;
+      }
+      @media (max-width: 640px) {
+        .modal-overlay {
+          padding: 8px;
+          align-items: flex-end;
+        }
+        .modal-box {
+          max-height: 90vh;
+          border-radius: 20px 20px 0 0;
+          max-width: 100%;
+        }
+        .modal-box-lg {
+          max-width: 100%;
+          max-height: 92vh;
+          border-radius: 16px 16px 0 0;
+        }
+        .modal-header {
+          padding: 14px 16px;
+        }
+        .modal-body {
+          padding: 14px 16px;
+        }
+      }
     </style>
   </head>
   <body class="bg-surface text-text selection:bg-accent selection:text-white">
@@ -67,6 +157,7 @@
             >PG Management</a
           >
         </div>
+
         <nav
           class="hidden lg:flex items-center gap-10 text-sm font-bold uppercase tracking-wider"
         >
@@ -86,12 +177,13 @@
             >Pricing</a
           >
         </nav>
+
         <div class="flex items-center gap-4">
           <button
             class="text-sm font-bold uppercase tracking-wider hover:text-accent transition-colors hidden md:block"
           >
-            <a class="nav-link" href="{{ url_for('login') }}"
-              >Login To PG Manager</a
+            <a class="nav-link" href="{{ url_for('login') }}">
+              Login To PG Manager</a
             >
           </button>
           <button
@@ -114,6 +206,7 @@
               >Property Management Reimagined</span
             >
           </div>
+
           <div class="grid lg:grid-cols-12 gap-12 items-center mb-16">
             <div class="lg:col-span-7 space-y-8">
               <h1
@@ -137,6 +230,7 @@
                 Automated rent collection, digital agreements, and happy
                 tenants.
               </p>
+
               <div class="flex flex-col sm:flex-row gap-4 pt-4">
                 <button
                   class="bg-primary text-white px-10 py-5 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
@@ -151,6 +245,7 @@
                   Watch Demo
                 </button>
               </div>
+
               <div
                 class="grid grid-cols-3 gap-8 pt-8 border-t border-primary/10"
               >
@@ -180,6 +275,7 @@
                 </div>
               </div>
             </div>
+
             <div class="lg:col-span-5 relative">
               <div
                 class="aspect-square rounded-[40px] overflow-hidden border-8 border-primary relative group"
@@ -230,12 +326,14 @@
               interface.
             </p>
           </div>
+
           <div
             class="bg-white/40 backdrop-blur-xl rounded-[60px] border border-primary/20 p-8 md:p-16 shadow-2xl relative overflow-hidden"
           >
             <div
               class="absolute inset-0 bg-gradient-radial from-accent/5 to-transparent"
             ></div>
+
             <div class="relative z-10">
               <img
                 src="{{ url_for('static', filename='landingpage/owner_dashboard.png') }}"
@@ -244,6 +342,7 @@
               />
             </div>
           </div>
+
           <div class="text-center mt-12">
             <button
               id="exploreDashboardBtn"
@@ -252,54 +351,6 @@
               <span>Explore Full Dashboard</span>
               <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </button>
-          </div>
-          <div
-            id="dashboardModal"
-            class="fixed inset-0 z-[200] hidden bg-primary/95 backdrop-blur-xl"
-          >
-            <button
-              id="closeModal"
-              class="absolute top-8 right-8 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
-            >
-              <i data-lucide="x" class="w-8 h-8 text-white"></i>
-            </button>
-            <button
-              id="prevSlide"
-              class="absolute left-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
-            >
-              <i data-lucide="chevron-left" class="w-8 h-8 text-white"></i>
-            </button>
-            <button
-              id="nextSlide"
-              class="absolute right-8 top-1/2 -translate-y-1/2 z-50 w-16 h-16 rounded-full bg-white/10 hover:bg-white/20 transition-all flex items-center justify-center border-2 border-white/20 hover:border-white/40"
-            >
-              <i data-lucide="chevron-right" class="w-8 h-8 text-white"></i>
-            </button>
-            <div
-              id="imageContainer"
-              class="w-full h-full flex items-center justify-center p-8 md:p-20 pt-24 md:pt-28"
-            >
-              <img
-                id="slideImage"
-                src=""
-                alt="Dashboard screenshot"
-                class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl cursor-pointer"
-              />
-            </div>
-            <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-50">
-              <div
-                class="bg-white/10 backdrop-blur-sm px-8 py-3 rounded-full border border-white/20"
-              >
-                <span
-                  id="slideCounter"
-                  class="text-white font-black text-lg tracking-wider"
-                  >1 / 11</span
-                >
-              </div>
-            </div>
-            <div
-              class="absolute bottom-24 left-1/2 -translate-x-1/2 z-50 flex gap-3"
-            ></div>
           </div>
         </div>
       </section>
@@ -603,6 +654,7 @@
               data-driven powerhouse
             </p>
           </div>
+
           <div class="grid md:grid-cols-4 gap-6 mb-20">
             <div
               class="bg-surface p-8 rounded-3xl border border-primary/10 text-center metric-card"
@@ -661,6 +713,7 @@
               </p>
             </div>
           </div>
+
           <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             <div
               class="bg-surface p-8 rounded-3xl border-l-8 border-accent shadow-md"
@@ -673,16 +726,16 @@
               </div>
               <ul class="space-y-2 text-text/80">
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Rent collection & pending payments
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Rent collection & pending payments
                 </li>
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Security & advance deposits
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Security & advance deposits
                 </li>
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Profit & loss analytics
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Profit & loss analytics
                 </li>
               </ul>
             </div>
@@ -698,22 +751,22 @@
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Admissions & profile management
+                  ></i>
+                  Admissions & profile management
                 </li>
                 <li class="flex items-center gap-2">
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Document uploads & KYC
+                  ></i>
+                  Document uploads & KYC
                 </li>
                 <li class="flex items-center gap-2">
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Checkout & past resident history
+                  ></i>
+                  Checkout & past resident history
                 </li>
               </ul>
             </div>
@@ -728,16 +781,16 @@
               </div>
               <ul class="space-y-2 text-text/80">
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Rent reminders & announcements
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Rent reminders & announcements
                 </li>
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >SMS / Email / WhatsApp alerts
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  SMS / Email / WhatsApp alerts
                 </li>
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Maintenance updates
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Maintenance updates
                 </li>
               </ul>
             </div>
@@ -755,22 +808,22 @@
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Weekly & special food menus
+                  ></i>
+                  Weekly & special food menus
                 </li>
                 <li class="flex items-center gap-2">
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Monthly expenses & revenue trends
+                  ></i>
+                  Monthly expenses & revenue trends
                 </li>
                 <li class="flex items-center gap-2">
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Category-wise expense tracking
+                  ></i>
+                  Category-wise expense tracking
                 </li>
               </ul>
             </div>
@@ -785,16 +838,16 @@
               </div>
               <ul class="space-y-2 text-text/80">
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Occupancy & revenue analysis
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Occupancy & revenue analysis
                 </li>
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Operational health dashboards
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Operational health dashboards
                 </li>
                 <li class="flex items-center gap-2">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i
-                  >Payment analytics
+                  <i data-lucide="check-circle" class="w-4 h-4 text-accent"></i>
+                  Payment analytics
                 </li>
               </ul>
             </div>
@@ -813,22 +866,22 @@
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Export payments & expenses to Excel/PDF
+                  ></i>
+                  Export payments & expenses to Excel/PDF
                 </li>
                 <li class="flex items-center gap-2">
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Resident data & financial reports
+                  ></i>
+                  Resident data & financial reports
                 </li>
                 <li class="flex items-center gap-2">
                   <i
                     data-lucide="check-circle"
                     class="w-4 h-4 text-secondary"
-                  ></i
-                  >Built-in helpdesk ticket tracking
+                  ></i>
+                  Built-in helpdesk ticket tracking
                 </li>
               </ul>
             </div>
@@ -971,7 +1024,7 @@
         </div>
       </section>
 
-      <!-- NEW PRICING SECTION: Free Forever Plan -->
+      <!-- Pricing Section - Free Forever -->
       <section
         id="pricing"
         class="py-32 px-6 md:px-12 bg-surface animate-on-scroll"
@@ -993,7 +1046,6 @@
             </p>
           </div>
 
-          <!-- Single Free Plan Card -->
           <div class="max-w-3xl mx-auto">
             <div
               class="bg-white rounded-[40px] border-4 border-accent shadow-2xl shadow-accent/10 overflow-hidden relative"
@@ -1020,7 +1072,6 @@
                     </p>
                   </div>
 
-                  <!-- Feature List Grid -->
                   <div
                     class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left pt-4"
                   >
@@ -1147,6 +1198,9 @@
               </div>
             </div>
           </div>
+
+          
+          </div>
         </div>
       </section>
 
@@ -1159,7 +1213,26 @@
             >
               Ready to digitize your PG business?
             </h2>
+            <p class="text-xl text-white/80 max-w-2xl mx-auto">
+              Join 500+ PG owners who trust us to manage their properties.
+            </p>
           </div>
+          <div
+            class="flex flex-col sm:flex-row gap-4 justify-center items-center"
+          >
+            <a
+              href="{{ url_for('register') }}"
+              class="bg-accent text-white px-12 py-6 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-accent/90 transition-all shadow-2xl shadow-accent/20"
+            >
+              Start Using Free Today →
+            </a>
+            <button
+              class="border-4 border-white text-white px-12 py-6 rounded-full text-sm font-black uppercase tracking-[0.3em] hover:bg-white hover:text-primary transition-all"
+            >
+              Watch Demo
+            </button>
+          </div>
+          
         </div>
       </section>
     </main>
@@ -1263,15 +1336,12 @@
               <a
                 href="#"
                 class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white"
-              >
-                <i data-lucide="twitter" class="w-5 h-5"></i>
-              </a>
-              <a
+                ><i data-lucide="twitter" class="w-5 h-5"></i></a
+              ><a
                 href="#"
                 class="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center hover:bg-primary hover:text-white"
-              >
-                <i data-lucide="linkedin" class="w-5 h-5"></i>
-              </a>
+                ><i data-lucide="linkedin" class="w-5 h-5"></i
+              ></a>
             </div>
           </div>
         </div>
@@ -1284,80 +1354,142 @@
       </div>
     </footer>
 
-    <!-- Modal Overlay Style -->
-    <style>
-      .modal-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 300;
-        background: rgba(0, 0, 0, 0.6);
-        backdrop-filter: blur(4px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-      }
-      .modal-overlay.hidden {
-        display: none;
-      }
-      .modal-box {
-        background: white;
-        border-radius: 24px;
-        width: 100%;
-        max-width: 640px;
-        max-height: 85vh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-      }
-      .modal-box-sm {
-        max-width: 420px;
-      }
-      .modal-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        padding: 20px 24px;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-        flex-shrink: 0;
-      }
-      .modal-body {
-        padding: 20px 24px;
-        overflow-y: auto;
-        flex: 1;
-        overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
-      }
-      .modal-close-btn {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        background: #f5f5f5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        cursor: pointer;
-        border: none;
-        transition: background 0.2s;
-        margin-left: 12px;
-      }
-      .modal-close-btn:hover {
-        background: #e5e5e5;
-      }
-      @media (max-width: 640px) {
-        .modal-overlay {
-          padding: 8px;
-          align-items: flex-end;
-        }
-        .modal-box {
-          max-height: 90vh;
-          border-radius: 20px 20px 0 0;
-          max-width: 100%;
-        }
-      }
-    </style>
+    <!-- Dashboard Slideshow Modal -->
+    <div
+      id="dashboardModal"
+      class="modal-overlay hidden"
+      onclick="if (event.target === this) closeDashboardModal();"
+    >
+      <div
+        class="modal-box modal-box-lg"
+        onclick="event.stopPropagation()"
+        style="
+          background: rgba(0, 0, 0, 0.95);
+          border: 2px solid rgba(255, 255, 255, 0.1);
+        "
+      >
+        <div
+          class="modal-header"
+          style="border-bottom: 1px solid rgba(255, 255, 255, 0.1)"
+        >
+          <div>
+            <span
+              class="text-xs font-black uppercase tracking-[0.3em] text-accent"
+              >Dashboard</span
+            >
+            <h2
+              class="text-lg md:text-xl font-black uppercase tracking-tighter text-white mt-0.5"
+            >
+              Explore Full Dashboard
+            </h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span
+              id="slideCounter"
+              class="text-white/60 font-bold text-sm tracking-wider"
+              >1 / 11</span
+            >
+            <button
+              onclick="closeDashboardModal()"
+              class="modal-close-btn"
+              style="background: rgba(255, 255, 255, 0.1)"
+            >
+              <i data-lucide="x" class="w-4 h-4 text-white"></i>
+            </button>
+          </div>
+        </div>
+        <div
+          class="modal-body"
+          style="
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            position: relative;
+          "
+        >
+          <button
+            id="prevSlide"
+            onclick="
+              event.stopPropagation();
+              prevDashboardSlide();
+            "
+            style="
+              position: absolute;
+              left: 12px;
+              top: 50%;
+              transform: translateY(-50%);
+              z-index: 10;
+              width: 40px;
+              height: 40px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.1);
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              transition: all 0.2s;
+            "
+            onmouseover="this.style.background = 'rgba(255,255,255,0.2)'"
+            onmouseout="this.style.background = 'rgba(255,255,255,0.1)'"
+          >
+            <i data-lucide="chevron-left" class="w-5 h-5 text-white"></i>
+          </button>
+          <img
+            id="slideImage"
+            src=""
+            alt="Dashboard screenshot"
+            style="
+              max-width: 100%;
+              max-height: 60vh;
+              object-fit: contain;
+              cursor: pointer;
+            "
+            onclick="event.stopPropagation()"
+          />
+          <button
+            id="nextSlide"
+            onclick="
+              event.stopPropagation();
+              nextDashboardSlide();
+            "
+            style="
+              position: absolute;
+              right: 12px;
+              top: 50%;
+              transform: translateY(-50%);
+              z-index: 10;
+              width: 40px;
+              height: 40px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.1);
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              cursor: pointer;
+              transition: all 0.2s;
+            "
+            onmouseover="this.style.background = 'rgba(255,255,255,0.2)'"
+            onmouseout="this.style.background = 'rgba(255,255,255,0.1)'"
+          >
+            <i data-lucide="chevron-right" class="w-5 h-5 text-white"></i>
+          </button>
+        </div>
+        <div
+          style="
+            padding: 12px 24px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+          "
+          id="dotContainer"
+        ></div>
+      </div>
+    </div>
 
     <!-- Privacy Policy Modal -->
     <div
@@ -1392,14 +1524,10 @@
               Privacy Policy explains how we collect, use, store, and protect
               your information when you use our platform and services.
             </p>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 1. Information We Collect
               </h3>
-              <p class="mb-1.5 text-xs">
-                We may collect the following information:
-              </p>
               <div class="space-y-2.5">
                 <div>
                   <h4 class="font-black uppercase text-xs mb-0.5 text-text/60">
@@ -1410,7 +1538,7 @@
                     <li>Mobile number</li>
                     <li>Email address</li>
                     <li>Address details</li>
-                    <li>Identity proof/documents uploaded by users</li>
+                    <li>Identity proof/documents</li>
                     <li>Profile images</li>
                   </ul>
                 </div>
@@ -1439,7 +1567,6 @@
                 </div>
               </div>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 2. How We Use Your Information
@@ -1455,20 +1582,17 @@
                 <li>Prevent fraud or misuse</li>
               </ul>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 3. Data Storage & Security
               </h3>
               <p class="text-xs">
                 We implement appropriate security measures to protect your
-                information from unauthorized access, loss, misuse, or
-                disclosure. However, no online platform can guarantee 100%
+                information. However, no online platform can guarantee 100%
                 security. Users are responsible for maintaining account
                 confidentiality.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 4. Data Sharing
@@ -1477,19 +1601,17 @@
                 We do not sell your personal information. We may share
                 information only when required by law, to comply with legal
                 obligations, to protect platform security, or with trusted
-                third-party service providers necessary for platform operations.
+                third-party service providers.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">5. Cookies</h3>
               <p class="text-xs">
                 Our platform may use cookies to improve user experience,
-                remember login sessions, analyze platform usage, and enhance
-                performance. Users may disable cookies through browser settings.
+                remember login sessions, analyze usage, and enhance performance.
+                Users may disable cookies through browser settings.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 6. User Responsibilities
@@ -1501,7 +1623,6 @@
                 <li>Obtaining resident consent before uploading documents</li>
               </ul>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 7. Third-Party Services
@@ -1512,7 +1633,6 @@
                 responsible for third-party privacy practices.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 8. Data Retention
@@ -1523,7 +1643,6 @@
                 request data deletion subject to applicable laws.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 9. Children's Privacy
@@ -1533,7 +1652,6 @@
                 supervision.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 10. Changes to Privacy Policy
@@ -1543,7 +1661,6 @@
                 updates constitutes acceptance.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 11. Contact Us
@@ -1590,7 +1707,6 @@
               platform. By accessing or using the platform, you agree to these
               terms.
             </p>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 1. Acceptance of Terms
@@ -1601,7 +1717,6 @@
                 platform responsibly.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 2. Platform Services
@@ -1613,7 +1728,6 @@
                 time.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 3. User Accounts
@@ -1625,7 +1739,6 @@
                 misuse.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 4. Acceptable Use
@@ -1636,7 +1749,6 @@
                 or use the platform for fraud.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 5. Payments & Financial Data
@@ -1648,7 +1760,6 @@
                 owner-resident disputes.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 6. Document Uploads
@@ -1658,7 +1769,6 @@
                 consent. Illegal uploads are prohibited.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 7. Service Availability
@@ -1669,7 +1779,6 @@
                 occur.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 8. Intellectual Property
@@ -1679,7 +1788,6 @@
                 Management. Unauthorized copying is prohibited.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 9. Limitation of Liability
@@ -1690,7 +1798,6 @@
                 consequential damages. Use is at your own risk.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 10. Termination
@@ -1700,7 +1807,6 @@
                 misuse. Users may discontinue anytime.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 11. Modifications
@@ -1710,14 +1816,12 @@
                 constitutes acceptance.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 12. Governing Law
               </h3>
               <p class="text-xs">These Terms are governed by laws of India.</p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">13. Contact</h3>
               <p class="text-xs">
@@ -1766,10 +1870,8 @@
               We understand the daily challenges of running PG accommodations —
               managing rooms, tracking rent payments, handling residents,
               maintaining records, managing expenses, responding to complaints,
-              and staying organized. Our goal is to make these operations
-              simple, efficient, and fully digital.
+              and staying organized.
             </p>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">What We Do</h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
@@ -1820,7 +1922,7 @@
                     data-lucide="check-circle"
                     class="w-3.5 h-3.5 text-accent shrink-0"
                   ></i>
-                  Communication & Notifications</span
+                  Communication</span
                 >
                 <span class="flex items-center gap-1.5"
                   ><i
@@ -1829,16 +1931,8 @@
                   ></i>
                   Reports & Analytics</span
                 >
-                <span class="flex items-center gap-1.5"
-                  ><i
-                    data-lucide="check-circle"
-                    class="w-3.5 h-3.5 text-accent shrink-0"
-                  ></i>
-                  Document Management</span
-                >
               </div>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 Why We Built This
@@ -1850,7 +1944,6 @@
                 growth.
               </p>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">Our Mission</h3>
               <div class="flex flex-wrap gap-1.5">
@@ -1872,30 +1965,21 @@
                 >
               </div>
             </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">
                 What Makes Us Different
               </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
                 <span>✅ Modern Dashboard</span
-                ><span>✅ Digital Operations</span>
-                <span>✅ Smart Financial Tracking</span
-                ><span>✅ Automated Reminders</span>
-                <span>✅ Real-Time Analytics</span
-                ><span>✅ Multi-Property Support</span>
-                <span>✅ Mobile-Friendly</span><span>✅ No Hidden Charges</span>
+                ><span>✅ Digital Operations</span
+                ><span>✅ Smart Financial Tracking</span
+                ><span>✅ Automated Reminders</span
+                ><span>✅ Real-Time Analytics</span
+                ><span>✅ Multi-Property Support</span
+                ><span>✅ Mobile-Friendly</span
+                ><span>✅ No Hidden Charges</span>
               </div>
             </div>
-
-            <div>
-              <h3 class="text-base font-black uppercase mb-1.5">Our Vision</h3>
-              <p class="text-xs">
-                To become the trusted platform for PG and hostel management
-                across India.
-              </p>
-            </div>
-
             <div>
               <h3 class="text-base font-black uppercase mb-1.5">Contact</h3>
               <p class="text-xs">
@@ -1958,39 +2042,10 @@
     </div>
 
     <script>
-      function openModal(modalId) {
-        const modal = document.getElementById(modalId);
-        if (modal) {
-          modal.classList.remove("hidden");
-          document.body.style.overflow = "hidden";
-          if (typeof lucide !== "undefined") {
-            lucide.createIcons();
-          }
-        }
-      }
-
-      function closeModal(modalId) {
-        const modal = document.getElementById(modalId);
-        if (modal) {
-          modal.classList.add("hidden");
-          document.body.style.overflow = "";
-        }
-      }
-
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") {
-          document
-            .querySelectorAll(".modal-overlay:not(.hidden)")
-            .forEach((modal) => {
-              modal.classList.add("hidden");
-              document.body.style.overflow = "";
-            });
-        }
-      });
-    </script>
-
-    <script>
+      // Initialize Lucide icons
       lucide.createIcons();
+
+      // Rotating text
       const rotatingWord = document.getElementById("rotatingWord");
       const words = [
         { text: "EVERY", class: "text-primary/20" },
@@ -2014,7 +2069,132 @@
         "opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)";
       setInterval(rotateText, 2500);
 
+      // General Modal Functions
+      function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+          modal.classList.remove("hidden");
+          document.body.style.overflow = "hidden";
+          if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+          }
+        }
+      }
+
+      function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+          modal.classList.add("hidden");
+          document.body.style.overflow = "";
+        }
+      }
+
+      // Dashboard Slideshow Functions
+      let dashboardCurrentSlide = 0;
+      const dashboardTotalSlides = 11;
+      let dashboardAutoSlideInterval = null;
+
+      function updateDashboardSlide() {
+        const slideImage = document.getElementById("slideImage");
+        const slideCounter = document.getElementById("slideCounter");
+        if (slideImage) {
+          slideImage.src = `/static/landingpage/explore_dashboard_${dashboardCurrentSlide}.png`;
+        }
+        if (slideCounter) {
+          slideCounter.textContent = `${dashboardCurrentSlide + 1} / ${dashboardTotalSlides}`;
+        }
+        document
+          .querySelectorAll("#dotContainer .dot-indicator")
+          .forEach((dot, i) => {
+            dot.style.background =
+              i === dashboardCurrentSlide ? "white" : "rgba(255,255,255,0.3)";
+          });
+        if (typeof lucide !== "undefined") {
+          lucide.createIcons();
+        }
+      }
+
+      function startDashboardAutoSlide() {
+        stopDashboardAutoSlide();
+        dashboardAutoSlideInterval = setInterval(() => {
+          dashboardCurrentSlide =
+            (dashboardCurrentSlide + 1) % dashboardTotalSlides;
+          updateDashboardSlide();
+        }, 3000);
+      }
+
+      function stopDashboardAutoSlide() {
+        if (dashboardAutoSlideInterval) {
+          clearInterval(dashboardAutoSlideInterval);
+          dashboardAutoSlideInterval = null;
+        }
+      }
+
+      function openDashboardModal() {
+        dashboardCurrentSlide = 0;
+        const modal = document.getElementById("dashboardModal");
+        if (modal) {
+          modal.classList.remove("hidden");
+          document.body.style.overflow = "hidden";
+          updateDashboardSlide();
+          startDashboardAutoSlide();
+          const dotContainer = document.getElementById("dotContainer");
+          if (dotContainer && dotContainer.children.length === 0) {
+            for (let i = 0; i < dashboardTotalSlides; i++) {
+              const dot = document.createElement("button");
+              dot.className = "dot-indicator";
+              dot.style.cssText = `width: 10px; height: 10px; border-radius: 50%; border: none; cursor: pointer; transition: all 0.2s; background: ${i === 0 ? "white" : "rgba(255,255,255,0.3)"};`;
+              dot.onclick = function (e) {
+                e.stopPropagation();
+                stopDashboardAutoSlide();
+                dashboardCurrentSlide = i;
+                updateDashboardSlide();
+                startDashboardAutoSlide();
+              };
+              dot.onmouseover = function () {
+                this.style.background = "rgba(255,255,255,0.6)";
+              };
+              dot.onmouseout = function () {
+                this.style.background =
+                  dashboardCurrentSlide === i
+                    ? "white"
+                    : "rgba(255,255,255,0.3)";
+              };
+              dotContainer.appendChild(dot);
+            }
+          }
+        }
+      }
+
+      function closeDashboardModal() {
+        const modal = document.getElementById("dashboardModal");
+        if (modal) {
+          modal.classList.add("hidden");
+          document.body.style.overflow = "";
+          stopDashboardAutoSlide();
+        }
+      }
+
+      function prevDashboardSlide() {
+        stopDashboardAutoSlide();
+        dashboardCurrentSlide =
+          (dashboardCurrentSlide - 1 + dashboardTotalSlides) %
+          dashboardTotalSlides;
+        updateDashboardSlide();
+        startDashboardAutoSlide();
+      }
+
+      function nextDashboardSlide() {
+        stopDashboardAutoSlide();
+        dashboardCurrentSlide =
+          (dashboardCurrentSlide + 1) % dashboardTotalSlides;
+        updateDashboardSlide();
+        startDashboardAutoSlide();
+      }
+
+      // Initialize everything on DOM load
       document.addEventListener("DOMContentLoaded", () => {
+        // Scroll reveal animation
         const observer = new IntersectionObserver(
           (entries) => {
             entries.forEach((e) => {
@@ -2034,6 +2214,8 @@
             "opacity 1s cubic-bezier(0.22,1,0.36,1), transform 1s cubic-bezier(0.22,1,0.36,1)";
           observer.observe(el);
         });
+
+        // Smooth scroll for anchor links
         document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
           anchor.addEventListener("click", function (e) {
             e.preventDefault();
@@ -2043,104 +2225,46 @@
           });
         });
 
-        const modal = document.getElementById("dashboardModal"),
-          exploreBtn = document.getElementById("exploreDashboardBtn"),
-          closeBtn = document.getElementById("closeModal"),
-          prevBtn = document.getElementById("prevSlide"),
-          nextBtn = document.getElementById("nextSlide"),
-          slideImage = document.getElementById("slideImage"),
-          slideCounter = document.getElementById("slideCounter"),
-          imageContainer = document.getElementById("imageContainer");
-        let currentSlide = 0,
-          totalSlides = 11,
-          autoSlideInterval;
-        function updateSlide() {
-          slideImage.src = `/static/landingpage/explore_dashboard_${currentSlide}.png`;
-          slideCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
-          document.querySelectorAll(".dot-indicator").forEach((dot, i) => {
-            if (i === currentSlide) {
-              dot.classList.add("bg-white");
-              dot.classList.remove("bg-white/30");
-            } else {
-              dot.classList.add("bg-white/30");
-              dot.classList.remove("bg-white");
-            }
-          });
+        // Explore Dashboard button
+        const exploreBtn = document.getElementById("exploreDashboardBtn");
+        if (exploreBtn) {
+          exploreBtn.addEventListener("click", openDashboardModal);
         }
-        function startAutoSlide() {
-          if (autoSlideInterval) clearInterval(autoSlideInterval);
-          autoSlideInterval = setInterval(() => {
-            currentSlide = (currentSlide + 1) % totalSlides;
-            updateSlide();
-          }, 3000);
-        }
-        function stopAutoSlide() {
-          if (autoSlideInterval) clearInterval(autoSlideInterval);
-          autoSlideInterval = null;
-        }
-        function closeModal() {
-          modal.classList.add("hidden");
-          document.body.style.overflow = "";
-          stopAutoSlide();
-        }
-        exploreBtn?.addEventListener("click", () => {
-          currentSlide = 0;
-          updateSlide();
-          modal.classList.remove("hidden");
-          document.body.style.overflow = "hidden";
-          startAutoSlide();
-        });
-        closeBtn?.addEventListener("click", closeModal);
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && !modal.classList.contains("hidden"))
-            closeModal();
-          if (!modal.classList.contains("hidden") && e.key === "ArrowLeft") {
-            stopAutoSlide();
-            currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
-            updateSlide();
-            startAutoSlide();
-          }
-          if (!modal.classList.contains("hidden") && e.key === "ArrowRight") {
-            stopAutoSlide();
-            currentSlide = (currentSlide + 1) % totalSlides;
-            updateSlide();
-            startAutoSlide();
-          }
-        });
-        prevBtn?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          stopAutoSlide();
-          currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
-          updateSlide();
-          startAutoSlide();
-        });
-        nextBtn?.addEventListener("click", (e) => {
-          e.stopPropagation();
-          stopAutoSlide();
-          currentSlide = (currentSlide + 1) % totalSlides;
-          updateSlide();
-          startAutoSlide();
-        });
-        const dotContainer = document.querySelector(
-          "#dashboardModal .flex.gap-3",
-        );
-        if (dotContainer)
-          for (let i = 0; i < totalSlides; i++) {
-            const dot = document.createElement("button");
-            dot.className = `dot-indicator w-3 h-3 rounded-full transition-all ${i === 0 ? "bg-white" : "bg-white/30"} hover:bg-white/60`;
-            dot.addEventListener("click", (e) => {
-              e.stopPropagation();
-              stopAutoSlide();
-              currentSlide = i;
-              updateSlide();
-              startAutoSlide();
-            });
-            dotContainer.appendChild(dot);
-          }
-        if (slideImage)
+
+        // Initialize slide image
+        const slideImage = document.getElementById("slideImage");
+        if (slideImage) {
           slideImage.src = `/static/landingpage/explore_dashboard_0.png`;
-        modal?.addEventListener("mouseenter", stopAutoSlide);
-        modal?.addEventListener("mouseleave", startAutoSlide);
+        }
+
+        // Refresh icons
+        if (typeof lucide !== "undefined") {
+          lucide.createIcons();
+        }
+      });
+
+      // Keyboard navigation
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          // Close all modals
+          document
+            .querySelectorAll(".modal-overlay:not(.hidden)")
+            .forEach((modal) => {
+              modal.classList.add("hidden");
+            });
+          document.body.style.overflow = "";
+          stopDashboardAutoSlide();
+        }
+        const dashboardModal = document.getElementById("dashboardModal");
+        if (dashboardModal && !dashboardModal.classList.contains("hidden")) {
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            prevDashboardSlide();
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            nextDashboardSlide();
+          }
+        }
       });
     </script>
   </body>
