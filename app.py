@@ -631,6 +631,173 @@ def login():
     return render_template("login.html", form=form)
 
 
+def send_pg_registration_email(pg):
+
+    try:
+
+        if not pg.manager_email:
+            return
+
+        # =====================================
+        # PROFESSIONAL EMAIL BODY
+        # =====================================
+
+        email_body = f"""
+Hi {pg.manager_name},
+
+Congratulations!
+
+Your PG has been successfully registered in the PG Management System.
+
+========================================
+PG REGISTRATION DETAILS
+========================================
+
+PG Name:
+{pg.pg_name}
+
+Owner Name:
+{pg.owner_name}
+
+Owner Mobile:
+{pg.owner_mobile}
+
+Manager Name:
+{pg.manager_name}
+
+Manager Mobile:
+{pg.manager_mobile}
+
+Manager Email:
+{pg.manager_email}
+
+========================================
+LOCATION DETAILS
+========================================
+
+Address:
+{pg.address}
+
+Town / City:
+{pg.town_city}
+
+District:
+{pg.district}
+
+State:
+{pg.state}
+
+Pincode:
+{pg.pincode}
+
+Google Map Link:
+{pg.google_map_link or "-"}
+
+========================================
+PG CONFIGURATION
+========================================
+
+PG Type:
+{pg.pg_for}
+
+Accommodation Type:
+{pg.accommodation_type}
+
+Total Floors:
+{pg.no_of_floors}
+
+Advance Amount:
+₹{pg.advance_amount or 0}
+
+Security Deposit:
+₹{pg.security_amount or 0}
+
+========================================
+IMPORTANT
+========================================
+
+Your PG onboarding has been completed successfully.
+
+
+Thank you for choosing our platform.
+
+Regards,
+PG Management Team
+        """
+
+        # =====================================
+        # CREATE MESSAGE
+        # =====================================
+
+        msg = Message(
+            subject=(f"{pg.pg_name} " f"- Registration Successful"),
+            sender=app.config["MAIL_USERNAME"],
+            recipients=[pg.manager_email],
+        )
+
+        msg.body = email_body
+
+        # =====================================
+        # ATTACH COMMON PG MANAGEMENT FILES
+        # =====================================
+
+        attachments_folder = os.path.join(
+            app.root_path,
+            "static",
+            "PG_Registered_Mail_Attach",
+        )
+
+        logger.info(f"Loading common attachments from: " f"{attachments_folder}")
+
+        if os.path.exists(attachments_folder):
+
+            for file in os.listdir(attachments_folder):
+
+                file_path = os.path.join(
+                    attachments_folder,
+                    file,
+                )
+
+                if os.path.isfile(file_path):
+
+                    try:
+
+                        with open(file_path, "rb") as f:
+
+                            msg.attach(
+                                filename=file,
+                                content_type="application/octet-stream",
+                                data=f.read(),
+                            )
+
+                        logger.info(f"Attached common file: {file}")
+
+                    except Exception as file_error:
+
+                        logger.error(
+                            f"Attachment error for " f"{file}: " f"{str(file_error)}"
+                        )
+
+        else:
+
+            logger.warning("Common attachment folder not found")
+
+        # =====================================
+        # SEND MAIL
+        # =====================================
+
+        mail.send(msg)
+
+        logger.info(f"PG registration email sent to " f"{pg.manager_email}")
+
+    except Exception as e:
+
+        logger.error(
+            f"PG registration email error: " f"{str(e)}",
+            exc_info=True,
+        )
+
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
     """
@@ -1015,6 +1182,7 @@ def register():
 
                 db.session.commit()
                 logger.info(f"PG registered: {new_pg.owner_mobile}")
+                send_pg_registration_email(new_pg)
                 flash("PG and rooms registered successfully! Please login.", "success")
 
                 # Clear session data
