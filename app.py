@@ -2440,6 +2440,142 @@ def manage_residents(owner_mobile):
                     room.available_beds -= 1
                     db.session.commit()
 
+                    # =========================================
+                    # SEND REGISTRATION CONFIRMATION EMAIL
+                    # =========================================
+
+                    try:
+
+                        if resident.email:
+
+                            logger.info(
+                                f"Sending registration email to " f"{resident.email}"
+                            )
+
+                            # Room / Bed Details
+                            resident_bed = resident.bed
+                            resident_room = resident_bed.room if resident_bed else None
+
+                            # Email Body
+                            email_body = f"""
+                    Hi {resident.name},
+
+                    Welcome to {pg.pg_name}!
+
+                    Your registration has been successfully completed.
+
+                    ========================================
+                    RESIDENT REGISTRATION DETAILS
+                    ========================================
+
+                    Resident Name:
+                    {resident.name}
+
+                    Contact Number:
+                    {resident.contact_no}
+
+                    Email:
+                    {resident.email or "-"}
+
+                    Gender:
+                    {resident.gender or "-"}
+
+                    Date of Birth:
+                    {resident.dob or "-"}
+
+                    Emergency Contact:
+                    {resident.emergency_contact or "-"}
+
+                    ========================================
+                    ACCOMMODATION DETAILS
+                    ========================================
+
+                    Floor Number:
+                    {resident_room.floor_no if resident_room else "-"}
+
+                    Room Number:
+                    {resident_room.room_no if resident_room else "-"}
+
+                    Bed Number:
+                    {resident_bed.bed_number if resident_bed else "-"}
+
+                    Sharing Type:
+                    {resident_room.sharing_type if resident_room else "-"}
+
+                    Accommodation Type:
+                    {resident.accommodation_type or "-"}
+
+                    Stay Type:
+                    {resident.stay_type or "-"}
+
+                    Date of Join:
+                    {resident.date_of_join or "-"}
+
+                    Next Rent Due Date:
+                    {resident.next_rent_due_date or "-"}
+
+                    ========================================
+                    PAYMENT DETAILS
+                    ========================================
+
+                    Monthly Rent:
+                    ₹{resident.rent_amount or 0.0}
+
+                    Advance Paid:
+                    ₹{resident.advance_paid or 0.0}
+
+                    Security Deposit:
+                    ₹{resident.security_paid or 0.0}
+
+                    ========================================
+                    PG DETAILS
+                    ========================================
+
+                    PG Name:
+                    {pg.pg_name}
+
+                    Manager Name:
+                    {pg.manager_name}
+
+                    Manager Contact:
+                    {pg.manager_mobile}
+
+                    PG Address:
+                    {pg.address}
+
+                    ========================================
+
+                    Thank you for choosing {pg.pg_name}.
+
+                    We wish you a comfortable stay.
+
+                    Regards,
+                    {pg.pg_name} Management
+                            """
+
+                            # Send Email
+                            send_email_notification(
+                                recipient_email=resident.email,
+                                subject=(
+                                    f"Welcome to "
+                                    f"{pg.pg_name} - "
+                                    f"Registration Successful"
+                                ),
+                                body=email_body,
+                            )
+
+                            logger.info(
+                                f"Registration email sent to " f"{resident.email}"
+                            )
+
+                    except Exception as email_error:
+
+                        logger.error(
+                            f"Resident registration email error: "
+                            f"{str(email_error)}",
+                            exc_info=True,
+                        )
+
                     if resident.leaving_date and resident.leaving_date <= date.today():
                         total_paid = sum(
                             payment.amount
@@ -4760,6 +4896,7 @@ def resident_details(owner_mobile, resident_id):
                     )
 
                 if not existing_payment:
+
                     new_payment = Payments(
                         pg_id=pg.pg_id,
                         resident_id=resident_id,
@@ -4769,15 +4906,191 @@ def resident_details(owner_mobile, resident_id):
                         payment_method=payment_method,
                         payment_status="Completed",
                     )
+
                     db.session.add(new_payment)
+
                     if month == current_date.month and year == current_date.year:
+
                         resident.is_rent_paid_this_month = True
+
                         resident.next_rent_due_date = (
                             month_date + relativedelta(months=1)
                         ).strftime("%Y-%m-%d")
+
                     db.session.commit()
+
+                    # =========================================
+                    # AUTO EMAIL MONTHLY INVOICE TO RESIDENT
+                    # =========================================
+
+                    try:
+
+                        if resident.email:
+
+                            logger.info(
+                                f"Generating invoice email for {resident.email}"
+                            )
+
+                            # Refresh payment list
+                            payments = (
+                                Payments.query.filter_by(
+                                    resident_id=resident_id,
+                                    payment_type="Rent",
+                                )
+                                .order_by(Payments.payment_date)
+                                .all()
+                            )
+
+                            # Rebuild monthly status
+                            updated_monthly_status = {}
+
+                            for m in months:
+
+                                mk = f"{m.year}-{m.month}"
+
+                                month_payments = [
+                                    p
+                                    for p in payments
+                                    if parser.parse(str(p.payment_date)).date().year
+                                    == m.year
+                                    and parser.parse(str(p.payment_date)).date().month
+                                    == m.month
+                                ]
+
+                                total_paid = sum(
+                                    float(p.amount) for p in month_payments
+                                )
+
+                                payment_date_value = (
+                                    month_payments[0].payment_date
+                                    if month_payments
+                                    else None
+                                )
+
+                                payment_method_value = (
+                                    month_payments[0].payment_method
+                                    if month_payments
+                                    else None
+                                )
+
+                                updated_monthly_status[mk] = {
+                                    "month_name": month_name[m.month],
+                                    "year": m.year,
+                                    "status": (
+                                        "Paid" if month_payments else "Not Paid"
+                                    ),
+                                    "total_paid": total_paid,
+                                    "payments": month_payments,
+                                    "payment_date": payment_date_value,
+                                    "payment_method": payment_method_value,
+                                }
+
+                            # Generate PDF
+                            pdf_buffer = generate_monthly_invoice_pdf(
+                                pg,
+                                resident,
+                                month_key,
+                                updated_monthly_status,
+                            )
+
+                            # Temp folder
+                            invoice_folder = os.path.join(
+                                app.root_path,
+                                "static",
+                                "temp_invoices",
+                            )
+
+                            os.makedirs(invoice_folder, exist_ok=True)
+
+                            # Safe filename
+                            safe_name = secure_filename(resident.name.replace(" ", "_"))
+
+                            invoice_filename = (
+                                f"invoice_" f"{safe_name}_" f"{month_key}.pdf"
+                            )
+
+                            invoice_path = os.path.join(
+                                invoice_folder,
+                                invoice_filename,
+                            )
+
+                            # Save PDF
+                            with open(invoice_path, "wb") as f:
+                                f.write(pdf_buffer.getvalue())
+
+                            logger.info(f"Invoice saved: {invoice_path}")
+
+                            # Email body
+                            email_body = f"""
+                Hi {resident.name},
+
+                Your rent payment has been successfully received.
+
+                Payment Details
+                --------------------------------
+
+                PG Name: {pg.pg_name}
+
+                Month:
+                {month_name[month]} {year}
+
+                Amount Paid:
+                ₹{resident.rent_amount or 0.0}
+
+                Payment Date:
+                {payment_date}
+
+                Payment Method:
+                {payment_method}
+
+                Please find the attached invoice receipt.
+
+                Thank you for staying with us.
+
+                Regards,
+                {pg.pg_name} Management
+                            """
+
+                            # Send Email
+                            send_email_notification(
+                                recipient_email=resident.email,
+                                subject=(
+                                    f"Rent Invoice - " f"{month_name[month]} {year}"
+                                ),
+                                body=email_body,
+                                attachment_path=(f"temp_invoices/{invoice_filename}"),
+                            )
+
+                            logger.info(f"Invoice email sent to " f"{resident.email}")
+
+                            # Delete temp PDF
+                            try:
+
+                                if os.path.exists(invoice_path):
+
+                                    os.remove(invoice_path)
+
+                                    logger.info("Temporary invoice deleted")
+
+                            except Exception as delete_error:
+
+                                logger.error(
+                                    f"Temp invoice delete error: "
+                                    f"{str(delete_error)}"
+                                )
+
+                    except Exception as email_error:
+
+                        logger.error(
+                            f"Invoice email failed: " f"{str(email_error)}",
+                            exc_info=True,
+                        )
+
                     flash(
-                        f"Payment marked as Paid for {month_name[month]} {year} on {payment_date} via {payment_method}.",
+                        f"Payment marked as Paid for "
+                        f"{month_name[month]} {year} "
+                        f"on {payment_date} via "
+                        f"{payment_method}.",
                         "success",
                     )
                 else:
