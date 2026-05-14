@@ -649,9 +649,9 @@ Congratulations!
 
 Your PG has been successfully registered in the PG Management System.
 
-========================================
+===============================
 PG REGISTRATION DETAILS
-========================================
+===============================
 
 PG Name:
 {pg.pg_name}
@@ -671,9 +671,9 @@ Manager Mobile:
 Manager Email:
 {pg.manager_email}
 
-========================================
+===============================
 LOCATION DETAILS
-========================================
+===============================
 
 Address:
 {pg.address}
@@ -693,9 +693,9 @@ Pincode:
 Google Map Link:
 {pg.google_map_link or "-"}
 
-========================================
+===============================
 PG CONFIGURATION
-========================================
+===============================
 
 PG Type:
 {pg.pg_for}
@@ -712,9 +712,9 @@ Advance Amount:
 Security Deposit:
 ₹{pg.security_amount or 0}
 
-========================================
+===============================
 IMPORTANT
-========================================
+===============================
 
 Your PG onboarding has been completed successfully.
 
@@ -1137,6 +1137,10 @@ def register():
 
                 db.session.add(new_pg)
                 db.session.flush()
+
+                create_default_expense_categories(
+                    pg_id=new_pg.pg_id, owner_mobile=new_pg.owner_mobile
+                )
 
                 rooms_data = session.get("rooms", [])
                 if not rooms_data:
@@ -2608,9 +2612,9 @@ def manage_residents(owner_mobile):
                     room.available_beds -= 1
                     db.session.commit()
 
-                    # =========================================
+                    # ================================
                     # SEND REGISTRATION CONFIRMATION EMAIL
-                    # =========================================
+                    # ================================
 
                     try:
 
@@ -2632,9 +2636,9 @@ def manage_residents(owner_mobile):
 
                     Your registration has been successfully completed.
 
-                    ========================================
+                    ===============================
                     RESIDENT REGISTRATION DETAILS
-                    ========================================
+                    ===============================
 
                     Resident Name:
                     {resident.name}
@@ -2654,9 +2658,9 @@ def manage_residents(owner_mobile):
                     Emergency Contact:
                     {resident.emergency_contact or "-"}
 
-                    ========================================
+                    ===============================
                     ACCOMMODATION DETAILS
-                    ========================================
+                    ===============================
 
                     Floor Number:
                     {resident_room.floor_no if resident_room else "-"}
@@ -2682,9 +2686,9 @@ def manage_residents(owner_mobile):
                     Next Rent Due Date:
                     {resident.next_rent_due_date or "-"}
 
-                    ========================================
+                    ===============================
                     PAYMENT DETAILS
-                    ========================================
+                    ===============================
 
                     Monthly Rent:
                     ₹{resident.rent_amount or 0.0}
@@ -2695,9 +2699,9 @@ def manage_residents(owner_mobile):
                     Security Deposit:
                     ₹{resident.security_paid or 0.0}
 
-                    ========================================
+                    ===============================
                     PG DETAILS
-                    ========================================
+                    ===============================
 
                     PG Name:
                     {pg.pg_name}
@@ -2711,7 +2715,7 @@ def manage_residents(owner_mobile):
                     PG Address:
                     {pg.address}
 
-                    ========================================
+                    ===============================
 
                     Thank you for choosing {pg.pg_name}.
 
@@ -3646,21 +3650,58 @@ def get_payment_statistics(
         current_month_rent = 0
         pending_rent = 0
 
-        # Process current residents
+        # =====================================================
+        # CURRENT MONTH RENT COLLECTION
+        # Includes current + vacated residents payments
+        # =====================================================
+
+        current_month_start = today.replace(day=1)
+
+        # Current residents payments
+        current_payments = (
+            db.session.query(func.sum(Payments.amount))
+            .filter(
+                Payments.pg_id == pg_id,
+                Payments.payment_type == "Rent",
+                Payments.payment_date >= current_month_start,
+                Payments.payment_date <= today,
+            )
+            .scalar()
+            or 0
+        )
+
+        # Vacated residents payments
+        past_payments = (
+            db.session.query(func.sum(PastPayments.amount))
+            .filter(
+                PastPayments.pg_id == pg_id,
+                PastPayments.payment_type == "Rent",
+                PastPayments.payment_date >= current_month_start,
+                PastPayments.payment_date <= today,
+            )
+            .scalar()
+            or 0
+        )
+
+        # Final current month rent
+        current_month_rent = float(current_payments) + float(past_payments)
+
+        # =====================================================
+        # PENDING RENT
+        # =====================================================
+
         for resident in current_residents:
+
             resident_rent = float(resident.rent_amount or 0)
 
-            # Check if rent is paid for current month
             current_month_paid = Payments.query.filter(
                 Payments.resident_id == resident.resident_id,
                 Payments.payment_type == "Rent",
-                Payments.payment_date >= today.replace(day=1),
+                Payments.payment_date >= current_month_start,
                 Payments.payment_date <= today,
             ).first()
 
-            if current_month_paid:
-                current_month_rent += resident_rent
-            else:
+            if not current_month_paid:
                 pending_rent += resident_rent
 
             # Total rent (filtered by period)
@@ -3697,8 +3738,15 @@ def get_payment_statistics(
         total_security += sum(float(pr.security_paid or 0) for pr in past_residents)
 
         # Advance Deposits (refundable)
+        # Current residents
         total_advance = sum(float(r.advance_paid or 0) for r in current_residents)
-        total_advance += sum(float(pr.advance_paid or 0) for pr in past_residents)
+
+        # Past residents whose advance still not refunded
+        total_advance += sum(
+            float((pr.advance_paid or 0) - (pr.advance_refunded or 0))
+            for pr in past_residents
+            if float((pr.advance_paid or 0) - (pr.advance_refunded or 0)) > 0
+        )
 
         # Subtract refunded advances
         refunded_advances = (
@@ -3749,11 +3797,18 @@ def get_all_payments_data(pg_id, period, year, month, export=False, **kwargs):
             start_date = date(year, 1, 1)
             end_date = date(year, 12, 31)
 
-        # 1. ALL PAYMENTS (Rent payments)
+        # =====================================================
+        # 1. ALL PAYMENTS
+        # Current + Past + Advance Refunds
+        # =====================================================
+
         all_payments = []
 
-        # Query for rent payments
-        payments_query = (
+        # -----------------------------------------------------
+        # CURRENT RESIDENT PAYMENTS
+        # -----------------------------------------------------
+
+        current_payments_query = (
             db.session.query(
                 Payments.payment_id,
                 Payments.resident_id,
@@ -3763,24 +3818,29 @@ def get_all_payments_data(pg_id, period, year, month, export=False, **kwargs):
                 Payments.amount,
                 Payments.payment_date,
                 Payments.payment_method,
+                Payments.payment_type,
                 Residents.contact_no,
             )
             .join(Residents, Payments.resident_id == Residents.resident_id)
             .outerjoin(Beds, Residents.bed_id == Beds.bed_id)
             .outerjoin(PGRooms, Beds.room_id == PGRooms.room_id)
-            .filter(Payments.pg_id == pg_id, Payments.payment_type == "Rent")
+            .filter(Payments.pg_id == pg_id)
         )
 
         if start_date and end_date:
-            payments_query = payments_query.filter(
+            current_payments_query = current_payments_query.filter(
                 Payments.payment_date.between(start_date, end_date)
             )
 
-        payments_result = payments_query.order_by(Payments.payment_date.desc()).all()
+        current_payments = current_payments_query.all()
 
-        logger.info(f"Found {len(payments_result)} rent payments")
+        for payment in current_payments:
 
-        for payment in payments_result:
+            payment_label = payment.payment_type
+
+            if payment.payment_type == "Advance Refund":
+                payment_label = "Advance Refund Paid"
+
             all_payments.append(
                 {
                     "resident_id": payment.resident_id,
@@ -3791,9 +3851,69 @@ def get_all_payments_data(pg_id, period, year, month, export=False, **kwargs):
                     "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
                     "payment_method": payment.payment_method or "N/A",
                     "contact_no": payment.contact_no or "N/A",
-                    "status": "Paid",
+                    "status": payment_label,
                 }
             )
+
+        # -----------------------------------------------------
+        # PAST RESIDENT PAYMENTS
+        # -----------------------------------------------------
+
+        past_payments_query = (
+            db.session.query(
+                PastPayments.payment_id,
+                PastPayments.resident_id,
+                PastResidents.name.label("resident_name"),
+                PastResidents.room_no,
+                PastResidents.bed_number,
+                PastPayments.amount,
+                PastPayments.payment_date,
+                PastPayments.payment_method,
+                PastPayments.payment_type,
+                PastResidents.contact_no,
+            )
+            .join(
+                PastResidents,
+                PastPayments.resident_id == PastResidents.resident_id,
+            )
+            .filter(PastPayments.pg_id == pg_id)
+        )
+
+        if start_date and end_date:
+            past_payments_query = past_payments_query.filter(
+                PastPayments.payment_date.between(start_date, end_date)
+            )
+
+        past_payments = past_payments_query.all()
+
+        for payment in past_payments:
+
+            payment_label = f"Past Resident {payment.payment_type}"
+
+            if payment.payment_type == "Advance Refund":
+                payment_label = "Advance Refund Paid"
+
+            all_payments.append(
+                {
+                    "resident_id": payment.resident_id,
+                    "resident_name": payment.resident_name,
+                    "room_no": payment.room_no or "N/A",
+                    "bed_number": payment.bed_number or "N/A",
+                    "amount": float(payment.amount),
+                    "payment_date": payment.payment_date.strftime("%Y-%m-%d"),
+                    "payment_method": payment.payment_method or "N/A",
+                    "contact_no": payment.contact_no or "N/A",
+                    "status": payment_label,
+                }
+            )
+
+        # -----------------------------------------------------
+        # SORT LATEST FIRST
+        # -----------------------------------------------------
+
+        all_payments = sorted(
+            all_payments, key=lambda x: x["payment_date"], reverse=True
+        )
 
         # 2. PENDING PAYMENTS
         pending_payments = []
@@ -4428,37 +4548,82 @@ def delete_expense(owner_mobile, expense_id):
     return redirect(url_for("manage_expenses", owner_mobile=owner_mobile))
 
 
+def create_default_expense_categories(pg_id, owner_mobile):
+
+    DEFAULT_EXPENSE_CATEGORIES = [
+        "Water Bill",
+        "Internet/WiFi Bill",
+        "Gas/Cyliner Bill",
+        "Electricity Bill",
+        "Salary",
+        "Grocery",
+        "Maintenance",
+        "Security",
+        "Laundry",
+        "Other",
+    ]
+
+    for category_name in DEFAULT_EXPENSE_CATEGORIES:
+
+        existing = ExpenseCategory.query.filter_by(
+            pg_id=pg_id, name=category_name
+        ).first()
+
+        if not existing:
+            category = ExpenseCategory(
+                pg_id=pg_id, owner_mobile=owner_mobile, name=category_name
+            )
+
+            db.session.add(category)
+
+    db.session.commit()
+
+
 @app.route("/pg/<owner_mobile>/add_category", methods=["POST"])
 def add_category(owner_mobile):
-    pg = PGList.query.filter_by(owner_mobile=owner_mobile).first()
+
+    session_owner = session.get("owner_mobile")
+
+    if not session_owner:
+        flash("Please login again.", "danger")
+        return redirect(url_for("login"))
+
+    pg = PGList.query.filter_by(owner_mobile=session_owner).first()
+
     if not pg:
         flash("PG not found.", "danger")
         return redirect(url_for("index"))
 
     try:
         category_name = request.form.get("category_name")
+
         if not category_name:
             flash("Category name is required.", "danger")
-            return redirect(url_for("manage_expenses", owner_mobile=owner_mobile))
+            return redirect(url_for("manage_expenses", owner_mobile=session_owner))
 
-        # Check if category already exists
         existing_category = ExpenseCategory.query.filter_by(
             pg_id=pg.pg_id, name=category_name
         ).first()
 
         if existing_category:
             flash("Category already exists.", "warning")
-            return redirect(url_for("manage_expenses", owner_mobile=owner_mobile))
+            return redirect(url_for("manage_expenses", owner_mobile=session_owner))
 
-        new_category = ExpenseCategory(pg_id=pg.pg_id, name=category_name)
+        new_category = ExpenseCategory(
+            pg_id=pg.pg_id, owner_mobile=session_owner, name=category_name
+        )
+
         db.session.add(new_category)
         db.session.commit()
+
         flash("Category added successfully!", "success")
+
     except Exception as e:
         db.session.rollback()
         logger.error(f"Error adding category: {str(e)}")
         flash("Error adding category.", "danger")
-    return redirect(url_for("manage_expenses", owner_mobile=owner_mobile))
+
+    return redirect(url_for("manage_expenses", owner_mobile=session_owner))
 
 
 @app.route("/pg/<owner_mobile>/export_expenses")
@@ -5087,9 +5252,9 @@ def resident_details(owner_mobile, resident_id):
 
                     db.session.commit()
 
-                    # =========================================
+                    # ================================
                     # AUTO EMAIL MONTHLY INVOICE TO RESIDENT
-                    # =========================================
+                    # ================================
 
                     try:
 
@@ -6974,4 +7139,4 @@ def handle_error(error):
 
 if __name__ == "__main__":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-    app.run(host="0.0.0.0", port=5000, debug=True)  # ❗ NOT 127.0.0.1
+    app.run(host="0.0.0.0", port=5000, debug=False)  # ❗ NOT 127.0.0.1

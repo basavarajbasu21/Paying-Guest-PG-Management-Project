@@ -142,21 +142,50 @@
                 {% endif %}
               </div>
               <div class="col-md-6">
-                <label for="photo" class="form-label">{{ form.photo.label.text }}</label>
-                {{ form.photo(class="form-control") }}
-                <div id="existingPhoto" class="mt-2"></div>
-                {% if form.photo.errors %}
-                <div class="text-danger small">{{ form.photo.errors|join(', ') }}</div>
-                {% endif %}
-              </div>
-              <div class="col-md-6">
-                <label for="document" class="form-label">{{ form.document.label.text }}</label>
-                {{ form.document(class="form-control") }}
-                <div id="existingDocument" class="mt-2"></div>
-                {% if form.document.errors %}
-                <div class="text-danger small">{{ form.document.errors|join(', ') }}</div>
-                {% endif %}
-              </div>
+    <label for="photo" class="form-label">
+        {{ form.photo.label.text }}
+    </label>
+
+    {{ form.photo(
+        class="form-control",
+        accept=".jpg,.jpeg,.png"
+    ) }}
+
+    <small class="text-muted">
+        Allowed: JPG, JPEG, PNG | Max Size: 1 MB
+    </small>
+
+    <div id="existingPhoto" class="mt-2"></div>
+
+    {% if form.photo.errors %}
+    <div class="text-danger small">
+        {{ form.photo.errors|join(', ') }}
+    </div>
+    {% endif %}
+</div>
+
+<div class="col-md-6">
+    <label for="document" class="form-label">
+        {{ form.document.label.text }}
+    </label>
+
+    {{ form.document(
+        class="form-control",
+        accept=".pdf,.jpg,.jpeg,.png"
+    ) }}
+
+    <small class="text-muted">
+        Allowed: PDF, JPG, JPEG, PNG | Max Size: 1 MB
+    </small>
+
+    <div id="existingDocument" class="mt-2"></div>
+
+    {% if form.document.errors %}
+    <div class="text-danger small">
+        {{ form.document.errors|join(', ') }}
+    </div>
+    {% endif %}
+</div>
             </div>
           </div>
 

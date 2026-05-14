@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -525,6 +525,7 @@
                   <option value="Tamil Nadu">Tamil Nadu</option>
                   <option value="Maharashtra">Maharashtra</option>
                   <option value="Delhi">Delhi</option>
+                  <option value="Telangana">Telangana</option>
                   <!-- Add more states as needed -->
                 </select>
               </div>
@@ -614,7 +615,6 @@
                   required
                 >
                   <option value="">Select Type</option>
-                  <option value="Hostel">Hostel</option>
                   <option value="PG">PG</option>
                   <option value="Apartment">Apartment</option>
                 </select>
@@ -727,6 +727,7 @@
                     id="owner_pan"
                     name="owner_pan"
                     accept=".jpg,.jpeg,.png,.pdf"
+                    size="1MB"
                   />
                   <div class="file-list" id="pan-file-list"></div>
                 </div>
@@ -744,6 +745,8 @@
                     id="owner_aadhar"
                     name="owner_aadhar"
                     accept=".jpg,.jpeg,.png,.pdf"
+                    size="1MB"
+                    accept-only=".jpg,.jpeg,.png,.pdf"
                   />
                   <div class="file-list" id="aadhar-file-list"></div>
                 </div>
@@ -764,6 +767,8 @@
                   id="pg_logo"
                   name="pg_logo"
                   accept=".jpg,.jpeg,.png"
+                  size="1MB"
+                  accept-only=".jpg,.jpeg,.png"
                 />
                 <div class="file-list" id="logo-file-list"></div>
               </div>
@@ -780,6 +785,8 @@
                   id="pg_banner"
                   name="pg_banner"
                   accept=".jpg,.jpeg,.png"
+                  size="1MB"
+                  accept-only=".jpg,.jpeg,.png"
                 />
                 <div class="file-list" id="banner-file-list"></div>
               </div>
@@ -799,6 +806,8 @@
                   name="pg_images"
                   multiple
                   accept=".jpg,.jpeg,.png"
+                  size="1MB"
+                  accept-only=".jpg,.jpeg,.png"
                 />
                 <div class="file-list" id="gallery-file-list"></div>
               </div>
